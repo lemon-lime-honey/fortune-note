@@ -20,5 +20,5 @@
 }
 
 # Fortune Note Data Models
--keep class com.fortunexample.note.data.** { *; }
--keepclassmembers class com.fortunexample.note.data.** { *; }
+-keep class com.fortunenote.app.data.** { *; }
+-keepclassmembers class com.fortunenote.app.data.** { *; }

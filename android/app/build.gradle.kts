@@ -5,12 +5,14 @@ plugins {
     id("org.jetbrains.kotlin.plugin.serialization")
 }
 
+val requestedAbi = providers.gradleProperty("abi").orNull
+
 android {
-    namespace = "com.fortunexample.note"
+    namespace = "com.fortunenote.app"
     compileSdk = 35
 
     defaultConfig {
-        applicationId = "com.fortunexample.note"
+        applicationId = "com.fortunenote.app"
         minSdk = 26
         targetSdk = 35
         versionCode = 1
@@ -18,7 +20,11 @@ android {
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
         ndk {
-            abiFilters += listOf("arm64-v8a", "armeabi-v7a", "x86_64", "x86")
+            if (!requestedAbi.isNullOrBlank()) {
+                abiFilters += requestedAbi
+            } else {
+                abiFilters += listOf("arm64-v8a", "armeabi-v7a", "x86_64", "x86")
+            }
         }
     }
 
@@ -39,6 +45,7 @@ android {
 
     buildFeatures {
         compose = true
+        buildConfig = true
     }
 
     sourceSets {
@@ -52,7 +59,11 @@ val buildRustJniLibs by tasks.registering(Exec::class) {
     group = "build"
     description = "Builds Rust fortune-backend JNI libraries (.so) and UniFFI Kotlin bindings"
     workingDir = rootProject.projectDir.parentFile
-    commandLine("bash", "scripts/build_android.sh")
+    if (!requestedAbi.isNullOrBlank()) {
+        commandLine("bash", "scripts/build_android.sh", "--abi", requestedAbi)
+    } else {
+        commandLine("bash", "scripts/build_android.sh")
+    }
 
     inputs.dir(rootProject.projectDir.parentFile.resolve("crates"))
     inputs.file(rootProject.projectDir.parentFile.resolve("Cargo.toml"))
@@ -68,7 +79,7 @@ dependencies {
     // UniFFI JNA runtime
     implementation("net.java.dev.jna:jna:5.14.0@aar")
 
-    // Kotlinx Serialization
+    // Kotlinx Serialization (BackupPreview & LocationHistoryStore)
     implementation("org.jetbrains.kotlinx:kotlinx-serialization-json:1.7.3")
     implementation("org.jetbrains.kotlinx:kotlinx-coroutines-android:1.9.0")
 

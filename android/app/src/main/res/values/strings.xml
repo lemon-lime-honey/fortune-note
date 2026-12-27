@@ -1,3 +1,133 @@
 <resources>
     <string name="app_name">Fortune Note</string>
+
+    <!-- Common -->
+    <string name="action_back">Back</string>
+    <string name="action_close">Close</string>
+    <string name="action_cancel">Cancel</string>
+    <string name="action_save">Save</string>
+    <string name="action_update">Update</string>
+    <string name="action_edit">Edit</string>
+    <string name="action_delete">Delete</string>
+    <string name="action_retry">RETRY</string>
+    <string name="action_copy_markdown">Copy Markdown</string>
+    <string name="action_more_options">More Options</string>
+
+    <!-- Home -->
+    <string name="home_title">FORTUNE NOTE</string>
+    <string name="home_backup_restore">Backup &amp; Restore</string>
+    <string name="home_search_hint">Search name, question, or notes...</string>
+    <string name="home_tab_profiles">NATAL PROFILES (%1$d)</string>
+    <string name="home_tab_horary">HORARY &amp; PRASHNA (%1$d)</string>
+    <string name="home_empty_profiles">No natal profiles registered.</string>
+    <string name="home_empty_profiles_search">No matching natal profiles.</string>
+    <string name="home_empty_horary">No horary questions registered.</string>
+    <string name="home_empty_horary_search">No matching horary questions.</string>
+
+    <!-- Date/Time & Validation -->
+    <string name="label_year">Year</string>
+    <string name="label_month">Month</string>
+    <string name="label_day">Day</string>
+    <string name="label_hour">Hour</string>
+    <string name="label_minute">Minute</string>
+    <string name="label_second">Second</string>
+    <string name="err_name_required">Please enter a name.</string>
+    <string name="err_title_required">Please enter a question title.</string>
+    <string name="err_location_required">Please select an observer location via search, GPS, or manual coordinates.</string>
+    <string name="err_invalid_coords">Please enter valid latitude (-90~90) and longitude (-180~180).</string>
+    <string name="err_invalid_year">Please enter a valid year (-4000~3000).</string>
+    <string name="err_invalid_month">Please enter a valid month (1~12).</string>
+    <string name="err_invalid_day">Please enter a valid day (1~31).</string>
+    <string name="err_invalid_hour">Please enter a valid hour (0~23).</string>
+    <string name="err_invalid_minute">Please enter a valid minute (0~59).</string>
+    <string name="err_invalid_second">Please enter a valid second (0~59.99).</string>
+    <string name="err_invalid_datetime_or_coords">Invalid calendar date/time or observer coordinates.</string>
+
+    <!-- Profile & Horary Forms -->
+    <string name="profile_title_add">New Natal Profile</string>
+    <string name="profile_title_edit">Edit Natal Profile</string>
+    <string name="profile_label_name">Name (Required)</string>
+    <string name="profile_gender_male">Male</string>
+    <string name="profile_gender_female">Female</string>
+    <string name="profile_label_birth_date">Birth Date</string>
+    <string name="profile_label_birth_time">Birth Time</string>
+    <string name="profile_label_notes">Notes (Optional)</string>
+    <string name="err_profile_create_failed">Failed to register profile.</string>
+    <string name="err_profile_update_failed">Failed to update profile.</string>
+    <string name="err_profile_delete_failed">Failed to delete profile.</string>
+
+    <string name="horary_title_add">New Horary / Prashna</string>
+    <string name="horary_title_edit">Edit Horary / Prashna</string>
+    <string name="horary_capture_now">Capture Current Moment &amp; GPS</string>
+    <string name="horary_captured_toast">Captured current timestamp.</string>
+    <string name="horary_label_title">Question Title (Required)</string>
+    <string name="horary_label_category">Category (e.g., Career, Relationship, Wealth)</string>
+    <string name="horary_label_querent">Link Querent Profile (Optional)</string>
+    <string name="horary_querent_none">None (Standalone Horary)</string>
+    <string name="horary_label_question">Detailed Question Statement</string>
+    <string name="horary_label_notes">Judgment Notes &amp; Outcome (Optional)</string>
+    <string name="horary_label_datetime">Query Date &amp; Time</string>
+    <string name="err_horary_create_failed">Failed to register horary question.</string>
+    <string name="err_horary_update_failed">Failed to update horary question.</string>
+    <string name="err_horary_delete_failed">Failed to delete horary question.</string>
+    <string name="err_horary_calc_failed">Failed to compute horary chart.</string>
+
+    <!-- Location Picker & Search -->
+    <string name="location_title">Observer Location</string>
+    <string name="location_unset">Not selected — search a place, use GPS, or enter coordinates</string>
+    <string name="location_current_fmt">Lat %1$.4f°, Lon %2$.4f°</string>
+    <string name="location_btn_search">Search Place</string>
+    <string name="location_btn_gps">Current GPS</string>
+    <string name="location_btn_gps_fetching">Locating...</string>
+    <string name="location_manual_open">Enter Coordinates Manually ▼</string>
+    <string name="location_manual_close">Hide Manual Coordinates ▲</string>
+    <string name="location_label_lat">Latitude (-90~90)</string>
+    <string name="location_hint_lat">Enter -90 to 90</string>
+    <string name="location_label_lon">Longitude (-180~180)</string>
+    <string name="location_hint_lon">Enter -180 to 180</string>
+    <string name="location_gps_permission_denied">Location permission denied.</string>
+    <string name="location_gps_success_fmt">GPS acquired: Lat %1$.4f°, Lon %2$.4f°</string>
+    <string name="location_search_placeholder">Place, address, station, or coordinates</string>
+    <string name="location_search_empty">Tap search for online lookup or paste coordinates directly.</string>
+    <string name="location_search_no_results">No matching locations found.</string>
+    <string name="location_search_failed">Online search failed. Check your network connection.</string>
+    <string name="location_applied_fmt">Applied %1$s.</string>
+    <string name="location_direct_coord_fmt">Direct Coordinates (%1$.4f°, %2$.4f°)</string>
+
+    <!-- Selective Copy -->
+    <string name="copy_sheet_title">Select Sections to Copy</string>
+    <string name="copy_sheet_subtitle">Copy only the selected astrological datasets as Markdown.</string>
+    <string name="copy_select_all">Select All</string>
+    <string name="copy_select_basic">Basic Placements Only</string>
+    <string name="copy_item_meta">Profile Metadata &amp; Coordinates</string>
+    <string name="copy_btn_execute">Copy Selected Markdown</string>
+    <string name="copy_toast_success">Copied selected Markdown to clipboard.</string>
+    <string name="copy_toast_failed">Failed to generate Markdown.</string>
+    <string name="copy_predictive_loading">Computing predictive ephemeris...</string>
+
+    <!-- Data Management -->
+    <string name="data_mgmt_title">Data Management &amp; Backup</string>
+    <string name="data_mgmt_summary_title">Stored Records</string>
+    <string name="data_mgmt_profiles_label">Natal Profiles</string>
+    <string name="data_mgmt_horary_label">Horary / Prashna</string>
+    <string name="data_mgmt_count_fmt">%1$d</string>
+    <string name="data_mgmt_export_title">Export Data (Backup)</string>
+    <string name="data_mgmt_export_desc">Back up all records in v1 JSON format. Share directly to cloud/messenger apps or save to local storage.</string>
+    <string name="data_mgmt_btn_share">Share Backup File</string>
+    <string name="data_mgmt_btn_save_file">Save File to Device</string>
+    <string name="data_mgmt_import_title">Import Data (Restore)</string>
+    <string name="data_mgmt_import_desc">Select a previously exported backup (.json) file. File contents are verified before restoring.</string>
+    <string name="data_mgmt_btn_import">Select &amp; Restore Backup File</string>
+    <string name="data_mgmt_notice_title">Data Safety &amp; Privacy</string>
+    <string name="data_mgmt_notice_body">All profiles, questions, and ephemeris calculations run 100% locally on your device without external user-data servers (only optional place search queries OpenStreetMap/Nominatim). Uninstalling the app removes local storage, so keep a backup file before uninstalling.</string>
+    <string name="data_mgmt_preview_title">Backup Verified</string>
+    <string name="data_mgmt_preview_subtitle">Verified valid Fortune Note v1 backup data.</string>
+    <string name="data_mgmt_preview_exported_fmt">• Exported at: %1$s</string>
+    <string name="data_mgmt_preview_profiles_fmt">• Natal Profiles: %1$d</string>
+    <string name="data_mgmt_preview_horary_fmt">• Horary / Prashna: %1$d</string>
+    <string name="data_mgmt_preview_mode_title">Select restore mode:</string>
+    <string name="data_mgmt_preview_mode_merge">Keep existing data and merge (Recommended)</string>
+    <string name="data_mgmt_preview_mode_replace">Delete all existing data and replace</string>
+    <string name="data_mgmt_preview_confirm">Restore</string>
+    <string name="data_mgmt_saved_toast">Backup file saved.</string>
 </resources>

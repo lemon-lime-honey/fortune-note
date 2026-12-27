@@ -1,5 +1,7 @@
 <resources>
     <style name="Theme.FortuneNote" parent="android:Theme.Material.Light.NoActionBar">
-        <item name="android:statusBarColor">@color/purple_700</item>
+        <item name="android:statusBarColor">@color/status_bar_light</item>
+        <item name="android:windowLightStatusBar">true</item>
+        <item name="android:windowBackground">@color/background_white</item>
     </style>
 </resources>

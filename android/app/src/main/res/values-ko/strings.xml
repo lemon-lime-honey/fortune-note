@@ -1,0 +1,133 @@
+<resources>
+    <string name="app_name">포춘노트</string>
+
+    <!-- Common -->
+    <string name="action_back">뒤로</string>
+    <string name="action_close">닫기</string>
+    <string name="action_cancel">취소</string>
+    <string name="action_save">저장하기</string>
+    <string name="action_update">수정 완료</string>
+    <string name="action_edit">수정</string>
+    <string name="action_delete">삭제</string>
+    <string name="action_retry">재시도</string>
+    <string name="action_copy_markdown">마크다운 복사</string>
+    <string name="action_more_options">더보기</string>
+
+    <!-- Home -->
+    <string name="home_title">FORTUNE NOTE</string>
+    <string name="home_backup_restore">백업 및 복원</string>
+    <string name="home_search_hint">이름, 질문 제목 또는 메모 검색...</string>
+    <string name="home_tab_profiles">NATAL PROFILES (%1$d)</string>
+    <string name="home_tab_horary">HORARY &amp; PRASHNA (%1$d)</string>
+    <string name="home_empty_profiles">등록된 인물 프로필이 없습니다.</string>
+    <string name="home_empty_profiles_search">일치하는 인물 프로필이 없습니다.</string>
+    <string name="home_empty_horary">등록된 호라리 질문이 없습니다.</string>
+    <string name="home_empty_horary_search">일치하는 호라리 질문이 없습니다.</string>
+
+    <!-- Date/Time & Validation -->
+    <string name="label_year">연도</string>
+    <string name="label_month">월</string>
+    <string name="label_day">일</string>
+    <string name="label_hour">시</string>
+    <string name="label_minute">분</string>
+    <string name="label_second">초</string>
+    <string name="err_name_required">이름을 입력해 주세요.</string>
+    <string name="err_title_required">질문 제목을 입력해 주세요.</string>
+    <string name="err_location_required">위치 검색, 현재 GPS 또는 수동 입력으로 관측 위치를 지정해 주세요.</string>
+    <string name="err_invalid_coords">올바른 위도(-90~90)와 경도(-180~180)를 입력해 주세요.</string>
+    <string name="err_invalid_year">올바른 연도를 입력해 주세요 (-4000~3000).</string>
+    <string name="err_invalid_month">올바른 월을 입력해 주세요 (1~12).</string>
+    <string name="err_invalid_day">올바른 일을 입력해 주세요 (1~31).</string>
+    <string name="err_invalid_hour">올바른 시를 입력해 주세요 (0~23).</string>
+    <string name="err_invalid_minute">올바른 분을 입력해 주세요 (0~59).</string>
+    <string name="err_invalid_second">올바른 초를 입력해 주세요 (0~59.99).</string>
+    <string name="err_invalid_datetime_or_coords">입력한 일시 또는 좌표가 유효하지 않습니다.</string>
+
+    <!-- Profile & Horary Forms -->
+    <string name="profile_title_add">인물 등록</string>
+    <string name="profile_title_edit">인물 수정</string>
+    <string name="profile_label_name">이름 (필수)</string>
+    <string name="profile_gender_male">남성</string>
+    <string name="profile_gender_female">여성</string>
+    <string name="profile_label_birth_date">출생 날짜</string>
+    <string name="profile_label_birth_time">출생 시각</string>
+    <string name="profile_label_notes">메모 (선택)</string>
+    <string name="err_profile_create_failed">인물 등록에 실패했습니다.</string>
+    <string name="err_profile_update_failed">인물 정보 수정에 실패했습니다.</string>
+    <string name="err_profile_delete_failed">인물 삭제에 실패했습니다.</string>
+
+    <string name="horary_title_add">질문 등록</string>
+    <string name="horary_title_edit">질문 수정</string>
+    <string name="horary_capture_now">지금 현재 시각 및 GPS로 캡처</string>
+    <string name="horary_captured_toast">현재 시각이 캡처되었습니다.</string>
+    <string name="horary_label_title">질문 제목 (필수)</string>
+    <string name="horary_label_category">카테고리 (예: Career, Relationship, Wealth)</string>
+    <string name="horary_label_querent">질문자 프로필 연결 (선택)</string>
+    <string name="horary_querent_none">연결 안 함 (독립 호라리)</string>
+    <string name="horary_label_question">질문 상세 본문</string>
+    <string name="horary_label_notes">판단 메모 및 실제 결과 기록 (선택)</string>
+    <string name="horary_label_datetime">질문 일시</string>
+    <string name="err_horary_create_failed">호라리 질문 등록에 실패했습니다.</string>
+    <string name="err_horary_update_failed">호라리 질문 수정에 실패했습니다.</string>
+    <string name="err_horary_delete_failed">호라리 질문 삭제에 실패했습니다.</string>
+    <string name="err_horary_calc_failed">호라리 차트 계산에 실패했습니다.</string>
+
+    <!-- Location Picker & Search -->
+    <string name="location_title">관측 위치</string>
+    <string name="location_unset">미지정 — 위치 검색, 현재 GPS 또는 수동 좌표 입력으로 선택해 주세요</string>
+    <string name="location_current_fmt">현재 지정: 위도 %1$.4f°, 경도 %2$.4f°</string>
+    <string name="location_btn_search">위치 검색</string>
+    <string name="location_btn_gps">현재 GPS</string>
+    <string name="location_btn_gps_fetching">수신 중...</string>
+    <string name="location_manual_open">수동 좌표 직접 입력 ▼</string>
+    <string name="location_manual_close">수동 좌표 입력 닫기 ▲</string>
+    <string name="location_label_lat">위도 (-90~90)</string>
+    <string name="location_hint_lat">-90 ~ 90 범위 입력</string>
+    <string name="location_label_lon">경도 (-180~180)</string>
+    <string name="location_hint_lon">-180 ~ 180 범위 입력</string>
+    <string name="location_gps_permission_denied">위치 권한이 거부되었습니다.</string>
+    <string name="location_gps_success_fmt">GPS 수신 성공: 위도 %1$.4f°, 경도 %2$.4f°</string>
+    <string name="location_search_placeholder">장소명(역·건물), 동·읍·면, 도로명 또는 좌표 입력</string>
+    <string name="location_search_empty">검색 버튼을 눌러 온라인으로 위치를 찾거나 좌표를 직접 붙여넣을 수 있습니다.</string>
+    <string name="location_search_no_results">검색 결과가 없습니다.</string>
+    <string name="location_search_failed">온라인 위치 검색에 실패했습니다. 네트워크 연결을 확인해 주세요.</string>
+    <string name="location_applied_fmt">%1$s 좌표가 적용되었습니다.</string>
+    <string name="location_direct_coord_fmt">직접 입력 좌표 (%1$.4f°, %2$.4f°)</string>
+
+    <!-- Selective Copy -->
+    <string name="copy_sheet_title">복사 항목 선택</string>
+    <string name="copy_sheet_subtitle">필요한 천체 데이터 항목만 선택하여 클립보드로 복사합니다.</string>
+    <string name="copy_select_all">모두 선택</string>
+    <string name="copy_select_basic">기본 배치만</string>
+    <string name="copy_item_meta">인물 기본 정보 및 메타데이터</string>
+    <string name="copy_btn_execute">선택한 내용 복사하기</string>
+    <string name="copy_toast_success">선택한 데이터가 클립보드에 복사되었습니다.</string>
+    <string name="copy_toast_failed">마크다운 생성에 실패했습니다.</string>
+    <string name="copy_predictive_loading">예측 천체 데이터 계산 중...</string>
+
+    <!-- Data Management -->
+    <string name="data_mgmt_title">데이터 관리 및 백업</string>
+    <string name="data_mgmt_summary_title">현재 저장된 데이터</string>
+    <string name="data_mgmt_profiles_label">인물 프로필</string>
+    <string name="data_mgmt_horary_label">호라리/프라슈나 질문</string>
+    <string name="data_mgmt_count_fmt">%1$d 건</string>
+    <string name="data_mgmt_export_title">데이터 내보내기 (백업)</string>
+    <string name="data_mgmt_export_desc">전체 데이터를 v1 JSON 형식으로 백업합니다. 메신저·클라우드 드라이브로 공유하거나 기기에 직접 저장할 수 있습니다.</string>
+    <string name="data_mgmt_btn_share">공유 창으로 전송 (메신저, 드라이브 등)</string>
+    <string name="data_mgmt_btn_save_file">기기 폴더에 직접 파일로 저장</string>
+    <string name="data_mgmt_import_title">데이터 불러오기 (복원)</string>
+    <string name="data_mgmt_import_desc">기존에 내보낸 백업 파일(.json)을 선택하여 데이터를 복원합니다. 복원 전에 파일 내용을 미리 검증합니다.</string>
+    <string name="data_mgmt_btn_import">백업 파일 선택 및 복원</string>
+    <string name="data_mgmt_notice_title">데이터 유실 방지 및 개인정보 안내</string>
+    <string name="data_mgmt_notice_body">사용자 프로필·질문 기록과 모든 천체 계산은 외부 사용자 데이터 서버 없이 기기 내부에서만 로컬 처리됩니다(선택적 지명 검색 시에만 OpenStreetMap/Nominatim 공개 검색 API에 지명 질의를 전송). 안드로이드 보안 정책상 앱을 삭제하면 기기 내부 데이터가 함께 삭제되므로, 앱 삭제 전 백업 파일을 보관하십시오.</string>
+    <string name="data_mgmt_preview_title">백업 데이터 검증 완료</string>
+    <string name="data_mgmt_preview_subtitle">선택한 백업 파일에서 유효한 데이터를 확인했습니다.</string>
+    <string name="data_mgmt_preview_exported_fmt">• 백업 생성 시각: %1$s</string>
+    <string name="data_mgmt_preview_profiles_fmt">• 인물 프로필: %1$d 건</string>
+    <string name="data_mgmt_preview_horary_fmt">• 호라리/프라슈나 질문: %1$d 건</string>
+    <string name="data_mgmt_preview_mode_title">복원 방식을 선택하십시오:</string>
+    <string name="data_mgmt_preview_mode_merge">기존 데이터 유지하고 합치기 (권장)</string>
+    <string name="data_mgmt_preview_mode_replace">기존 데이터를 모두 지우고 대체</string>
+    <string name="data_mgmt_preview_confirm">복원 실행</string>
+    <string name="data_mgmt_saved_toast">백업 파일이 성공적으로 저장되었습니다.</string>
+</resources>
