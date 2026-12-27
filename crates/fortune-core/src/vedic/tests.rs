@@ -180,7 +180,47 @@ fn test_panchanga_vara_and_dignities() {
         },
     );
     assert_eq!(savana.chara_karakas.len(), 8);
-    let solar_span = morning.vimshottari_dashas[1].end_jd - morning.vimshottari_dashas[1].start_jd;
+    let default_span = morning.vimshottari_dashas[1].end_jd - morning.vimshottari_dashas[1].start_jd;
     let savana_span = savana.vimshottari_dashas[1].end_jd - savana.vimshottari_dashas[1].start_jd;
-    assert!(((savana_span / solar_span) - (360.0 / 365.2425)).abs() < 1e-6);
+    assert!(((savana_span / default_span) - (360.0 / 365.2425)).abs() < 1e-9);
+}
+
+#[test]
+fn test_dasha_year_types_match_exact_day_lengths() {
+    let seoul = GeoCoordinate::new(37.5665, 126.9780);
+    let ephem = compute_ephemeris(CalendarDateTime::new(2024, 3, 19, 22, 30, 0.0), seoul).unwrap();
+    let default_chart = calculate_vedic(&ephem, seoul.latitude);
+
+    let variants = [
+        (DashaYearType::Solar365_2425, 365.2425),
+        (DashaYearType::Julian365_25, 365.25),
+        (DashaYearType::Sidereal365_25636, 365.256_363_004),
+        (DashaYearType::Savana360, 360.0),
+    ];
+
+    for (year_type, expected_days) in variants {
+        let chart = calculate_vedic_with_options(
+            &ephem,
+            seoul.latitude,
+            VedicOptions { dasha_year_type: year_type, karaka_scheme: VedicKarakaScheme::Seven },
+        );
+        let dashas = &chart.vimshottari_dashas;
+        let notional_start = dashas[0].sub_periods[0].start_jd;
+        let total_cycle_days = dashas[8].end_jd - notional_start;
+        assert!(
+            (total_cycle_days - 120.0 * expected_days).abs() < 1e-8,
+            "{:?} total cycle = {}, expected {}",
+            year_type,
+            total_cycle_days,
+            120.0 * expected_days
+        );
+        assert!((dashas[0].start_jd - ephem.jd_ut1).abs() < 1e-12);
+        assert!(notional_start <= ephem.jd_ut1);
+        for pair in dashas.windows(2) {
+            assert!((pair[0].end_jd - pair[1].start_jd).abs() < 1e-12);
+        }
+        if year_type == DashaYearType::Solar365_2425 {
+            assert!((default_chart.vimshottari_dashas[8].end_jd - dashas[8].end_jd).abs() < 1e-12);
+        }
+    }
 }

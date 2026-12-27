@@ -15,6 +15,18 @@ pub const NAIBOD_DAILY_RATE_DEG: f64 = 59.0 / 60.0 + 8.0 / 3600.0;
 /// Mean tropical year length in ephemeris days.
 pub const TROPICAL_YEAR_DAYS: f64 = 365.242_198_78;
 
+/// Mean Gregorian calendar year length in days (400-year cycle average).
+pub const GREGORIAN_YEAR_DAYS: f64 = 365.2425;
+
+/// Standard Julian year length in ephemeris days.
+pub const JULIAN_YEAR_DAYS: f64 = 365.25;
+
+/// Sidereal solar year length at J2000.0 in ephemeris days (IAU).
+pub const SIDEREAL_YEAR_DAYS: f64 = 365.256_363_004;
+
+/// Classical Savana year length in days (12 × 30 days).
+pub const SAVANA_YEAR_DAYS: f64 = 360.0;
+
 /// Mean sidereal diurnal rotation of the horizon/meridian (degrees per day).
 pub const DIURNAL_ROTATION_DEG_PER_DAY: f64 = 360.9856;
 

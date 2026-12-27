@@ -6732,6 +6732,8 @@ public object FfiConverterTypeFfiWesternTraditionalData: FfiConverterRustBuffer<
 enum class FfiDashaYearType {
     
     SOLAR3652425,
+    JULIAN36525,
+    SIDEREAL36525636,
     SAVANA360;
 
     

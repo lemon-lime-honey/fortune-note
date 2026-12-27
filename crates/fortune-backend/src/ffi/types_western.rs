@@ -104,6 +104,8 @@ impl From<FfiSiderealAyanamsha> for SiderealAyanamsha {
 pub enum FfiDashaYearType {
     #[default]
     Solar3652425,
+    Julian36525,
+    Sidereal36525636,
     Savana360,
 }
 
@@ -111,6 +113,8 @@ impl From<FfiDashaYearType> for DashaYearType {
     fn from(y: FfiDashaYearType) -> Self {
         match y {
             FfiDashaYearType::Solar3652425 => Self::Solar365_2425,
+            FfiDashaYearType::Julian36525 => Self::Julian365_25,
+            FfiDashaYearType::Sidereal36525636 => Self::Sidereal365_25636,
             FfiDashaYearType::Savana360 => Self::Savana360,
         }
     }

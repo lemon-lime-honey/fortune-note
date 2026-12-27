@@ -6,7 +6,7 @@
 //! - 27 Nakshatras with 4 Padas
 //! - Classical Parashari planetary dignities (Panchadha Maitri) and Combustion
 //! - 7 Chara Karakas, BPHS Graha Drishti, 12 Arudha Padas, Ashtakavarga, and 5-limb Panchanga
-//! - Vimshottari Dasha hierarchy (Solar 365.2425-day and Savana 360-day years)
+//! - Vimshottari Dasha hierarchy (Gregorian 365.2425-day default, Julian 365.25-day, Sidereal 365.256363-day, and Savana 360-day years)
 
 pub mod analysis;
 pub mod dignity;
@@ -24,19 +24,40 @@ use vedaksha::vedic::graha::Graha;
 use vedaksha::vedic::karaka::KarakaScheme;
 use vedaksha::vedic::nakshatra::Nakshatra;
 
-use crate::celestial::longitude_to_sign_and_degree;
+use crate::celestial::{
+    longitude_to_sign_and_degree, GREGORIAN_YEAR_DAYS, JULIAN_YEAR_DAYS, SAVANA_YEAR_DAYS,
+    SIDEREAL_YEAR_DAYS,
+};
 use crate::ephemeris::EphemerisSnapshot;
 pub use analysis::RASHI_NAMES;
 pub use dignity::{CombustionState, VedicDignity};
 use dignity::{compute_classical_vedic_combustion, compute_vedic_dignity, parse_graha};
 pub use vargas::{calculate_varga_sign, calculate_varga_sign_and_degree, VargaDivision};
 
-/// Year length basis for Vimshottari Dasha calculations (BPHS / Saravali vs Modern Solar).
+/// Year length basis for Vimshottari Dasha calculations.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Default, Serialize, Deserialize)]
 pub enum DashaYearType {
+    /// Mean Gregorian solar year (`365.2425` days) — default for civil-calendar alignment.
     #[default]
     Solar365_2425,
+    /// Classical Julian year (`365.25` days) — exact `vedaksha` baseline.
+    Julian365_25,
+    /// J2000.0 sidereal solar year (`365.256363004` days).
+    Sidereal365_25636,
+    /// Classical Savana year (`360.0` days = 12 × 30 days).
     Savana360,
+}
+
+impl DashaYearType {
+    /// Length of a single Dasha year in ephemeris days.
+    pub const fn days(self) -> f64 {
+        match self {
+            Self::Solar365_2425 => GREGORIAN_YEAR_DAYS,
+            Self::Julian365_25 => JULIAN_YEAR_DAYS,
+            Self::Sidereal365_25636 => SIDEREAL_YEAR_DAYS,
+            Self::Savana360 => SAVANA_YEAR_DAYS,
+        }
+    }
 }
 
 /// Jaimini Chara Karaka planet-count scheme (`Seven` classical Parashari default vs `Eight` with Rahu).
@@ -253,7 +274,7 @@ fn build_vedic_planets(
         .collect()
 }
 
-/// Calculate Vedic chart from an ephemeris snapshot and observer latitude (Solar 365.2425-day Dasha).
+/// Calculate Vedic chart from an ephemeris snapshot and observer latitude (Gregorian 365.2425-day Dasha).
 pub fn calculate_vedic(ephem: &EphemerisSnapshot, latitude: f64) -> VedicChart {
     calculate_vedic_with_options(ephem, latitude, VedicOptions::default())
 }

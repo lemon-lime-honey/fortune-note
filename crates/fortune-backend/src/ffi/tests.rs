@@ -157,3 +157,33 @@ fn test_client_ffi_typed_horary_bundle_and_v1_backup() {
     assert_eq!((summary.imported_profiles, summary.imported_horary), (1, 1));
     assert!(client.delete_horary(horary.id).unwrap());
 }
+
+#[test]
+fn test_client_ffi_dasha_year_types() {
+    let client = FortuneClient::new(":memory:".to_string()).expect("client init failed");
+    let profile = create_sample_ffi_profile(&client, "다샤검증", true);
+
+    let span_for = |year_type: FfiDashaYearType| {
+        let out = client
+            .calculate_profile_with_options(
+                profile.id.clone(),
+                FfiCalculationOptions {
+                    dasha_year_type: Some(year_type),
+                    ..FfiCalculationOptions::default()
+                },
+            )
+            .unwrap();
+        let d = &out.vedic.vimshottari_dashas[1];
+        d.end_jd - d.start_jd
+    };
+
+    let savana = span_for(FfiDashaYearType::Savana360);
+    let solar = span_for(FfiDashaYearType::Solar3652425);
+    let julian = span_for(FfiDashaYearType::Julian36525);
+    let sidereal = span_for(FfiDashaYearType::Sidereal36525636);
+
+    assert!(savana < solar && solar < julian && julian < sidereal);
+    assert!(((savana / julian) - (360.0 / 365.25)).abs() < 1e-9);
+    assert!(((solar / julian) - (365.2425 / 365.25)).abs() < 1e-9);
+    assert!(((sidereal / julian) - (365.256_363_004 / 365.25)).abs() < 1e-9);
+}

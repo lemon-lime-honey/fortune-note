@@ -13,7 +13,7 @@ use vedaksha::vedic::karaka::{compute_karakas, Karaka, KarakaInput, KarakaScheme
 use vedaksha::vedic::nakshatra::Nakshatra;
 use vedaksha::vedic::panchanga::{compute_karana, compute_panchanga_yoga};
 
-use crate::celestial::compute_solar_horizon_state;
+use crate::celestial::{compute_solar_horizon_state, JULIAN_YEAR_DAYS};
 use crate::ephemeris::EphemerisSnapshot;
 use super::dignity::arudha_sign_lord;
 use super::{
@@ -64,6 +64,9 @@ const VARA_META: [(&str, &str); 7] = [
     ("Ravivara (Sunday)", "Sun"),
 ];
 
+/// Matches `vedaksha-vedic`'s fixed internal `DASHA_YEAR_DAYS` constant (365.25 days).
+const VEDAKSHA_DASHA_YEAR_DAYS: f64 = JULIAN_YEAR_DAYS;
+
 fn scale_dasha_period(p: &DashaPeriodInfo, birth_jd: f64, scale: f64) -> DashaPeriodInfo {
     DashaPeriodInfo {
         lord: p.lord.clone(),
@@ -80,12 +83,12 @@ pub(crate) fn compute_vimshottari_dashas(
 ) -> Vec<DashaPeriodInfo> {
     let dasha_tree = compute_vimshottari(moon_sidereal_lon, jd_ut1, 2);
     let base: Vec<DashaPeriodInfo> = dasha_tree.maha_dashas.iter().map(DashaPeriodInfo::from).collect();
-    match year_type {
-        DashaYearType::Solar365_2425 => base,
-        DashaYearType::Savana360 => {
-            let scale = 360.0 / 365.2425;
-            base.iter().map(|d| scale_dasha_period(d, jd_ut1, scale)).collect()
-        }
+    let target_days = year_type.days();
+    if (target_days - VEDAKSHA_DASHA_YEAR_DAYS).abs() < f64::EPSILON {
+        base
+    } else {
+        let scale = target_days / VEDAKSHA_DASHA_YEAR_DAYS;
+        base.iter().map(|d| scale_dasha_period(d, jd_ut1, scale)).collect()
     }
 }
 
