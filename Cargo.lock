@@ -1121,9 +1121,9 @@ checksum = "accd4ea62f7bb7a82fe23066fb0957d48ef677f6eeb8215f372f52e48bb32426"
 
 [[package]]
 name = "vedaksha"
-version = "9.4.1"
+version = "11.2.1"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "715304e0dc571043d9d6b95b8f626ffee253caeb589c46a73ff4c52fe3aaa7e5"
+checksum = "50290cf05e58a0c83009bc1a4c9d10cca471d1e2b17a2dcfd3518c951a558f26"
 dependencies = [
  "vedaksha-astro",
  "vedaksha-ephem-core",
@@ -1134,9 +1134,9 @@ dependencies = [
 
 [[package]]
 name = "vedaksha-astro"
-version = "9.4.1"
+version = "11.2.1"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "a959ed321958b47e1e14073f9826aedb373f8e8e748b7bf432bc2b0b1ea08ed7"
+checksum = "836e9a3be99fda7e1fe666431454ca98dbf5d85e43d98cadbc92f8a3cc95fefd"
 dependencies = [
  "libm",
  "serde",
@@ -1146,9 +1146,9 @@ dependencies = [
 
 [[package]]
 name = "vedaksha-ephem-core"
-version = "9.4.1"
+version = "11.2.1"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "bdbe534cc0e80145df2357e125691145a67c654cc6dc005d0501bd7c12740234"
+checksum = "68577e10a815f0227d7df5d6333cc3615a94ac5e3dab4b5b0fedb80442380865"
 dependencies = [
  "libm",
  "vedaksha-math",
@@ -1157,9 +1157,9 @@ dependencies = [
 
 [[package]]
 name = "vedaksha-graph"
-version = "9.4.1"
+version = "11.2.1"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "ed77c3693359ae6fe444cc6857d823a68fbb47315371b4212f279e6cd84ab4d8"
+checksum = "b3c61c7729dd75e4aef2954d14df8da5f6f58a9c87387925e493e313b2f18ae8"
 dependencies = [
  "serde",
  "serde_json",
@@ -1167,18 +1167,18 @@ dependencies = [
 
 [[package]]
 name = "vedaksha-math"
-version = "9.4.1"
+version = "11.2.1"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "801826e045c5b244fbf6feb1333e5851185c1669b53521eb605ed0b32e2443e2"
+checksum = "a44e5f48f5634e59b8e078f57d78b374610a4cab70985d9480c9742da1ed1491"
 dependencies = [
  "libm",
 ]
 
 [[package]]
 name = "vedaksha-vedic"
-version = "9.4.1"
+version = "11.2.1"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "bde3cd029016086900b3fb44b182dac650fd782ccd03e9f22948407b044cc91e"
+checksum = "9d117e5408d13cb08677af2c55833fc7c0909c01e13102ffd6fd89f47d7bee7c"
 dependencies = [
  "libm",
  "serde",
