@@ -64,6 +64,11 @@ fun VedicChartDiamond(
     }
 }
 
+private fun formatDiamondGrahaToken(name: String, isRetrograde: Boolean): String {
+    val suffix = if (isRetrograde && name != "Rahu" && name != "Ketu") "R" else ""
+    return "${vedicGrahaCode(name)}$suffix"
+}
+
 private fun groupDiamondPlanets(
     data: VedicChartData,
     selectedVarga: VargaChartData?,
@@ -72,13 +77,12 @@ private fun groupDiamondPlanets(
     val grouped = Array(13) { mutableListOf<String>() }
     if (selectedVarga != null) {
         selectedVarga.placements.forEach { p ->
-            grouped[p.house.coerceIn(1, 12)].add(vedicGrahaCode(p.planet_name))
+            grouped[p.house.coerceIn(1, 12)].add(formatDiamondGrahaToken(p.planet_name, p.is_retrograde))
         }
     } else {
         data.planets.forEach { p ->
             val bhava = if (p.house in 1..12) p.house else ((p.sign_index - activeLagnaSign + 12) % 12) + 1
-            val suffix = if (p.is_retrograde && p.name != "Rahu" && p.name != "Ketu") "R" else ""
-            grouped[bhava].add("${vedicGrahaCode(p.name)}$suffix")
+            grouped[bhava].add(formatDiamondGrahaToken(p.name, p.is_retrograde))
         }
     }
     return grouped

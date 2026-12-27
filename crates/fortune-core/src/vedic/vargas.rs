@@ -105,65 +105,113 @@ fn apply_uniform_varga_rule(sign_idx: u8, part: u8, rule: UniformVargaRule) -> u
     }
 }
 
+const BOUNDARY_EPSILON_DEG: f64 = 1e-12;
+const MAX_DEG_IN_SIGN: f64 = 30.0 - 1e-12;
+
 #[inline]
-fn uniform_varga_part_and_degree(pos_in_sign: f64, n: u8) -> (u8, f64) {
-    let clamped = pos_in_sign.clamp(0.0, 30.0);
-    let scaled = clamped * (n as f64);
-    let raw_part = scaled / 30.0;
-    let rounded = raw_part.round();
-    let snapped = if (raw_part - rounded).abs() < 1e-9 { rounded } else { raw_part.floor() };
-    let part = (snapped.max(0.0) as u8).min(n.saturating_sub(1));
-    let mut degree = scaled - (part as f64 * 30.0);
-    if degree.abs() < 1e-9 {
-        degree = 0.0;
+fn clamp_half_open_sign_degree(deg: f64) -> f64 {
+    if deg.abs() < BOUNDARY_EPSILON_DEG {
+        0.0
+    } else if deg >= 30.0 - BOUNDARY_EPSILON_DEG {
+        MAX_DEG_IN_SIGN
+    } else {
+        deg.clamp(0.0, MAX_DEG_IN_SIGN)
     }
-    (part, degree.clamp(0.0, 30.0))
 }
 
-fn trimshamsha_sign_and_degree(sign_idx: u8, pos_in_sign: f64) -> (u8, f64) {
-    const ODD_SEGMENTS: [(f64, u8, f64, f64); 5] = [
-        (5.0, 0, 0.0, 5.0), (10.0, 10, 5.0, 5.0), (18.0, 8, 10.0, 8.0),
-        (25.0, 2, 18.0, 7.0), (31.0, 6, 25.0, 5.0),
-    ];
-    const EVEN_SEGMENTS: [(f64, u8, f64, f64); 5] = [
-        (5.0, 1, 0.0, 5.0), (12.0, 5, 5.0, 7.0), (20.0, 11, 12.0, 8.0),
-        (25.0, 9, 20.0, 5.0), (31.0, 7, 25.0, 5.0),
-    ];
-    let segments = if sign_idx.is_multiple_of(2) { &ODD_SEGMENTS } else { &EVEN_SEGMENTS };
-    let (_, sign, start, span) = segments
-        .iter()
-        .copied()
-        .find(|&(upper, _, _, _)| pos_in_sign < upper - 1e-9)
-        .unwrap_or(segments[4]);
-    let mut degree = ((pos_in_sign - start).max(0.0) / span) * 30.0;
-    if degree.abs() < 1e-9 {
-        degree = 0.0;
-    }
-    (sign, degree.clamp(0.0, 30.0))
+#[inline]
+fn invert_reversed_sign_degree(deg: f64) -> f64 {
+    clamp_half_open_sign_degree(30.0 - deg)
 }
 
-/// Computes the divisional sign index (0..11) and normalized degree in that sign (0.0..30.0).
-pub fn calculate_varga_sign_and_degree(sidereal_lon: f64, div: VargaDivision) -> (u8, f64) {
-    let norm = normalize_degrees(sidereal_lon);
+#[inline]
+fn normalize_sidereal_sign_and_pos(sidereal_lon: f64) -> (u8, f64) {
+    let mut norm = normalize_degrees(sidereal_lon);
+    if (360.0 - norm) < BOUNDARY_EPSILON_DEG {
+        norm = 0.0;
+    }
     let raw_sign = norm / 30.0;
     let rounded_sign = raw_sign.round();
-    let snapped = if (raw_sign - rounded_sign).abs() < 1e-11 && rounded_sign < 12.0 {
-        rounded_sign
+    let snapped = if (raw_sign - rounded_sign).abs() < BOUNDARY_EPSILON_DEG {
+        if rounded_sign >= 12.0 { 0.0 } else { rounded_sign }
     } else {
         raw_sign.floor()
     };
-    let sign_idx = (snapped.max(0.0) as u8).min(11);
-    let mut pos_in_sign = (norm - (sign_idx as f64 * 30.0)).clamp(0.0, 30.0);
-    if pos_in_sign.abs() < 1e-11 {
-        pos_in_sign = 0.0;
-    }
+    let sign_idx = (snapped.max(0.0) as u8) % 12;
+    let raw_pos = if rounded_sign >= 12.0 && (raw_sign - rounded_sign).abs() < BOUNDARY_EPSILON_DEG {
+        0.0
+    } else {
+        norm - (sign_idx as f64 * 30.0)
+    };
+    (sign_idx, clamp_half_open_sign_degree(raw_pos))
+}
+
+#[inline]
+fn uniform_varga_part_and_degree(pos_in_sign: f64, n: u8) -> (u8, f64) {
+    let clamped = clamp_half_open_sign_degree(pos_in_sign);
+    let scaled = clamped * f64::from(n);
+    let raw_part = scaled / 30.0;
+    let rounded = raw_part.round();
+    let snapped = if (raw_part - rounded).abs() < BOUNDARY_EPSILON_DEG && rounded < f64::from(n) {
+        rounded
+    } else {
+        raw_part.floor()
+    };
+    let part = (snapped.max(0.0) as u8).min(n.saturating_sub(1));
+    let degree = clamp_half_open_sign_degree(scaled - (f64::from(part) * 30.0));
+    (part, degree)
+}
+
+fn trimshamsha_sign_and_degree(sign_idx: u8, pos_in_sign: f64) -> (u8, f64) {
+    // BPHS Ch. 6: Odd signs — Mars 0..5 (Aries=0), Saturn 5..10 (Aquarius=10),
+    // Jupiter 10..18 (Sagittarius=8), Mercury 18..25 (Gemini=2), Venus 25..30 (Libra=6).
+    const ODD_SEGMENTS: [(f64, u8, f64, f64); 5] = [
+        (5.0, 0, 0.0, 5.0),
+        (10.0, 10, 5.0, 5.0),
+        (18.0, 8, 10.0, 8.0),
+        (25.0, 2, 18.0, 7.0),
+        (30.0, 6, 25.0, 5.0),
+    ];
+    // Even signs (reversed order): Venus 0..5 (Taurus=1), Mercury 5..12 (Virgo=5),
+    // Jupiter 12..20 (Pisces=11), Saturn 20..25 (Capricorn=9), Mars 25..30 (Scorpio=7).
+    const EVEN_SEGMENTS: [(f64, u8, f64, f64); 5] = [
+        (5.0, 1, 0.0, 5.0),
+        (12.0, 5, 5.0, 7.0),
+        (20.0, 11, 12.0, 8.0),
+        (25.0, 9, 20.0, 5.0),
+        (30.0, 7, 25.0, 5.0),
+    ];
+    let is_odd = sign_idx.is_multiple_of(2);
+    let segments = if is_odd { &ODD_SEGMENTS } else { &EVEN_SEGMENTS };
+    let (_, sign, start, span) = segments
+        .iter()
+        .copied()
+        .find(|&(upper, _, _, _)| pos_in_sign < upper - BOUNDARY_EPSILON_DEG)
+        .unwrap_or(segments[4]);
+    let scaled_deg = clamp_half_open_sign_degree(((pos_in_sign - start).max(0.0) / span) * 30.0);
+    let degree = if is_odd {
+        scaled_deg
+    } else {
+        invert_reversed_sign_degree(scaled_deg)
+    };
+    (sign, degree)
+}
+
+/// Computes the divisional sign index (0..11) and normalized degree in that sign `[0.0, 30.0)`.
+pub fn calculate_varga_sign_and_degree(sidereal_lon: f64, div: VargaDivision) -> (u8, f64) {
+    let (sign_idx, pos_in_sign) = normalize_sidereal_sign_and_pos(sidereal_lon);
 
     match div {
         VargaDivision::D1 => (sign_idx, pos_in_sign),
         VargaDivision::D30 => trimshamsha_sign_and_degree(sign_idx, pos_in_sign),
         other => {
             let spec = uniform_varga_spec(other);
-            let (part, degree) = uniform_varga_part_and_degree(pos_in_sign, spec.divisions);
+            let (part, raw_deg) = uniform_varga_part_and_degree(pos_in_sign, spec.divisions);
+            let degree = if other == VargaDivision::D2 && !sign_idx.is_multiple_of(2) {
+                invert_reversed_sign_degree(raw_deg)
+            } else {
+                raw_deg
+            };
             (apply_uniform_varga_rule(sign_idx, part, spec.rule), degree)
         }
     }
@@ -176,28 +224,23 @@ pub fn calculate_varga_sign(sidereal_lon: f64, div: VargaDivision) -> u8 {
 
 pub(crate) fn build_all_varga_charts(
     lagna_sidereal: f64,
-    rahu_sid_lon: f64,
     planets: &[VedicPlanet],
 ) -> BTreeMap<VargaDivision, VargaChart> {
     let mut vargas = BTreeMap::new();
     for div in VargaDivision::ALL {
         let (v_lagna, _) = calculate_varga_sign_and_degree(lagna_sidereal, div);
-        let (rahu_v_sign, rahu_v_deg) = calculate_varga_sign_and_degree(rahu_sid_lon, div);
 
         let placements = planets
             .iter()
             .map(|p| {
-                let (p_sign, p_degree) = if p.name == "Ketu" && div != VargaDivision::D2 {
-                    ((rahu_v_sign + 6) % 12, rahu_v_deg)
-                } else {
-                    calculate_varga_sign_and_degree(p.sidereal_longitude, div)
-                };
+                let (p_sign, p_degree) = calculate_varga_sign_and_degree(p.sidereal_longitude, div);
                 let house = ((p_sign as i16 - v_lagna as i16 + 12) % 12 + 1) as u8;
                 VargaPlacement {
                     planet_name: p.name.clone(),
                     sign_index: p_sign,
                     sign_degree: p_degree,
                     house,
+                    is_retrograde: p.is_retrograde,
                 }
             })
             .collect();

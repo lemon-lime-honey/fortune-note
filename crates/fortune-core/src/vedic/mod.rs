@@ -69,6 +69,8 @@ pub struct VargaPlacement {
     pub sign_index: u8,
     pub sign_degree: f64,
     pub house: u8,
+    #[serde(default)]
+    pub is_retrograde: bool,
 }
 
 /// Varga chart details.
@@ -258,10 +260,9 @@ pub fn calculate_vedic_with_options(
     let sun_trop = ephem.get_body("Sun").map_or(0.0, |b| normalize_degrees(b.tropical_longitude));
     let sun_sid = planet_lons.get(&Graha::Sun).copied().unwrap_or(0.0);
     let moon_sid = planet_lons.get(&Graha::Moon).copied().unwrap_or(0.0);
-    let rahu_sid = planet_lons.get(&Graha::Rahu).copied().unwrap_or(0.0);
 
     let planets = build_vedic_planets(ephem, lagna_sign, sun_sid, &planet_signs);
-    let vargas = vargas::build_all_varga_charts(lagna_sidereal, rahu_sid, &planets);
+    let vargas = vargas::build_all_varga_charts(lagna_sidereal, &planets);
 
     VedicChart {
         lagna_sidereal,

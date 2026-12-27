@@ -6,6 +6,18 @@ use super::*;
 use crate::celestial::{CalendarDateTime, GeoCoordinate};
 use crate::ephemeris::compute_ephemeris;
 
+const SAME_SIGN_NODE_VARGAS: [VargaDivision; 9] = [
+    VargaDivision::D2,
+    VargaDivision::D6,
+    VargaDivision::D8,
+    VargaDivision::D16,
+    VargaDivision::D20,
+    VargaDivision::D24,
+    VargaDivision::D30,
+    VargaDivision::D40,
+    VargaDivision::D45,
+];
+
 #[test]
 fn test_vedic_chart_generation() {
     let ephem = compute_ephemeris(
@@ -19,12 +31,28 @@ fn test_vedic_chart_generation() {
     for div in VargaDivision::ALL {
         let v_chart = chart.vargas.get(&div).expect("varga must exist");
         assert_eq!(v_chart.placements.len(), 9);
+        for pl in &v_chart.placements {
+            assert!(
+                (0.0..30.0).contains(&pl.sign_degree),
+                "{:?} {} sign_degree out of [0, 30): {}",
+                div,
+                pl.planet_name,
+                pl.sign_degree
+            );
+            let d1_planet = chart.planets.iter().find(|p| p.name == pl.planet_name).unwrap();
+            assert_eq!(pl.is_retrograde, d1_planet.is_retrograde);
+        }
         let rahu = v_chart.placements.iter().find(|p| p.planet_name == "Rahu").unwrap();
         let ketu = v_chart.placements.iter().find(|p| p.planet_name == "Ketu").unwrap();
-        if div == VargaDivision::D2 {
-            assert!(matches!(rahu.sign_index, 3 | 4) && matches!(ketu.sign_index, 3 | 4));
+        if SAME_SIGN_NODE_VARGAS.contains(&div) {
+            assert_eq!(rahu.sign_index, ketu.sign_index, "BPHS Ch. 6 requires Rahu & Ketu in same sign in {:?}", div);
         } else {
-            assert_eq!((rahu.sign_index + 6) % 12, ketu.sign_index);
+            assert_eq!(
+                (rahu.sign_index + 6) % 12,
+                ketu.sign_index,
+                "BPHS Ch. 6 requires Rahu & Ketu opposite (+6) in {:?}",
+                div
+            );
         }
     }
 
@@ -35,6 +63,60 @@ fn test_vedic_chart_generation() {
     assert_eq!(chart.ashtakavarga.total_bindus, 337);
     assert_eq!(chart.vimshottari_dashas.len(), 9);
     assert!(chart.vimshottari_dashas.iter().all(|d| d.sub_periods.len() == 9));
+}
+
+#[test]
+fn test_bphs_varga_invariants_boundaries_and_reversed_degrees() {
+    for step in 0..720 {
+        let rahu_lon = f64::from(step) * 0.5;
+        let ketu_lon = (rahu_lon + 180.0) % 360.0;
+        for div in VargaDivision::ALL {
+            let (r_sign, r_deg) = calculate_varga_sign_and_degree(rahu_lon, div);
+            let (k_sign, k_deg) = calculate_varga_sign_and_degree(ketu_lon, div);
+            assert!((0.0..30.0).contains(&r_deg));
+            assert!((0.0..30.0).contains(&k_deg));
+            if div == VargaDivision::D30 {
+                assert!(!matches!(r_sign, 3 | 4), "D30 must never yield Cancer (3) or Leo (4)");
+                assert!(!matches!(k_sign, 3 | 4), "D30 must never yield Cancer (3) or Leo (4)");
+            }
+            if SAME_SIGN_NODE_VARGAS.contains(&div) {
+                assert_eq!(r_sign, k_sign, "Mismatch for {:?} at rahu_lon={}", div, rahu_lon);
+            } else {
+                assert_eq!((r_sign + 6) % 12, k_sign, "Mismatch for {:?} at rahu_lon={}", div, rahu_lon);
+            }
+        }
+    }
+
+    // D30 BPHS Ch. 6 Venus parity: Odd 25..30° -> Libra (6), Even 0..5° -> Taurus (1).
+    assert_eq!(calculate_varga_sign(27.0, VargaDivision::D30), 6);
+    assert_eq!(calculate_varga_sign(32.0, VargaDivision::D30), 1);
+
+    // Sub-1e-9 boundary safety: 4.999_999_999_5° is still inside [0°, 5°), NOT snapped to 5°.
+    let (d30_just_below_5, deg_below_5) = calculate_varga_sign_and_degree(4.999_999_999_5, VargaDivision::D30);
+    assert_eq!(d30_just_below_5, 0);
+    assert!(deg_below_5 > 29.999_99 && deg_below_5 < 30.0);
+
+    // Exact boundaries [0, 30) and 360° wraparound.
+    let (wrap_sign, wrap_deg) = calculate_varga_sign_and_degree(360.0 - 1e-13, VargaDivision::D1);
+    assert_eq!(wrap_sign, 0);
+    assert_eq!(wrap_deg, 0.0);
+    let (end_sign, end_deg) = calculate_varga_sign_and_degree(359.999_999, VargaDivision::D9);
+    assert_eq!(end_sign, 11);
+    assert!((0.0..30.0).contains(&end_deg));
+
+    // Reversed even-sign degrees in D2 and D30:
+    // Odd Aries 5° in D2 -> Leo (4), 10°; Even Taurus 35° (5° in sign) in D2 -> Cancer (3), 20°.
+    let (d2_odd_s, d2_odd_d) = calculate_varga_sign_and_degree(5.0, VargaDivision::D2);
+    let (d2_even_s, d2_even_d) = calculate_varga_sign_and_degree(35.0, VargaDivision::D2);
+    assert_eq!(d2_odd_s, 4);
+    assert!((d2_odd_d - 10.0).abs() < 1e-9);
+    assert_eq!(d2_even_s, 3);
+    assert!((d2_even_d - 20.0).abs() < 1e-9);
+
+    // Even Taurus 31° (1° into 0..5° Venus segment) in D30 -> Taurus (1), 30 - (1/5)*30 = 24°.
+    let (d30_even_s, d30_even_d) = calculate_varga_sign_and_degree(31.0, VargaDivision::D30);
+    assert_eq!(d30_even_s, 1);
+    assert!((d30_even_d - 24.0).abs() < 1e-9);
 }
 
 #[test]
