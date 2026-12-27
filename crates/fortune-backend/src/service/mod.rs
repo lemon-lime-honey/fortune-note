@@ -3,23 +3,23 @@
 mod backup;
 mod calculation;
 mod horary_calc;
+mod markdown_export;
 
 #[cfg(test)]
 mod tests;
 
-use std::sync::MutexGuard;
 use chrono::{NaiveDate, Utc};
 use fortune_core::{lookup_timezone_id, CalendarDateTime, GeoCoordinate};
-use rusqlite::Connection;
 use uuid::Uuid;
 
-use crate::db::{init_db, DbPool};
+use crate::db::init_db;
 use crate::models::{
     CreateHoraryParams, CreateProfileParams, HoraryQuestion, Profile, UpdateHoraryParams,
     UpdateProfileParams,
 };
 use crate::repository::{
-    HoraryRepository, HoraryRepositoryTrait, ProfileRepository, ProfileRepositoryTrait,
+    BackupRepositoryTrait, HoraryRepository, HoraryRepositoryTrait, ProfileRepository,
+    ProfileRepositoryTrait, SqliteBackupRepository,
 };
 
 pub use calculation::PredictiveSuiteRequest;
@@ -38,21 +38,29 @@ pub enum FortuneBackendError {
     ValidationError(String),
 }
 
-pub struct FortuneBackendService<P = ProfileRepository, H = HoraryRepository>
-where
+pub struct FortuneBackendService<
+    P = ProfileRepository,
+    H = HoraryRepository,
+    B = SqliteBackupRepository,
+> where
     P: ProfileRepositoryTrait,
     H: HoraryRepositoryTrait,
+    B: BackupRepositoryTrait,
 {
-    pub(crate) pool: DbPool,
     pub(crate) profile_repo: P,
     pub(crate) horary_repo: H,
+    pub(crate) backup_repo: B,
 }
 
-impl FortuneBackendService<ProfileRepository, HoraryRepository> {
+impl FortuneBackendService<ProfileRepository, HoraryRepository, SqliteBackupRepository> {
     pub fn new(db_path: &str) -> Result<Self, FortuneBackendError> {
         let pool = init_db(db_path)
             .map_err(|e| FortuneBackendError::DatabaseError(format!("Failed to init DB: {}", e)))?;
-        Ok(Self::with_repositories(pool, ProfileRepository, HoraryRepository))
+        Ok(Self::with_repositories(
+            ProfileRepository::new(pool.clone()),
+            HoraryRepository::new(pool.clone()),
+            SqliteBackupRepository::new(pool),
+        ))
     }
 }
 
@@ -190,62 +198,52 @@ fn build_horary(
     })
 }
 
-impl<P, H> FortuneBackendService<P, H>
+impl<P, H, B> FortuneBackendService<P, H, B>
 where
     P: ProfileRepositoryTrait,
     H: HoraryRepositoryTrait,
+    B: BackupRepositoryTrait,
 {
-    pub fn with_repositories(pool: DbPool, profile_repo: P, horary_repo: H) -> Self {
-        Self { pool, profile_repo, horary_repo }
-    }
-
-    pub(crate) fn lock_conn(&self) -> Result<MutexGuard<'_, Connection>, FortuneBackendError> {
-        self.pool.lock().map_err(db_err)
+    pub fn with_repositories(profile_repo: P, horary_repo: H, backup_repo: B) -> Self {
+        Self { profile_repo, horary_repo, backup_repo }
     }
 
     pub fn create_profile(&self, params: CreateProfileParams) -> Result<Profile, FortuneBackendError> {
         let profile = build_profile(Uuid::new_v4().to_string(), params, Utc::now().to_rfc3339(), "UTC", String::new())?;
-        let conn = self.lock_conn()?;
-        self.profile_repo.insert(&conn, &profile).map_err(db_err)?;
+        self.profile_repo.insert(&profile).map_err(db_err)?;
         Ok(profile)
     }
 
     pub fn get_profile(&self, id: &str) -> Result<Option<Profile>, FortuneBackendError> {
-        let conn = self.lock_conn()?;
-        self.profile_repo.find_by_id(&conn, id).map_err(db_err)
+        self.profile_repo.find_by_id(id).map_err(db_err)
     }
 
     pub fn list_profiles(&self, search: Option<&str>) -> Result<Vec<Profile>, FortuneBackendError> {
-        let conn = self.lock_conn()?;
-        self.profile_repo.list_all(&conn, search).map_err(db_err)
+        self.profile_repo.list_all(search).map_err(db_err)
     }
 
     pub fn update_profile(&self, id: &str, params: UpdateProfileParams) -> Result<Profile, FortuneBackendError> {
-        let conn = self.lock_conn()?;
         let existing = self.profile_repo
-            .find_by_id(&conn, id)
+            .find_by_id(id)
             .map_err(db_err)?
             .ok_or_else(|| FortuneBackendError::NotFoundError(format!("Profile {} not found", id)))?;
         let updated = build_profile(id.to_string(), params, existing.created_at, &existing.timezone_id, existing.notes)?;
-        self.profile_repo.update(&conn, &updated).map_err(db_err)?;
+        self.profile_repo.update(&updated).map_err(db_err)?;
         Ok(updated)
     }
 
     pub fn delete_profile(&self, id: &str) -> Result<bool, FortuneBackendError> {
-        let conn = self.lock_conn()?;
-        self.profile_repo.delete(&conn, id).map_err(db_err)
+        self.profile_repo.delete(id).map_err(db_err)
     }
 
     pub fn create_horary(&self, params: CreateHoraryParams) -> Result<HoraryQuestion, FortuneBackendError> {
         let item = build_horary(Uuid::new_v4().to_string(), params, Utc::now().to_rfc3339(), "UTC", String::new())?;
-        let conn = self.lock_conn()?;
-        self.horary_repo.insert(&conn, &item).map_err(db_err)?;
+        self.horary_repo.insert(&item).map_err(db_err)?;
         Ok(item)
     }
 
     pub fn get_horary(&self, id: &str) -> Result<Option<HoraryQuestion>, FortuneBackendError> {
-        let conn = self.lock_conn()?;
-        self.horary_repo.find_by_id(&conn, id).map_err(db_err)
+        self.horary_repo.find_by_id(id).map_err(db_err)
     }
 
     pub fn list_horary(
@@ -253,23 +251,20 @@ where
         category: Option<&str>,
         querent_id: Option<&str>,
     ) -> Result<Vec<HoraryQuestion>, FortuneBackendError> {
-        let conn = self.lock_conn()?;
-        self.horary_repo.list_all(&conn, category, querent_id).map_err(db_err)
+        self.horary_repo.list_all(category, querent_id).map_err(db_err)
     }
 
     pub fn update_horary(&self, id: &str, params: UpdateHoraryParams) -> Result<HoraryQuestion, FortuneBackendError> {
-        let conn = self.lock_conn()?;
         let existing = self.horary_repo
-            .find_by_id(&conn, id)
+            .find_by_id(id)
             .map_err(db_err)?
             .ok_or_else(|| FortuneBackendError::NotFoundError(format!("Horary {} not found", id)))?;
         let updated = build_horary(id.to_string(), params, existing.created_at, &existing.timezone_id, existing.result_notes)?;
-        self.horary_repo.update(&conn, &updated).map_err(db_err)?;
+        self.horary_repo.update(&updated).map_err(db_err)?;
         Ok(updated)
     }
 
     pub fn delete_horary(&self, id: &str) -> Result<bool, FortuneBackendError> {
-        let conn = self.lock_conn()?;
-        self.horary_repo.delete(&conn, id).map_err(db_err)
+        self.horary_repo.delete(id).map_err(db_err)
     }
 }

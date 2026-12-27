@@ -1,4 +1,5 @@
 mod horary;
+mod markdown;
 mod predictive;
 
 #[cfg(test)]

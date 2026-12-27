@@ -41,6 +41,17 @@ impl FortuneClient {
         to_json(&self.service.calculate_horary_chart_with_house(&id, house_system.as_deref())?, "chart")
     }
 
+    pub fn calculate_horary_detail_bundle(
+        &self,
+        id: String,
+        house_system: Option<String>,
+    ) -> Result<String, FortuneBackendFfiError> {
+        to_json(
+            &self.service.calculate_horary_detail_bundle(&id, house_system.as_deref())?,
+            "horary detail bundle",
+        )
+    }
+
     pub fn export_horary_western_markdown(&self, id: String) -> Result<String, FortuneBackendFfiError> {
         Ok(self.service.export_horary_western_markdown(&id)?)
     }

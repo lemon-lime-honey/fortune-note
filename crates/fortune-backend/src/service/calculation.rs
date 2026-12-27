@@ -1,20 +1,18 @@
-use chrono::{Datelike, Utc};
 use fortune_core::celestial::{normalize_western_body_name, CalendarDate};
 use fortune_core::western::predictive::{
-    calculate_predictive_suite, NatalPredictiveContext, PredictiveSuite, PredictiveTarget,
+    calculate_annual_profection, calculate_predictive_suite, calculate_solar_arc,
+    AnnualProfectionResult, NatalPredictiveContext, PredictiveSuite, PredictiveTarget,
+    SolarArcBody,
 };
 use fortune_core::{
     calculate_fortune, calculate_fortune_saju, calculate_fortune_vedic, calculate_fortune_western,
-    resolve_fortune_context, FortuneCalculationInput, FortuneCalculationOutput, Gender,
-    SajuCalculationOutput, VedicCalculationOutput, WesternCalculationOutput, WesternHouseSystem,
+    resolve_fortune_context, EphemerisSnapshot, FortuneCalculationInput, FortuneCalculationOutput,
+    Gender, SajuCalculationOutput, TimezoneResolution, VedicCalculationOutput,
+    WesternCalculationOutput, WesternHouseSystem,
 };
 
-use crate::markdown::{
-    format_profile_saju_markdown, format_profile_vedic_markdown,
-    format_profile_western_markdown_with_predictive,
-};
 use crate::models::Profile;
-use crate::repository::{HoraryRepositoryTrait, ProfileRepositoryTrait};
+use crate::repository::{BackupRepositoryTrait, HoraryRepositoryTrait, ProfileRepositoryTrait};
 use super::{FortuneBackendError, FortuneBackendService};
 
 /// Request payload for computing a profile's unified predictive suite.
@@ -33,7 +31,10 @@ pub(crate) fn parse_gender(gender: &str) -> Gender {
     if gender.eq_ignore_ascii_case("female") { Gender::Female } else { Gender::Male }
 }
 
-fn profile_to_input(profile: &Profile, house_system_name: Option<&str>) -> FortuneCalculationInput {
+pub(crate) fn profile_to_input(
+    profile: &Profile,
+    house_system_name: Option<&str>,
+) -> FortuneCalculationInput {
     let mut input = FortuneCalculationInput::new(
         fortune_core::CalendarDateTime::new(
             profile.birth_year,
@@ -51,25 +52,64 @@ fn profile_to_input(profile: &Profile, house_system_name: Option<&str>) -> Fortu
     input
 }
 
-impl<P, H> FortuneBackendService<P, H>
+pub(crate) fn compute_predictive_from_ephem(
+    profile: &Profile,
+    input: &FortuneCalculationInput,
+    ephem: &EphemerisSnapshot,
+    req: &PredictiveSuiteRequest<'_>,
+) -> PredictiveSuite {
+    let house_sys = input.western_house_system.unwrap_or_default().to_vedaksha_system();
+    let house_result = fortune_core::western::compute_houses(
+        ephem.ramc,
+        profile.latitude,
+        ephem.true_obliquity_deg,
+        house_sys,
+    );
+    let normalized: Vec<(String, f64)> = ephem
+        .bodies
+        .iter()
+        .map(|b| (normalize_western_body_name(&b.name), b.tropical_longitude))
+        .collect();
+    let natal_planets: Vec<(&str, f64)> = normalized.iter().map(|(n, l)| (n.as_str(), *l)).collect();
+
+    let natal = NatalPredictiveContext {
+        birth_dt: input.local_datetime(),
+        location: input.location(),
+        timezone_id: Some(&profile.timezone_id),
+        ascendant: house_result.asc,
+        midheaven: house_result.mc,
+        planets: &natal_planets,
+        true_obliquity_deg: Some(ephem.true_obliquity_deg),
+    };
+    let target = PredictiveTarget {
+        date: CalendarDate::new(req.target_year, req.target_month, req.target_day),
+        hour: req.target_hour,
+        minute: req.target_minute,
+        house_system: Some(house_sys),
+    };
+    calculate_predictive_suite(&natal, target)
+}
+
+impl<P, H, B> FortuneBackendService<P, H, B>
 where
     P: ProfileRepositoryTrait,
     H: HoraryRepositoryTrait,
+    B: BackupRepositoryTrait,
 {
-    fn require_profile(&self, id: &str) -> Result<Profile, FortuneBackendError> {
+    pub(crate) fn require_profile(&self, id: &str) -> Result<Profile, FortuneBackendError> {
         self.get_profile(id)?
             .ok_or_else(|| FortuneBackendError::NotFoundError(format!("Profile {} not found", id)))
     }
 
-    fn load_profile_and_chart(
+    pub(crate) fn resolve_profile_ephem(
         &self,
         id: &str,
         house_system_name: Option<&str>,
-    ) -> Result<(Profile, FortuneCalculationOutput), FortuneBackendError> {
+    ) -> Result<(Profile, FortuneCalculationInput, TimezoneResolution, EphemerisSnapshot), FortuneBackendError> {
         let profile = self.require_profile(id)?;
-        let chart = calculate_fortune(profile_to_input(&profile, house_system_name))
-            .map_err(FortuneBackendError::CalculationError)?;
-        Ok((profile, chart))
+        let input = profile_to_input(&profile, house_system_name);
+        let (tz_res, ephem) = resolve_fortune_context(&input).map_err(FortuneBackendError::CalculationError)?;
+        Ok((profile, input, tz_res, ephem))
     }
 
     pub fn calculate_profile_chart(&self, id: &str) -> Result<FortuneCalculationOutput, FortuneBackendError> {
@@ -81,7 +121,9 @@ where
         id: &str,
         house_system_name: Option<&str>,
     ) -> Result<FortuneCalculationOutput, FortuneBackendError> {
-        Ok(self.load_profile_and_chart(id, house_system_name)?.1)
+        let profile = self.require_profile(id)?;
+        calculate_fortune(profile_to_input(&profile, house_system_name))
+            .map_err(FortuneBackendError::CalculationError)
     }
 
     pub fn calculate_profile_saju(&self, id: &str) -> Result<SajuCalculationOutput, FortuneBackendError> {
@@ -106,76 +148,38 @@ where
             .map_err(FortuneBackendError::CalculationError)
     }
 
-    pub fn export_profile_saju_markdown(&self, id: &str) -> Result<String, FortuneBackendError> {
-        let (profile, chart) = self.load_profile_and_chart(id, None)?;
-        Ok(format_profile_saju_markdown(&profile, &chart))
-    }
-
-    pub fn export_profile_western_markdown(
-        &self,
-        id: &str,
-        house_system_name: Option<&str>,
-    ) -> Result<String, FortuneBackendError> {
-        let (profile, chart) = self.load_profile_and_chart(id, house_system_name)?;
-        let now = Utc::now();
-        let suite = self
-            .calculate_profile_predictive_suite(&PredictiveSuiteRequest {
-                profile_id: id,
-                target_year: now.year(),
-                target_month: now.month(),
-                target_day: now.day(),
-                target_hour: None,
-                target_minute: None,
-                house_system_name,
-            })
-            .ok();
-        Ok(format_profile_western_markdown_with_predictive(&profile, &chart, suite.as_ref()))
-    }
-
-    pub fn export_profile_vedic_markdown(&self, id: &str) -> Result<String, FortuneBackendError> {
-        let (profile, chart) = self.load_profile_and_chart(id, None)?;
-        Ok(format_profile_vedic_markdown(&profile, &chart))
-    }
-
     pub fn calculate_profile_predictive_suite(
         &self,
         req: &PredictiveSuiteRequest<'_>,
     ) -> Result<PredictiveSuite, FortuneBackendError> {
-        let profile = self.require_profile(req.profile_id)?;
-        let input = profile_to_input(&profile, req.house_system_name);
-        let (_, ephem) = resolve_fortune_context(&input).map_err(FortuneBackendError::CalculationError)?;
+        let (profile, input, _, ephem) = self.resolve_profile_ephem(req.profile_id, req.house_system_name)?;
+        Ok(compute_predictive_from_ephem(&profile, &input, &ephem, req))
+    }
 
-        let house_sys = input.western_house_system.unwrap_or_default().to_vedaksha_system();
-        let house_result = fortune_core::western::compute_houses(
-            ephem.ramc,
-            profile.latitude,
-            ephem.true_obliquity_deg,
-            house_sys,
-        );
+    pub fn calculate_annual_profection(
+        &self,
+        birth_date: CalendarDate,
+        target_date: CalendarDate,
+        natal_ascendant: f64,
+        natal_planets: &[(&str, f64)],
+    ) -> AnnualProfectionResult {
+        calculate_annual_profection(birth_date, target_date, natal_ascendant, natal_planets)
+    }
 
-        let normalized: Vec<(String, f64)> = ephem
-            .bodies
-            .iter()
-            .map(|b| (normalize_western_body_name(&b.name), b.tropical_longitude))
-            .collect();
-        let natal_planets: Vec<(&str, f64)> = normalized.iter().map(|(n, l)| (n.as_str(), *l)).collect();
-
-        let natal = NatalPredictiveContext {
-            birth_dt: input.local_datetime(),
-            location: input.location(),
-            timezone_id: Some(&profile.timezone_id),
-            ascendant: house_result.asc,
-            midheaven: house_result.mc,
-            planets: &natal_planets,
-            true_obliquity_deg: Some(ephem.true_obliquity_deg),
-        };
-        let target = PredictiveTarget {
-            date: CalendarDate::new(req.target_year, req.target_month, req.target_day),
-            hour: req.target_hour,
-            minute: req.target_minute,
-            house_system: Some(house_sys),
-        };
-
-        Ok(calculate_predictive_suite(&natal, target))
+    pub fn calculate_solar_arc(
+        &self,
+        birth_date: CalendarDate,
+        target_date: CalendarDate,
+        natal_planets: &[(&str, f64)],
+    ) -> (f64, Vec<SolarArcBody>) {
+        calculate_solar_arc(
+            birth_date.year,
+            birth_date.month,
+            birth_date.day,
+            target_date.year,
+            target_date.month,
+            target_date.day,
+            natal_planets,
+        )
     }
 }

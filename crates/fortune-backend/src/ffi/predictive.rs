@@ -1,3 +1,5 @@
+//! UniFFI predictive calculation and backup export/import entrypoints.
+
 use fortune_core::{CalendarDate, CalendarDateTime, GeoCoordinate};
 use serde::Deserialize;
 
@@ -56,22 +58,6 @@ struct SolarArcRequest {
 
 #[uniffi::export]
 impl FortuneClient {
-    pub fn export_profile_saju_markdown(&self, id: String) -> Result<String, FortuneBackendFfiError> {
-        Ok(self.service.export_profile_saju_markdown(&id)?)
-    }
-
-    pub fn export_profile_western_markdown(
-        &self,
-        id: String,
-        house_system: Option<String>,
-    ) -> Result<String, FortuneBackendFfiError> {
-        Ok(self.service.export_profile_western_markdown(&id, house_system.as_deref())?)
-    }
-
-    pub fn export_profile_vedic_markdown(&self, id: String) -> Result<String, FortuneBackendFfiError> {
-        Ok(self.service.export_profile_vedic_markdown(&id)?)
-    }
-
     pub fn calculate_profile_predictive_suite(
         &self,
         id: String,
@@ -93,7 +79,7 @@ impl FortuneClient {
     pub fn calculate_annual_profection(&self, request_json: String) -> Result<String, FortuneBackendFfiError> {
         let req: ProfectionRequest = from_json(&request_json, "annual profection request")?;
         let tuples: Vec<(&str, f64)> = req.natal_planets.iter().map(|(n, l)| (n.as_str(), *l)).collect();
-        let res = fortune_core::western::predictive::calculate_annual_profection(
+        let res = self.service.calculate_annual_profection(
             CalendarDate::new(req.birth_year, req.birth_month, req.birth_day),
             CalendarDate::new(req.target_year, req.target_month, req.target_day),
             req.natal_ascendant,
@@ -105,9 +91,10 @@ impl FortuneClient {
     pub fn calculate_solar_arc(&self, request_json: String) -> Result<String, FortuneBackendFfiError> {
         let req: SolarArcRequest = from_json(&request_json, "solar arc request")?;
         let tuples: Vec<(&str, f64)> = req.natal_planets.iter().map(|(n, l)| (n.as_str(), *l)).collect();
-        let (arc, directed) = fortune_core::western::predictive::calculate_solar_arc(
-            req.birth_year, req.birth_month, req.birth_day,
-            req.target_year, req.target_month, req.target_day, &tuples,
+        let (arc, directed) = self.service.calculate_solar_arc(
+            CalendarDate::new(req.birth_year, req.birth_month, req.birth_day),
+            CalendarDate::new(req.target_year, req.target_month, req.target_day),
+            &tuples,
         );
         to_json(&serde_json::json!({ "solar_arc_degrees": arc, "directed_planets": directed }), "solar arc")
     }

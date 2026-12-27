@@ -82,6 +82,12 @@ pub struct CreateHoraryParams {
 /// Update payload shares the exact schema of `CreateHoraryParams`.
 pub type UpdateHoraryParams = CreateHoraryParams;
 
+/// Current supported backup JSON schema version.
+pub const CURRENT_BACKUP_VERSION: u32 = 1;
+
+/// Canonical `"app"` identifier in backup JSON files.
+pub const BACKUP_APP_IDENTIFIER: &str = "fortune-note";
+
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct BackupData {
     pub app: String,
@@ -96,4 +102,17 @@ pub struct ImportSummary {
     pub imported_profiles: u32,
     pub imported_horary: u32,
     pub message: String,
+}
+
+/// Unified single-pass calculation & markdown bundle for Horary / Prashna detail views (skips Saju).
+#[derive(Debug, Clone, Serialize, Deserialize)]
+pub struct HoraryDetailBundle {
+    pub horary: HoraryQuestion,
+    pub timezone_id: String,
+    pub utc_offset_hours: f64,
+    pub ephemeris: fortune_core::EphemerisSnapshot,
+    pub western: fortune_core::WesternChart,
+    pub vedic: fortune_core::VedicChart,
+    pub western_markdown: String,
+    pub prashna_markdown: String,
 }

@@ -1,5 +1,6 @@
+use crate::db::DbPool;
 use crate::models::{HoraryQuestion, Profile};
-use rusqlite::{params, Connection, Result, Row, ToSql};
+use rusqlite::{params, Connection, Result as SqlResult, Row, ToSql, Transaction};
 
 const PROFILE_COLUMNS: &str = "id, name, gender, birth_year, birth_month, birth_day, \
     birth_hour, birth_minute, birth_second, latitude, longitude, timezone_id, \
@@ -48,7 +49,7 @@ struct EventGeoRow {
     timezone_id: String,
 }
 
-fn read_event_geo(row: &Row<'_>, offset: usize) -> Result<EventGeoRow> {
+fn read_event_geo(row: &Row<'_>, offset: usize) -> SqlResult<EventGeoRow> {
     Ok(EventGeoRow {
         year: row.get(offset)?,
         month: row.get(offset + 1)?,
@@ -62,7 +63,7 @@ fn read_event_geo(row: &Row<'_>, offset: usize) -> Result<EventGeoRow> {
     })
 }
 
-fn row_to_profile(row: &Row<'_>) -> Result<Profile> {
+fn row_to_profile(row: &Row<'_>) -> SqlResult<Profile> {
     let geo = read_event_geo(row, 3)?;
     Ok(Profile {
         id: row.get(0)?,
@@ -83,7 +84,7 @@ fn row_to_profile(row: &Row<'_>) -> Result<Profile> {
     })
 }
 
-fn row_to_horary(row: &Row<'_>) -> Result<HoraryQuestion> {
+fn row_to_horary(row: &Row<'_>) -> SqlResult<HoraryQuestion> {
     let geo = read_event_geo(row, 4)?;
     Ok(HoraryQuestion {
         id: row.get(0)?,
@@ -127,15 +128,15 @@ fn find_one_by_id<T>(
     table: &str,
     columns: &str,
     id: &str,
-    mapper: fn(&Row<'_>) -> Result<T>,
-) -> Result<Option<T>> {
+    mapper: fn(&Row<'_>) -> SqlResult<T>,
+) -> SqlResult<Option<T>> {
     let sql = format!("SELECT {columns} FROM {table} WHERE id = ?1");
     let mut stmt = conn.prepare(&sql)?;
     let mut rows = stmt.query(params![id])?;
     rows.next()?.map(mapper).transpose()
 }
 
-fn delete_by_id(conn: &Connection, table: &str, id: &str) -> Result<bool> {
+fn delete_by_id(conn: &Connection, table: &str, id: &str) -> SqlResult<bool> {
     let sql = format!("DELETE FROM {table} WHERE id = ?1");
     Ok(conn.execute(&sql, params![id])? > 0)
 }
@@ -151,44 +152,64 @@ fn escape_like_pattern(raw: &str) -> String {
     escaped
 }
 
-/// Trait defining the contract for Profile data access operations.
-pub trait ProfileRepositoryTrait {
-    fn insert(&self, conn: &Connection, profile: &Profile) -> Result<()>;
-    fn find_by_id(&self, conn: &Connection, id: &str) -> Result<Option<Profile>>;
-    fn list_all(&self, conn: &Connection, search: Option<&str>) -> Result<Vec<Profile>>;
-    fn update(&self, conn: &Connection, profile: &Profile) -> Result<bool>;
-    fn delete(&self, conn: &Connection, id: &str) -> Result<bool>;
+fn repo_err(err: impl ToString) -> String {
+    err.to_string()
 }
 
-/// Trait defining the contract for Horary data access operations.
-pub trait HoraryRepositoryTrait {
-    fn insert(&self, conn: &Connection, item: &HoraryQuestion) -> Result<()>;
-    fn find_by_id(&self, conn: &Connection, id: &str) -> Result<Option<HoraryQuestion>>;
+/// Storage-engine-independent contract for Profile data access operations.
+pub trait ProfileRepositoryTrait: Send + Sync {
+    fn insert(&self, profile: &Profile) -> Result<(), String>;
+    fn find_by_id(&self, id: &str) -> Result<Option<Profile>, String>;
+    fn list_all(&self, search: Option<&str>) -> Result<Vec<Profile>, String>;
+    fn update(&self, profile: &Profile) -> Result<bool, String>;
+    fn delete(&self, id: &str) -> Result<bool, String>;
+}
+
+/// Storage-engine-independent contract for Horary data access operations.
+pub trait HoraryRepositoryTrait: Send + Sync {
+    fn insert(&self, item: &HoraryQuestion) -> Result<(), String>;
+    fn find_by_id(&self, id: &str) -> Result<Option<HoraryQuestion>, String>;
     fn list_all(
         &self,
-        conn: &Connection,
         category: Option<&str>,
         querent_id: Option<&str>,
-    ) -> Result<Vec<HoraryQuestion>>;
-    fn update(&self, conn: &Connection, item: &HoraryQuestion) -> Result<bool>;
-    fn delete(&self, conn: &Connection, id: &str) -> Result<bool>;
+    ) -> Result<Vec<HoraryQuestion>, String>;
+    fn update(&self, item: &HoraryQuestion) -> Result<bool, String>;
+    fn delete(&self, id: &str) -> Result<bool, String>;
 }
 
-pub struct ProfileRepository;
+/// Storage-engine-independent contract for atomic full-backup import transactions.
+pub trait BackupRepositoryTrait: Send + Sync {
+    fn import_backup_atomic(
+        &self,
+        profiles: &[Profile],
+        horary_questions: &[HoraryQuestion],
+        replace_existing: bool,
+    ) -> Result<(), String>;
+}
+
+#[derive(Clone)]
+pub struct ProfileRepository {
+    pool: DbPool,
+}
 
 impl ProfileRepository {
-    pub fn insert(conn: &Connection, profile: &Profile) -> Result<()> {
+    pub fn new(pool: DbPool) -> Self {
+        Self { pool }
+    }
+
+    pub(crate) fn insert_conn(conn: &Connection, profile: &Profile) -> SqlResult<()> {
         let mut bound: Vec<&dyn ToSql> = profile_common_params(profile).to_vec();
         bound.push(&profile.created_at);
         conn.execute(INSERT_PROFILE_SQL, bound.as_slice())?;
         Ok(())
     }
 
-    pub fn find_by_id(conn: &Connection, id: &str) -> Result<Option<Profile>> {
+    pub(crate) fn find_by_id_conn(conn: &Connection, id: &str) -> SqlResult<Option<Profile>> {
         find_one_by_id(conn, "profiles", PROFILE_COLUMNS, id, row_to_profile)
     }
 
-    pub fn list_all(conn: &Connection, search: Option<&str>) -> Result<Vec<Profile>> {
+    pub(crate) fn list_all_conn(conn: &Connection, search: Option<&str>) -> SqlResult<Vec<Profile>> {
         if let Some(query) = search.map(str::trim).filter(|q| !q.is_empty()) {
             let pattern = format!("%{}%", escape_like_pattern(query));
             let sql = format!(
@@ -204,35 +225,42 @@ impl ProfileRepository {
         stmt.query_map([], row_to_profile)?.collect()
     }
 
-    pub fn update(conn: &Connection, profile: &Profile) -> Result<bool> {
+    pub(crate) fn update_conn(conn: &Connection, profile: &Profile) -> SqlResult<bool> {
         let rows = conn.execute(UPDATE_PROFILE_SQL, profile_common_params(profile).as_slice())?;
         Ok(rows > 0)
     }
 
-    pub fn delete(conn: &Connection, id: &str) -> Result<bool> {
+    pub(crate) fn delete_conn(conn: &Connection, id: &str) -> SqlResult<bool> {
         delete_by_id(conn, "profiles", id)
     }
 }
 
-pub struct HoraryRepository;
+#[derive(Clone)]
+pub struct HoraryRepository {
+    pool: DbPool,
+}
 
 impl HoraryRepository {
-    pub fn insert(conn: &Connection, item: &HoraryQuestion) -> Result<()> {
+    pub fn new(pool: DbPool) -> Self {
+        Self { pool }
+    }
+
+    pub(crate) fn insert_conn(conn: &Connection, item: &HoraryQuestion) -> SqlResult<()> {
         let mut bound: Vec<&dyn ToSql> = horary_common_params(item).to_vec();
         bound.push(&item.created_at);
         conn.execute(INSERT_HORARY_SQL, bound.as_slice())?;
         Ok(())
     }
 
-    pub fn find_by_id(conn: &Connection, id: &str) -> Result<Option<HoraryQuestion>> {
+    pub(crate) fn find_by_id_conn(conn: &Connection, id: &str) -> SqlResult<Option<HoraryQuestion>> {
         find_one_by_id(conn, "horary_questions", HORARY_COLUMNS, id, row_to_horary)
     }
 
-    pub fn list_all(
+    pub(crate) fn list_all_conn(
         conn: &Connection,
         category: Option<&str>,
         querent_id: Option<&str>,
-    ) -> Result<Vec<HoraryQuestion>> {
+    ) -> SqlResult<Vec<HoraryQuestion>> {
         let mut conditions = Vec::new();
         let mut params_vec: Vec<Box<dyn ToSql>> = Vec::new();
 
@@ -258,62 +286,141 @@ impl HoraryRepository {
         stmt.query_map(param_refs.as_slice(), row_to_horary)?.collect()
     }
 
-    pub fn update(conn: &Connection, item: &HoraryQuestion) -> Result<bool> {
+    pub(crate) fn update_conn(conn: &Connection, item: &HoraryQuestion) -> SqlResult<bool> {
         let rows = conn.execute(UPDATE_HORARY_SQL, horary_common_params(item).as_slice())?;
         Ok(rows > 0)
     }
 
-    pub fn delete(conn: &Connection, id: &str) -> Result<bool> {
+    pub(crate) fn delete_conn(conn: &Connection, id: &str) -> SqlResult<bool> {
         delete_by_id(conn, "horary_questions", id)
     }
 }
 
+#[derive(Clone)]
+pub struct SqliteBackupRepository {
+    pool: DbPool,
+}
+
+impl SqliteBackupRepository {
+    pub fn new(pool: DbPool) -> Self {
+        Self { pool }
+    }
+}
+
+fn upsert_in_tx<FUpdate, FInsert>(
+    tx: &Transaction<'_>,
+    exists_sql: &str,
+    id: &str,
+    update_fn: FUpdate,
+    insert_fn: FInsert,
+) -> SqlResult<()>
+where
+    FUpdate: FnOnce() -> SqlResult<bool>,
+    FInsert: FnOnce() -> SqlResult<()>,
+{
+    let exists = tx.query_row(exists_sql, [id], |r| Ok(r.get::<_, i64>(0)? > 0))?;
+    if exists {
+        update_fn().map(|_| ())
+    } else {
+        insert_fn()
+    }
+}
+
+impl BackupRepositoryTrait for SqliteBackupRepository {
+    fn import_backup_atomic(
+        &self,
+        profiles: &[Profile],
+        horary_questions: &[HoraryQuestion],
+        replace_existing: bool,
+    ) -> Result<(), String> {
+        let mut conn = self.pool.lock().map_err(repo_err)?;
+        let tx = conn.transaction().map_err(repo_err)?;
+
+        if replace_existing {
+            tx.execute("DELETE FROM horary_questions", []).map_err(repo_err)?;
+            tx.execute("DELETE FROM profiles", []).map_err(repo_err)?;
+        }
+
+        for p in profiles {
+            upsert_in_tx(
+                &tx,
+                "SELECT COUNT(1) FROM profiles WHERE id = ?1",
+                &p.id,
+                || ProfileRepository::update_conn(&tx, p),
+                || ProfileRepository::insert_conn(&tx, p),
+            )
+            .map_err(repo_err)?;
+        }
+        for h in horary_questions {
+            upsert_in_tx(
+                &tx,
+                "SELECT COUNT(1) FROM horary_questions WHERE id = ?1",
+                &h.id,
+                || HoraryRepository::update_conn(&tx, h),
+                || HoraryRepository::insert_conn(&tx, h),
+            )
+            .map_err(repo_err)?;
+        }
+
+        tx.commit().map_err(repo_err)
+    }
+}
+
 impl ProfileRepositoryTrait for ProfileRepository {
-    fn insert(&self, conn: &Connection, profile: &Profile) -> Result<()> {
-        Self::insert(conn, profile)
+    fn insert(&self, profile: &Profile) -> Result<(), String> {
+        let conn = self.pool.lock().map_err(repo_err)?;
+        Self::insert_conn(&conn, profile).map_err(repo_err)
     }
 
-    fn find_by_id(&self, conn: &Connection, id: &str) -> Result<Option<Profile>> {
-        Self::find_by_id(conn, id)
+    fn find_by_id(&self, id: &str) -> Result<Option<Profile>, String> {
+        let conn = self.pool.lock().map_err(repo_err)?;
+        Self::find_by_id_conn(&conn, id).map_err(repo_err)
     }
 
-    fn list_all(&self, conn: &Connection, search: Option<&str>) -> Result<Vec<Profile>> {
-        Self::list_all(conn, search)
+    fn list_all(&self, search: Option<&str>) -> Result<Vec<Profile>, String> {
+        let conn = self.pool.lock().map_err(repo_err)?;
+        Self::list_all_conn(&conn, search).map_err(repo_err)
     }
 
-    fn update(&self, conn: &Connection, profile: &Profile) -> Result<bool> {
-        Self::update(conn, profile)
+    fn update(&self, profile: &Profile) -> Result<bool, String> {
+        let conn = self.pool.lock().map_err(repo_err)?;
+        Self::update_conn(&conn, profile).map_err(repo_err)
     }
 
-    fn delete(&self, conn: &Connection, id: &str) -> Result<bool> {
-        Self::delete(conn, id)
+    fn delete(&self, id: &str) -> Result<bool, String> {
+        let conn = self.pool.lock().map_err(repo_err)?;
+        Self::delete_conn(&conn, id).map_err(repo_err)
     }
 }
 
 impl HoraryRepositoryTrait for HoraryRepository {
-    fn insert(&self, conn: &Connection, item: &HoraryQuestion) -> Result<()> {
-        Self::insert(conn, item)
+    fn insert(&self, item: &HoraryQuestion) -> Result<(), String> {
+        let conn = self.pool.lock().map_err(repo_err)?;
+        Self::insert_conn(&conn, item).map_err(repo_err)
     }
 
-    fn find_by_id(&self, conn: &Connection, id: &str) -> Result<Option<HoraryQuestion>> {
-        Self::find_by_id(conn, id)
+    fn find_by_id(&self, id: &str) -> Result<Option<HoraryQuestion>, String> {
+        let conn = self.pool.lock().map_err(repo_err)?;
+        Self::find_by_id_conn(&conn, id).map_err(repo_err)
     }
 
     fn list_all(
         &self,
-        conn: &Connection,
         category: Option<&str>,
         querent_id: Option<&str>,
-    ) -> Result<Vec<HoraryQuestion>> {
-        Self::list_all(conn, category, querent_id)
+    ) -> Result<Vec<HoraryQuestion>, String> {
+        let conn = self.pool.lock().map_err(repo_err)?;
+        Self::list_all_conn(&conn, category, querent_id).map_err(repo_err)
     }
 
-    fn update(&self, conn: &Connection, item: &HoraryQuestion) -> Result<bool> {
-        Self::update(conn, item)
+    fn update(&self, item: &HoraryQuestion) -> Result<bool, String> {
+        let conn = self.pool.lock().map_err(repo_err)?;
+        Self::update_conn(&conn, item).map_err(repo_err)
     }
 
-    fn delete(&self, conn: &Connection, id: &str) -> Result<bool> {
-        Self::delete(conn, id)
+    fn delete(&self, id: &str) -> Result<bool, String> {
+        let conn = self.pool.lock().map_err(repo_err)?;
+        Self::delete_conn(&conn, id).map_err(repo_err)
     }
 }
 
@@ -345,44 +452,42 @@ mod tests {
     #[test]
     fn test_profile_crud_and_like_escape() {
         let pool = init_db(":memory:").expect("DB init failed");
-        let conn = pool.lock().unwrap();
+        let repo = ProfileRepository::new(pool);
 
         let p1 = sample_profile("prof-1", "홍길동", "테스트 메모");
         let p2 = sample_profile("prof-2", "100%_특수", "언더바_테스트");
-        ProfileRepository::insert(&conn, &p1).expect("insert failed");
-        ProfileRepository::insert(&conn, &p2).expect("insert p2 failed");
+        repo.insert(&p1).expect("insert failed");
+        repo.insert(&p2).expect("insert p2 failed");
 
-        let found = ProfileRepository::find_by_id(&conn, "prof-1")
+        let found = repo
+            .find_by_id("prof-1")
             .expect("query failed")
             .expect("should find profile");
         assert_eq!(found.name, "홍길동");
         assert!((found.birth_second - 15.0).abs() < 1e-6);
 
-        assert_eq!(ProfileRepository::list_all(&conn, Some("길동")).unwrap().len(), 1);
-        let pct_hits = ProfileRepository::list_all(&conn, Some("%")).unwrap();
+        assert_eq!(repo.list_all(Some("길동")).unwrap().len(), 1);
+        let pct_hits = repo.list_all(Some("%")).unwrap();
         assert_eq!(pct_hits.len(), 1);
         assert_eq!(pct_hits[0].id, "prof-2");
-        let underscore_hits = ProfileRepository::list_all(&conn, Some("_")).unwrap();
+        let underscore_hits = repo.list_all(Some("_")).unwrap();
         assert_eq!(underscore_hits.len(), 1);
         assert_eq!(underscore_hits[0].id, "prof-2");
 
         let mut updated = found;
         updated.name = "이순신".to_string();
         updated.updated_at = "2026-09-21T01:00:00Z".to_string();
-        assert!(ProfileRepository::update(&conn, &updated).expect("update failed"));
-        assert_eq!(
-            ProfileRepository::find_by_id(&conn, "prof-1").unwrap().unwrap().name,
-            "이순신"
-        );
+        assert!(repo.update(&updated).expect("update failed"));
+        assert_eq!(repo.find_by_id("prof-1").unwrap().unwrap().name, "이순신");
 
-        assert!(ProfileRepository::delete(&conn, "prof-1").expect("delete failed"));
-        assert!(ProfileRepository::find_by_id(&conn, "prof-1").unwrap().is_none());
+        assert!(repo.delete("prof-1").expect("delete failed"));
+        assert!(repo.find_by_id("prof-1").unwrap().is_none());
     }
 
     #[test]
     fn test_horary_crud() {
         let pool = init_db(":memory:").expect("DB init failed");
-        let conn = pool.lock().unwrap();
+        let repo = HoraryRepository::new(pool);
 
         let horary = HoraryQuestion {
             id: "horary-1".to_string(),
@@ -404,20 +509,20 @@ mod tests {
             updated_at: "2026-09-21T06:30:45Z".to_string(),
         };
 
-        HoraryRepository::insert(&conn, &horary).expect("insert horary failed");
-        let found = HoraryRepository::find_by_id(&conn, "horary-1").unwrap().unwrap();
+        repo.insert(&horary).expect("insert horary failed");
+        let found = repo.find_by_id("horary-1").unwrap().unwrap();
         assert_eq!(found.title, "취업 성공 여부");
-        assert_eq!(HoraryRepository::list_all(&conn, Some("career"), None).unwrap().len(), 1);
+        assert_eq!(repo.list_all(Some("career"), None).unwrap().len(), 1);
 
         let mut updated = found;
         updated.result_notes = "최종 합격 통보 받음".to_string();
-        assert!(HoraryRepository::update(&conn, &updated).expect("update failed"));
+        assert!(repo.update(&updated).expect("update failed"));
         assert_eq!(
-            HoraryRepository::find_by_id(&conn, "horary-1").unwrap().unwrap().result_notes,
+            repo.find_by_id("horary-1").unwrap().unwrap().result_notes,
             "최종 합격 통보 받음"
         );
 
-        assert!(HoraryRepository::delete(&conn, "horary-1").expect("delete failed"));
-        assert!(HoraryRepository::find_by_id(&conn, "horary-1").unwrap().is_none());
+        assert!(repo.delete("horary-1").expect("delete failed"));
+        assert!(repo.find_by_id("horary-1").unwrap().is_none());
     }
 }

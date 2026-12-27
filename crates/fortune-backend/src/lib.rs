@@ -22,10 +22,16 @@ pub use ffi::{fortune_backend_version, FortuneBackendFfiError, FortuneClient};
 pub use markdown::{
     format_horary_western_markdown, format_prashna_vedic_markdown,
     format_profile_saju_markdown, format_profile_vedic_markdown, format_profile_western_markdown,
+    format_saju_chart_markdown, format_vedic_chart_markdown, format_western_chart_markdown,
+    MarkdownTimeMeta, SajuMarkdownOptions, VedicMarkdownOptions, WesternMarkdownOptions,
 };
 pub use models::{
-    BackupData, CreateHoraryParams, CreateProfileParams, HoraryQuestion, ImportSummary, Profile,
-    UpdateHoraryParams, UpdateProfileParams,
+    BackupData, CreateHoraryParams, CreateProfileParams, HoraryDetailBundle, HoraryQuestion,
+    ImportSummary, Profile, UpdateHoraryParams, UpdateProfileParams, BACKUP_APP_IDENTIFIER,
+    CURRENT_BACKUP_VERSION,
 };
-pub use repository::{HoraryRepository, HoraryRepositoryTrait, ProfileRepository, ProfileRepositoryTrait};
+pub use repository::{
+    BackupRepositoryTrait, HoraryRepository, HoraryRepositoryTrait, ProfileRepository,
+    ProfileRepositoryTrait, SqliteBackupRepository,
+};
 pub use service::{FortuneBackendError, FortuneBackendService};

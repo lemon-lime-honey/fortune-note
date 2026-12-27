@@ -1,27 +1,29 @@
 use fortune_core::celestial::{CalendarDateTime, GeoCoordinate};
 use fortune_core::{
-    calculate_fortune, FortuneCalculationInput, FortuneCalculationOutput, Gender, WesternHouseSystem,
+    calculate_fortune, calculate_vedic_with_options, calculate_western_with_options,
+    resolve_fortune_context, EphemerisSnapshot, FortuneCalculationInput, FortuneCalculationOutput,
+    Gender, TimezoneResolution, WesternChart, WesternHouseSystem,
 };
 
-use crate::markdown::{format_horary_western_markdown, format_prashna_vedic_markdown};
-use crate::models::HoraryQuestion;
-use crate::repository::{HoraryRepositoryTrait, ProfileRepositoryTrait};
+use crate::markdown::{
+    format_horary_western_chart_markdown, format_prashna_vedic_chart_markdown, MarkdownTimeMeta,
+};
+use crate::models::{HoraryDetailBundle, HoraryQuestion};
+use crate::repository::{BackupRepositoryTrait, HoraryRepositoryTrait, ProfileRepositoryTrait};
 use super::calculation::parse_gender;
-use super::{FortuneBackendError, FortuneBackendService};
+use super::{validate_datetime_and_coords, FortuneBackendError, FortuneBackendService};
 
-impl<P, H> FortuneBackendService<P, H>
+impl<P, H, B> FortuneBackendService<P, H, B>
 where
     P: ProfileRepositoryTrait,
     H: HoraryRepositoryTrait,
+    B: BackupRepositoryTrait,
 {
-    fn load_horary_and_chart(
+    fn build_horary_input(
         &self,
-        id: &str,
+        item: &HoraryQuestion,
         house_system_name: Option<&str>,
-    ) -> Result<(HoraryQuestion, FortuneCalculationOutput), FortuneBackendError> {
-        let item = self
-            .get_horary(id)?
-            .ok_or_else(|| FortuneBackendError::NotFoundError(format!("Horary {} not found", id)))?;
+    ) -> FortuneCalculationInput {
         let western_house_system = house_system_name
             .and_then(WesternHouseSystem::from_str_name)
             .or(Some(WesternHouseSystem::Regiomontanus));
@@ -46,8 +48,63 @@ where
         input.western_house_system = western_house_system;
         input.timezone_id = Some(item.timezone_id.clone());
         input.is_horary = true;
-        let chart = calculate_fortune(input).map_err(FortuneBackendError::CalculationError)?;
-        Ok((item, chart))
+        input
+    }
+
+    fn require_horary(&self, id: &str) -> Result<HoraryQuestion, FortuneBackendError> {
+        self.get_horary(id)?
+            .ok_or_else(|| FortuneBackendError::NotFoundError(format!("Horary {} not found", id)))
+    }
+
+    fn resolve_horary_ephem(
+        &self,
+        id: &str,
+        house_system_name: Option<&str>,
+    ) -> Result<(HoraryQuestion, FortuneCalculationInput, TimezoneResolution, EphemerisSnapshot), FortuneBackendError> {
+        let item = self.require_horary(id)?;
+        let input = self.build_horary_input(&item, house_system_name);
+        let (tz_res, ephem) = resolve_fortune_context(&input).map_err(FortuneBackendError::CalculationError)?;
+        Ok((item, input, tz_res, ephem))
+    }
+
+    fn compute_horary_western(
+        input: &FortuneCalculationInput,
+        ephem: &EphemerisSnapshot,
+    ) -> WesternChart {
+        let system = input.western_house_system.unwrap_or(WesternHouseSystem::Regiomontanus);
+        calculate_western_with_options(
+            ephem,
+            input.latitude,
+            system,
+            system.default_tradition(),
+            input.gender == Gender::Male,
+            true,
+        )
+    }
+
+    /// Compute Western Horary + Vedic Prashna charts and Markdown reports in a single ephemeris pass (no Saju overhead).
+    pub fn calculate_horary_detail_bundle(
+        &self,
+        id: &str,
+        house_system_name: Option<&str>,
+    ) -> Result<HoraryDetailBundle, FortuneBackendError> {
+        let (item, input, tz_res, ephem) = self.resolve_horary_ephem(id, house_system_name)?;
+        let western = Self::compute_horary_western(&input, &ephem);
+        let vedic = calculate_vedic_with_options(&ephem, input.latitude, input.vedic_options);
+        let meta = MarkdownTimeMeta::from_tz_resolution(&tz_res);
+        let western_markdown = format_horary_western_chart_markdown(&item, meta, &western);
+        let prashna_markdown = format_prashna_vedic_chart_markdown(&item, meta, &vedic);
+
+        Ok(HoraryDetailBundle {
+            horary: item,
+            timezone_id: tz_res.timezone_id,
+            utc_offset_hours: tz_res.utc_offset_hours,
+            ephemeris: ephem,
+            western,
+            vedic,
+            western_markdown,
+            prashna_markdown,
+        })
     }
 
     pub fn calculate_horary_chart(&self, id: &str) -> Result<FortuneCalculationOutput, FortuneBackendError> {
@@ -59,17 +116,21 @@ where
         id: &str,
         house_system_name: Option<&str>,
     ) -> Result<FortuneCalculationOutput, FortuneBackendError> {
-        Ok(self.load_horary_and_chart(id, house_system_name)?.1)
+        let item = self.require_horary(id)?;
+        let input = self.build_horary_input(&item, house_system_name);
+        calculate_fortune(input).map_err(FortuneBackendError::CalculationError)
     }
 
     pub fn export_horary_western_markdown(&self, id: &str) -> Result<String, FortuneBackendError> {
-        let (item, chart) = self.load_horary_and_chart(id, Some("Regiomontanus"))?;
-        Ok(format_horary_western_markdown(&item, &chart))
+        let (item, input, tz_res, ephem) = self.resolve_horary_ephem(id, Some("Regiomontanus"))?;
+        let western = Self::compute_horary_western(&input, &ephem);
+        Ok(format_horary_western_chart_markdown(&item, MarkdownTimeMeta::from_tz_resolution(&tz_res), &western))
     }
 
     pub fn export_prashna_vedic_markdown(&self, id: &str) -> Result<String, FortuneBackendError> {
-        let (item, chart) = self.load_horary_and_chart(id, Some("Regiomontanus"))?;
-        Ok(format_prashna_vedic_markdown(&item, &chart))
+        let (item, input, tz_res, ephem) = self.resolve_horary_ephem(id, Some("Regiomontanus"))?;
+        let vedic = calculate_vedic_with_options(&ephem, input.latitude, input.vedic_options);
+        Ok(format_prashna_vedic_chart_markdown(&item, MarkdownTimeMeta::from_tz_resolution(&tz_res), &vedic))
     }
 
     pub fn calculate_direct(
@@ -78,6 +139,7 @@ where
         loc: GeoCoordinate,
         is_male: bool,
     ) -> Result<FortuneCalculationOutput, FortuneBackendError> {
+        validate_datetime_and_coords(dt, loc)?;
         let input = FortuneCalculationInput::new(
             dt,
             loc,

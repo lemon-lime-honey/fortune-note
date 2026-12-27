@@ -176,4 +176,123 @@ fn test_backup_restore_and_rollback_on_fk_failure() {
     bad_date.birth_month = 2;
     bad_date.birth_day = 30;
     assert!(s2.create_profile(bad_date).is_err());
+
+    // Regression: future backup schema versions (> CURRENT_BACKUP_VERSION) must fail with ValidationError.
+    let future_version_backup = serde_json::json!({
+        "app": "fortune-note", "version": 2, "exported_at": "2026-10-14T00:00:00Z",
+        "profiles": [], "horary_questions": []
+    }).to_string();
+    assert!(matches!(
+        s2.import_backup_json(&future_version_backup, false),
+        Err(FortuneBackendError::ValidationError(_))
+    ));
+
+    // Regression: v1 backup JSON schema contract (app="fortune-note", version=1, snake_case, lowercase gender,
+    // plus case-insensitive gender acceptance on import).
+    let case_gender_backup = serde_json::json!({
+        "app": "fortune-note", "version": 1, "exported_at": "2026-10-14T00:00:00Z",
+        "profiles": [{
+            "id": "v1-case", "name": "기존백업호환", "gender": "Female",
+            "birth_year": 1992, "birth_month": 8, "birth_day": 14,
+            "birth_hour": 10, "birth_minute": 15,
+            "latitude": 37.5665, "longitude": 126.9780, "timezone_id": "Asia/Seoul",
+            "notes": "v1 구버전 birth_second 생략 호환", "created_at": "2026-10-14T00:00:00Z", "updated_at": "2026-10-14T00:00:00Z"
+        }],
+        "horary_questions": []
+    }).to_string();
+    s2.import_backup_json(&case_gender_backup, false).expect("v1 backup with capitalized gender and omitted birth_second must import");
+    let imported_v1 = s2.get_profile("v1-case").unwrap().unwrap();
+    assert_eq!(imported_v1.gender, "female");
+    let reexported = s2.export_backup_json().unwrap();
+    let reexported_val: serde_json::Value = serde_json::from_str(&reexported).unwrap();
+    assert_eq!(reexported_val["app"], "fortune-note");
+    assert_eq!(reexported_val["version"], 1);
+    assert!(reexported_val["horary_questions"].is_array());
+}
+
+#[test]
+fn test_horary_detail_bundle_and_selective_markdown_invariants() {
+    let service = FortuneBackendService::new(":memory:").unwrap();
+    let p = service.create_profile(sample_profile("선택복사검증", "female", Some("Asia/Seoul"))).unwrap();
+    let h = service.create_horary(sample_horary("프라슈나번들", Some(p.id.clone()))).unwrap();
+
+    let bundle = service.calculate_horary_detail_bundle(&h.id, Some("Regiomontanus")).unwrap();
+    assert_eq!(bundle.horary.id, h.id);
+    assert!(bundle.western_markdown.contains("Western Tropical"));
+    assert!(bundle.prashna_markdown.contains("Prashna Lagna"));
+    // Prashna invariant: omit natal-only Chara Karakas, Ashtakavarga, Vimshottari Dasha, and D10/D60 vargas.
+    assert!(!bundle.prashna_markdown.contains("Chara Karakas"));
+    assert!(!bundle.prashna_markdown.contains("Ashtakavarga"));
+    assert!(!bundle.prashna_markdown.contains("Vimshottari Dasha"));
+    assert!(!bundle.prashna_markdown.contains("Dashamsha (D10)"));
+
+    // Selective Saju: pillars only (exclude meta and daeun).
+    let saju_sel = service
+        .export_profile_saju_markdown_with_options(
+            &p.id,
+            crate::markdown::SajuMarkdownOptions {
+                include_meta: false,
+                include_pillars: true,
+                include_daeun: false,
+            },
+        )
+        .unwrap();
+    assert!(!saju_sel.contains("인물 기본 정보"));
+    assert!(saju_sel.contains("사주팔자 명식"));
+    assert!(!saju_sel.contains("10년 주기 대운 흐름"));
+
+    // Selective Western: planets only (skip predictive suite & filtered fixed stars).
+    let mut west_opts = crate::markdown::WesternMarkdownOptions {
+        include_meta: false,
+        include_planets: true,
+        include_aspects: false,
+        include_dignities: false,
+        include_moon: false,
+        include_hours: false,
+        include_dynamic_aspects: false,
+        include_receptions: false,
+        include_stars: true,
+        include_parts: false,
+        include_profection: false,
+        include_returns: false,
+        include_progressions: false,
+        include_transits_directions: false,
+    };
+    let west_sel = service
+        .export_profile_western_markdown_with_options(&p.id, Some("Regiomontanus"), west_opts, None)
+        .unwrap();
+    assert!(west_sel.contains("Planetary Placements"));
+    assert!(!west_sel.contains("Major Aspects"));
+    assert!(!west_sel.contains("[Filtered:"), "Unqualified fixed stars must never leak into Markdown");
+    assert!(!west_sel.contains("Predictive Astrology Analysis"));
+
+    west_opts.include_profection = true;
+    let west_pred = service
+        .export_profile_western_markdown_with_options(
+            &p.id,
+            Some("WholeSign"),
+            west_opts,
+            Some(fortune_core::CalendarDate::new(2026, 10, 25)),
+        )
+        .unwrap();
+    assert!(west_pred.contains("Annual Profection"));
+    assert!(!west_pred.contains("Solar Arc Directions"));
+
+    // Selective Vedic: Vargas only (D2..D60 must omit artificial degrees).
+    let vedic_sel = service
+        .export_profile_vedic_markdown_with_options(
+            &p.id,
+            crate::markdown::VedicMarkdownOptions {
+                include_meta: false,
+                include_rasi: false,
+                include_indicators: false,
+                include_vargas: true,
+                include_dasha: false,
+            },
+        )
+        .unwrap();
+    assert!(vedic_sel.contains("Navamsha (D9)"));
+    assert!(!vedic_sel.contains("Vimshottari Dasha"));
+    let d9_block = vedic_sel.split("Navamsha (D9)").nth(1).unwrap().lines().nth(1).unwrap();
+    assert!(!d9_block.contains('°'), "Non-D1 Vargas must not render artificial degree values: {}", d9_block);
 }
