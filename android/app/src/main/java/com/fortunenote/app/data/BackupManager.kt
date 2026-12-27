@@ -4,6 +4,7 @@ import android.content.Context
 import android.content.Intent
 import android.net.Uri
 import androidx.core.content.FileProvider
+import com.fortunenote.app.R
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import kotlinx.serialization.json.Json
@@ -16,80 +17,118 @@ import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
 
-object BackupManager {
+private const val EXPECTED_BACKUP_APP_ID = "fortune-note"
+private const val CURRENT_BACKUP_VERSION = 1
 
+enum class BackupErrorKind {
+    SAVE,
+    EXPORT,
+    VERIFY,
+    RESTORE
+}
+
+interface BackupFileGateway {
+    fun generateBackupFileName(): String
+    suspend fun createShareUri(jsonContent: String): Result<Uri>
+    suspend fun saveToUri(destinationUri: Uri, jsonContent: String): Result<Unit>
+    suspend fun readAndValidatePreview(sourceUri: Uri): Result<BackupPreview>
+    fun formatRestoreSuccess(importedProfiles: Int, importedHorary: Int): String
+    fun fallbackError(kind: BackupErrorKind): String
+}
+
+class AndroidBackupFileGateway(
+    private val appContext: Context
+) : BackupFileGateway {
     private val json = Json {
         ignoreUnknownKeys = true
         isLenient = true
     }
 
-    fun generateBackupFileName(): String {
+    override fun generateBackupFileName(): String {
         val timestamp = SimpleDateFormat("yyyyMMdd_HHmmss", Locale.US).format(Date())
         return "fortune_note_backup_$timestamp.json"
     }
 
-    suspend fun createBackupFileForShare(context: Context, jsonContent: String): Uri = withContext(Dispatchers.IO) {
-        val backupDir = File(context.cacheDir, "backups")
-        if (!backupDir.exists()) {
-            backupDir.mkdirs()
-        }
-        backupDir.listFiles { file -> file.isFile && file.extension.equals("json", ignoreCase = true) }
-            ?.forEach { it.delete() }
-        val file = File(backupDir, generateBackupFileName())
-        file.writeText(jsonContent, Charsets.UTF_8)
-        FileProvider.getUriForFile(context, "${context.packageName}.fileprovider", file)
-    }
-
-    fun launchShareSheet(context: Context, fileUri: Uri) {
-        val intent = Intent(Intent.ACTION_SEND).apply {
-            type = "application/json"
-            putExtra(Intent.EXTRA_STREAM, fileUri)
-            putExtra(Intent.EXTRA_SUBJECT, "Fortune Note Data Backup")
-            addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
-        }
-        context.startActivity(Intent.createChooser(intent, "백업 파일 공유 및 저장"))
-    }
-
-    suspend fun saveBackupToUri(context: Context, destinationUri: Uri, jsonContent: String): Result<Unit> = withContext(Dispatchers.IO) {
+    override suspend fun createShareUri(jsonContent: String): Result<Uri> = withContext(Dispatchers.IO) {
         runCatching {
-            context.contentResolver.openOutputStream(destinationUri, "wt")?.use { out ->
-                out.write(jsonContent.toByteArray(Charsets.UTF_8))
-                out.flush()
-            } ?: throw IllegalStateException("출력 스트림을 생성할 수 없습니다")
+            val backupDir = File(appContext.cacheDir, "backups")
+            if (!backupDir.exists()) {
+                backupDir.mkdirs()
+            }
+            backupDir.listFiles { file -> file.isFile && file.extension.equals("json", ignoreCase = true) }
+                ?.forEach { it.delete() }
+            val file = File(backupDir, generateBackupFileName())
+            file.writeText(jsonContent, Charsets.UTF_8)
+            FileProvider.getUriForFile(appContext, "${appContext.packageName}.fileprovider", file)
         }
     }
 
-    suspend fun readAndParseBackup(context: Context, sourceUri: Uri): Result<BackupPreview> = withContext(Dispatchers.IO) {
-        runCatching {
-            val content = context.contentResolver.openInputStream(sourceUri)?.bufferedReader()?.use {
-                it.readText()
-            } ?: throw IllegalStateException("백업 파일을 읽을 수 없습니다")
-
-            val jsonElement = json.parseToJsonElement(content)
-            val jsonObj = jsonElement.jsonObject
-
-            val app = jsonObj["app"]?.jsonPrimitive?.content
-                ?: throw IllegalArgumentException("유효하지 않은 백업 형식입니다 (app 필드 누락)")
-            if (app != "fortune-note") {
-                throw IllegalArgumentException("fortune-note 앱의 백업 파일이 아닙니다 (식별자: $app)")
+    override suspend fun saveToUri(destinationUri: Uri, jsonContent: String): Result<Unit> =
+        withContext(Dispatchers.IO) {
+            runCatching {
+                appContext.contentResolver.openOutputStream(destinationUri, "wt")?.use { out ->
+                    out.write(jsonContent.toByteArray(Charsets.UTF_8))
+                    out.flush()
+                } ?: throw IllegalStateException(appContext.getString(R.string.err_backup_output_stream))
             }
-
-            val version = jsonObj["version"]?.jsonPrimitive?.intOrNull ?: 1
-            if (version < 1 || version > 1) {
-                throw IllegalArgumentException("지원하지 않는 백업 버전입니다 (version: $version)")
-            }
-            val exportedAt = jsonObj["exported_at"]?.jsonPrimitive?.content ?: "알 수 없음"
-            val profileCount = jsonObj["profiles"]?.jsonArray?.size ?: 0
-            val horaryCount = jsonObj["horary_questions"]?.jsonArray?.size ?: 0
-
-            BackupPreview(
-                app = app,
-                version = version,
-                exportedAt = exportedAt,
-                profileCount = profileCount,
-                horaryCount = horaryCount,
-                rawJson = content
-            )
         }
+
+    override suspend fun readAndValidatePreview(sourceUri: Uri): Result<BackupPreview> =
+        withContext(Dispatchers.IO) {
+            runCatching {
+                val content = appContext.contentResolver.openInputStream(sourceUri)?.bufferedReader()?.use {
+                    it.readText()
+                } ?: throw IllegalStateException(appContext.getString(R.string.err_backup_input_stream))
+
+                val jsonObj = json.parseToJsonElement(content).jsonObject
+                val app = jsonObj["app"]?.jsonPrimitive?.content
+                    ?: throw IllegalArgumentException(appContext.getString(R.string.err_backup_missing_app))
+                if (app != EXPECTED_BACKUP_APP_ID) {
+                    throw IllegalArgumentException(appContext.getString(R.string.err_backup_wrong_app_fmt, app))
+                }
+
+                val version = jsonObj["version"]?.jsonPrimitive?.intOrNull ?: CURRENT_BACKUP_VERSION
+                if (version != CURRENT_BACKUP_VERSION) {
+                    throw IllegalArgumentException(
+                        appContext.getString(R.string.err_backup_unsupported_version_fmt, version)
+                    )
+                }
+
+                val exportedAt = jsonObj["exported_at"]?.jsonPrimitive?.content
+                    ?: appContext.getString(R.string.backup_unknown_timestamp)
+                val profileCount = jsonObj["profiles"]?.jsonArray?.size ?: 0
+                val horaryCount = jsonObj["horary_questions"]?.jsonArray?.size ?: 0
+
+                BackupPreview(
+                    app = app,
+                    version = version,
+                    exportedAt = exportedAt,
+                    profileCount = profileCount,
+                    horaryCount = horaryCount,
+                    rawJson = content
+                )
+            }
+        }
+
+    override fun formatRestoreSuccess(importedProfiles: Int, importedHorary: Int): String =
+        appContext.getString(R.string.data_mgmt_restore_success_fmt, importedProfiles, importedHorary)
+
+    override fun fallbackError(kind: BackupErrorKind): String = appContext.getString(
+        when (kind) {
+            BackupErrorKind.SAVE -> R.string.err_backup_save_failed
+            BackupErrorKind.EXPORT -> R.string.err_backup_export_failed
+            BackupErrorKind.VERIFY -> R.string.err_backup_verify_failed
+            BackupErrorKind.RESTORE -> R.string.err_backup_restore_failed
+        }
+    )
+}
+
+fun launchBackupShareSheet(context: Context, fileUri: Uri) {
+    val intent = Intent(Intent.ACTION_SEND).apply {
+        type = "application/json"
+        putExtra(Intent.EXTRA_STREAM, fileUri)
+        putExtra(Intent.EXTRA_SUBJECT, context.getString(R.string.backup_share_subject))
+        addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
     }
+    context.startActivity(Intent.createChooser(intent, context.getString(R.string.backup_share_chooser_title)))
 }

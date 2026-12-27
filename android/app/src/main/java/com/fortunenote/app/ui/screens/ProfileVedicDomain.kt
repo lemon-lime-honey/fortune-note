@@ -18,7 +18,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.fortunenote.app.data.*
 import com.fortunenote.app.ui.components.*
-import com.fortunenote.app.ui.theme.*
+import com.fortunenote.app.ui.theme.AstroTheme
 import java.util.Locale
 
 data class VedicDomainUiState(
@@ -88,10 +88,11 @@ private fun VedicLoadedBody(
 
 @Composable
 private fun VargaHeaderButton(vargaTitle: String, onClick: () -> Unit) {
+    val colors = AstroTheme.colors
     Surface(
         shape = RoundedCornerShape(6.dp),
-        color = SurfaceLight,
-        border = BorderStroke(1.dp, BorderColor),
+        color = colors.surface,
+        border = BorderStroke(1.dp, colors.border),
         modifier = Modifier.fillMaxWidth().clickable(onClick = onClick)
     ) {
         Row(
@@ -100,11 +101,11 @@ private fun VargaHeaderButton(vargaTitle: String, onClick: () -> Unit) {
             verticalAlignment = Alignment.CenterVertically
         ) {
             Column {
-                Text("ACTIVE DIVISIONAL CHART", fontSize = 9.sp, fontWeight = FontWeight.Bold, color = TextSecondary, style = TabularMonoStyle)
-                Text(vargaTitle.uppercase(Locale.US), fontSize = 13.sp, fontWeight = FontWeight.Bold, color = TextPrimary, style = TabularMonoStyle)
+                Text("ACTIVE DIVISIONAL CHART", fontSize = 9.sp, fontWeight = FontWeight.Bold, color = colors.textSecondary, style = TabularMonoStyle)
+                Text(vargaTitle.uppercase(Locale.US), fontSize = 13.sp, fontWeight = FontWeight.Bold, color = colors.textPrimary, style = TabularMonoStyle)
             }
-            Surface(shape = RoundedCornerShape(4.dp), color = AccentPrimary) {
-                Text("SELECT VARGA (19)", fontSize = 10.sp, fontWeight = FontWeight.Bold, color = BackgroundWhite, style = TabularMonoStyle, modifier = Modifier.padding(horizontal = 8.dp, vertical = 5.dp))
+            Surface(shape = RoundedCornerShape(4.dp), color = colors.accentPrimary) {
+                Text("SELECT VARGA (19)", fontSize = 10.sp, fontWeight = FontWeight.Bold, color = colors.background, style = TabularMonoStyle, modifier = Modifier.padding(horizontal = 8.dp, vertical = 5.dp))
             }
         }
     }
@@ -116,6 +117,7 @@ private fun VedicPlacementsTab(
     selectedVarga: String,
     activeVargaChart: VargaChartData?
 ) {
+    val colors = AstroTheme.colors
     val ayanamshaInfo = if (v.ayanamshaDeg > 0.0) {
         " · ${v.ayanamshaName} ${String.format(Locale.US, "%.2f°", v.ayanamshaDeg)}"
     } else ""
@@ -142,9 +144,9 @@ private fun VedicPlacementsTab(
                         columns = cols,
                         striped = idx % 2 == 1,
                         cells = listOf(
-                            TableCellData(vedicGrahaCode(vp.planetName), TextPrimary, FontWeight.Bold),
-                            TableCellData(vedicRasiCode(vp.signIndex), TextPrimary),
-                            TableCellData("H${vp.house}", CelestialBlue, FontWeight.Bold)
+                            TableCellData(vedicGrahaCode(vp.planetName), colors.textPrimary, FontWeight.Bold),
+                            TableCellData(vedicRasiCode(vp.signIndex), colors.textPrimary),
+                            TableCellData("H${vp.house}", colors.celestialBlue, FontWeight.Bold)
                         )
                     )
                 }
@@ -156,6 +158,7 @@ private fun VedicPlacementsTab(
 @Composable
 private fun VedicCharaKarakasCard(karakas: List<VedicKarakaData>) {
     if (karakas.isEmpty()) return
+    val colors = AstroTheme.colors
     AstroPanelCard(title = "Jaimini Chara Karakas (7-Karaka Scheme)", contentPadding = PaddingValues(0.dp)) {
         val cols = listOf(
             TableColSpec("KARAKA", 1.8f, TextAlign.Start),
@@ -165,14 +168,14 @@ private fun VedicCharaKarakasCard(karakas: List<VedicKarakaData>) {
         AstroTableHeader(cols)
         karakas.forEachIndexed { idx, ck ->
             val isAk = ck.karaka.startsWith("Atmakaraka", ignoreCase = true)
-            val col = if (isAk) CelestialBlue else TextPrimary
+            val col = if (isAk) colors.celestialBlue else colors.textPrimary
             AstroTableRow(
                 columns = cols,
                 striped = idx % 2 == 1,
                 cells = listOf(
                     TableCellData(ck.karaka, col, FontWeight.Bold),
                     TableCellData(vedicGrahaCode(ck.planet), col, FontWeight.Bold),
-                    TableCellData(formatDegMin(ck.effectiveDegree), TextSecondary)
+                    TableCellData(formatDegMin(ck.effectiveDegree), colors.textSecondary)
                 )
             )
         }
@@ -181,21 +184,26 @@ private fun VedicCharaKarakasCard(karakas: List<VedicKarakaData>) {
 
 @Composable
 private fun VedicAshtakavargaSubSection(v: VedicChartData) {
+    val colors = AstroTheme.colors
     val av = v.ashtakavarga
     if (av.totalBindus == 0) {
         AstroPanelCard(title = "Ashtakavarga") {
-            Text("Ashtakavarga data unavailable.", fontSize = 12.sp, color = TextSecondary)
+            Text("Ashtakavarga data unavailable.", fontSize = 12.sp, color = colors.textSecondary)
         }
         return
     }
     Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
         AstroPanelCard(
             title = "Sarvashtakavarga (SAV)",
-            headerAction = { AstroStatusBadge("TOTAL ${av.totalBindus}", CelestialBlue) }
+            headerAction = { AstroStatusBadge("TOTAL ${av.totalBindus}", colors.celestialBlue) }
         ) {
             val tiles = av.sarva.mapIndexed { sIdx, pts ->
                 val bhava = ((sIdx - v.lagnaSign + 12) % 12) + 1
-                val highlight = when { pts >= 30 -> CelestialBlue; pts < 25 -> CrimsonAlert; else -> null }
+                val highlight = when {
+                    pts >= 30 -> colors.celestialBlue
+                    pts < 25 -> colors.crimsonAlert
+                    else -> null
+                }
                 MetricTileItem(signCode(sIdx), "$pts PTS", "H$bhava", highlight)
             }
             CompactMetricGrid(items = tiles, columns = 4)
@@ -208,6 +216,7 @@ private fun VedicAshtakavargaSubSection(v: VedicChartData) {
 
 @Composable
 private fun BhinnaAshtakavargaCard(bhinna: List<BhinnaAshtakavargaRowData>) {
+    val colors = AstroTheme.colors
     AstroPanelCard(title = "Bhinna Ashtakavarga (BAV)", contentPadding = PaddingValues(0.dp)) {
         val cols = buildList {
             add(TableColSpec("GRAHA", 1.1f, TextAlign.Start, monospace = true))
@@ -217,13 +226,17 @@ private fun BhinnaAshtakavargaCard(bhinna: List<BhinnaAshtakavargaRowData>) {
         AstroTableHeader(cols)
         bhinna.forEachIndexed { idx, row ->
             val cells = buildList {
-                add(TableCellData(vedicGrahaCode(row.planet), TextPrimary, FontWeight.Bold))
+                add(TableCellData(vedicGrahaCode(row.planet), colors.textPrimary, FontWeight.Bold))
                 for (i in 0 until 12) {
                     val b = row.bindus.getOrElse(i) { 0 }
-                    val col = when { b >= 5 -> CelestialBlue; b <= 2 -> CrimsonAlert; else -> TextSecondary }
+                    val col = when {
+                        b >= 5 -> colors.celestialBlue
+                        b <= 2 -> colors.crimsonAlert
+                        else -> colors.textSecondary
+                    }
                     add(TableCellData("$b", col, if (b >= 5) FontWeight.Bold else FontWeight.Normal))
                 }
-                add(TableCellData("${row.total}", TextPrimary, FontWeight.Bold))
+                add(TableCellData("${row.total}", colors.textPrimary, FontWeight.Bold))
             }
             AstroTableRow(columns = cols, striped = idx % 2 == 1, cells = cells)
         }
@@ -236,6 +249,7 @@ private fun VedicDashaSubSection(
     expandedDashaKey: String?,
     onToggleDashaKey: (String) -> Unit
 ) {
+    val colors = AstroTheme.colors
     AstroPanelCard(
         title = "Vimshottari Dasha Sequence",
         subtitle = "Tap any Mahadasha row to expand Antardasha sub-periods",
@@ -255,9 +269,9 @@ private fun VedicDashaSubSection(
                 striped = idx % 2 == 1,
                 onClick = { onToggleDashaKey(rowKey) },
                 cells = listOf(
-                    TableCellData("${vedicGrahaCode(d.lord)} · ${d.lord}", if (isExpanded) CelestialBlue else TextPrimary, FontWeight.Bold),
-                    TableCellData(d.startDateFormatted, TextSecondary),
-                    TableCellData(d.endDateFormatted, TextPrimary, FontWeight.SemiBold)
+                    TableCellData("${vedicGrahaCode(d.lord)} · ${d.lord}", if (isExpanded) colors.celestialBlue else colors.textPrimary, FontWeight.Bold),
+                    TableCellData(d.startDateFormatted, colors.textSecondary),
+                    TableCellData(d.endDateFormatted, colors.textPrimary, FontWeight.SemiBold)
                 )
             )
             if (isExpanded && d.subPeriods.isNotEmpty()) {
@@ -269,19 +283,20 @@ private fun VedicDashaSubSection(
 
 @Composable
 private fun AntardashaSubList(d: DashaPeriodData) {
-    Column(modifier = Modifier.fillMaxWidth().background(SurfaceLight).padding(vertical = 4.dp)) {
+    val colors = AstroTheme.colors
+    Column(modifier = Modifier.fillMaxWidth().background(colors.surface).padding(vertical = 4.dp)) {
         d.subPeriods.forEach { sub ->
             Row(
                 modifier = Modifier.fillMaxWidth().height(28.dp).padding(horizontal = 20.dp),
                 horizontalArrangement = Arrangement.SpaceBetween,
                 verticalAlignment = Alignment.CenterVertically
             ) {
-                Text("${vedicGrahaCode(d.lord)}-${vedicGrahaCode(sub.lord)} (${sub.lord})", fontSize = 11.sp, fontWeight = FontWeight.SemiBold, color = TextPrimary, style = TabularMonoStyle)
-                Text("${sub.startDateFormatted} ~ ${sub.endDateFormatted}", fontSize = 11.sp, color = TextSecondary, style = TabularMonoStyle)
+                Text("${vedicGrahaCode(d.lord)}-${vedicGrahaCode(sub.lord)} (${sub.lord})", fontSize = 11.sp, fontWeight = FontWeight.SemiBold, color = colors.textPrimary, style = TabularMonoStyle)
+                Text("${sub.startDateFormatted} ~ ${sub.endDateFormatted}", fontSize = 11.sp, color = colors.textSecondary, style = TabularMonoStyle)
             }
         }
     }
-    HorizontalDivider(color = BorderColor, thickness = 0.5.dp)
+    HorizontalDivider(color = colors.border, thickness = 0.5.dp)
 }
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -291,16 +306,17 @@ internal fun VargaPickerModalSheet(
     onSelect: (String) -> Unit,
     onDismiss: () -> Unit
 ) {
+    val colors = AstroTheme.colors
     ModalBottomSheet(
         onDismissRequest = onDismiss,
         sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true),
-        containerColor = BackgroundWhite
+        containerColor = colors.background
     ) {
         Column(
             modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp).padding(bottom = 28.dp),
             verticalArrangement = Arrangement.spacedBy(10.dp)
         ) {
-            Text("SELECT DIVISIONAL CHART (19 VARGAS)", fontSize = 12.sp, fontWeight = FontWeight.Bold, letterSpacing = 0.6.sp, color = TextPrimary, style = TabularMonoStyle)
+            Text("SELECT DIVISIONAL CHART (19 VARGAS)", fontSize = 12.sp, fontWeight = FontWeight.Bold, letterSpacing = 0.6.sp, color = colors.textPrimary, style = TabularMonoStyle)
             VARGA_DEFINITIONS.chunked(3).forEach { rowItems ->
                 Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     for (i in 0 until 3) {
@@ -325,17 +341,18 @@ private fun VargaTileButton(
     onClick: () -> Unit,
     modifier: Modifier
 ) {
+    val colors = AstroTheme.colors
     Column(
         modifier = modifier
             .height(48.dp)
             .clip(RoundedCornerShape(6.dp))
-            .background(if (isSelected) AccentPrimary else SurfaceLight)
-            .border(1.dp, if (isSelected) AccentPrimary else BorderColor, RoundedCornerShape(6.dp))
+            .background(if (isSelected) colors.accentPrimary else colors.surface)
+            .border(1.dp, if (isSelected) colors.accentPrimary else colors.border, RoundedCornerShape(6.dp))
             .clickable(onClick = onClick)
             .padding(horizontal = 8.dp, vertical = 5.dp),
         verticalArrangement = Arrangement.Center
     ) {
-        Text(code, fontSize = 12.sp, fontWeight = FontWeight.Bold, color = if (isSelected) BackgroundWhite else CelestialBlue, style = TabularMonoStyle, maxLines = 1)
-        Text(name, fontSize = 10.sp, color = if (isSelected) BackgroundWhite.copy(alpha = 0.85f) else TextSecondary, maxLines = 1, overflow = TextOverflow.Ellipsis)
+        Text(code, fontSize = 12.sp, fontWeight = FontWeight.Bold, color = if (isSelected) colors.background else colors.celestialBlue, style = TabularMonoStyle, maxLines = 1)
+        Text(name, fontSize = 10.sp, color = if (isSelected) colors.background.copy(alpha = 0.85f) else colors.textSecondary, maxLines = 1, overflow = TextOverflow.Ellipsis)
     }
 }

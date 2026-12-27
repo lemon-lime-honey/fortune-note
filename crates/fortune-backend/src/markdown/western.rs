@@ -1,6 +1,6 @@
 //! Western Tropical Placements, Hellenistic (Vettius Valens), and Medieval (William Lilly) Markdown formatters.
 
-use fortune_core::celestial::ZODIAC_SIGNS;
+use fortune_core::celestial::{longitude_to_sign_and_degree, ZODIAC_SIGNS};
 use fortune_core::western::fixed_stars::FixedStarConjunction;
 use fortune_core::western::{HellenisticData, WesternTradition, WesternTraditionalData};
 use fortune_core::{WesternChart, WesternHouseSystem};
@@ -49,8 +49,9 @@ fn append_house_cusps(out: &mut String, western: &WesternChart, is_whole_sign: b
     if is_whole_sign {
         out.push_str("- House Signs (Whole Sign Houses):\n");
         let mc_h = fortune_core::western::determine_house(western.midheaven, &western.house_cusps);
-        for (i, cusp) in western.house_cusps.iter().enumerate() {
-            let sign_idx = (cusp / 30.0).floor() as usize % 12;
+        for (i, &cusp) in western.house_cusps.iter().enumerate() {
+            let (sign_idx_u8, _) = longitude_to_sign_and_degree(cusp);
+            let sign_idx = usize::from(sign_idx_u8);
             let ruler = fortune_core::western::dignity::DOMICILE_RULERS[sign_idx].name();
             let mc_tag = if (i + 1) as u8 == mc_h { " [MC Location]" } else { "" };
             out.push_str(&format!("  * House {:02}{}: {} (Ruler: {})\n", i + 1, mc_tag, ZODIAC_SIGNS[sign_idx], ruler));
@@ -59,9 +60,9 @@ fn append_house_cusps(out: &mut String, western: &WesternChart, is_whole_sign: b
     }
 
     out.push_str("- House Cusps (12 Cusps):\n");
-    for (i, cusp) in western.house_cusps.iter().enumerate() {
-        let sign_idx = (cusp / 30.0).floor() as usize % 12;
-        let sign_deg = cusp - (sign_idx as f64 * 30.0);
+    for (i, &cusp) in western.house_cusps.iter().enumerate() {
+        let (sign_idx_u8, sign_deg) = longitude_to_sign_and_degree(cusp);
+        let sign_idx = usize::from(sign_idx_u8);
         let tag = match i + 1 { 1 => " (ASC)", 4 => " (IC)", 7 => " (DSC)", 10 => " (MC)", _ => "" };
         out.push_str(&format!("  * House {:02}{}: {:.2}° ({})\n", i + 1, tag, sign_deg, ZODIAC_SIGNS[sign_idx]));
     }
@@ -321,16 +322,16 @@ fn append_medieval_details(
 }
 
 fn append_western_placements(out: &mut String, western: &WesternChart, is_whole_sign: bool) {
-    let asc_sign = (western.ascendant / 30.0).floor() as usize % 12;
-    let mc_sign = (western.midheaven / 30.0).floor() as usize % 12;
+    let (asc_sign, _) = longitude_to_sign_and_degree(western.ascendant);
+    let (mc_sign, _) = longitude_to_sign_and_degree(western.midheaven);
     let mc_desc = if is_whole_sign {
         let mc_h = fortune_core::western::determine_house(western.midheaven, &western.house_cusps);
         format!(" [Located in House {:02}]", mc_h)
     } else {
         String::new()
     };
-    out.push_str(&format!("- Ascendant (ASC): {:.2}° ({})\n", western.ascendant, ZODIAC_SIGNS[asc_sign]));
-    out.push_str(&format!("- Midheaven (MC): {:.2}° ({}){}\n", western.midheaven, ZODIAC_SIGNS[mc_sign], mc_desc));
+    out.push_str(&format!("- Ascendant (ASC): {:.2}° ({})\n", western.ascendant, ZODIAC_SIGNS[usize::from(asc_sign)]));
+    out.push_str(&format!("- Midheaven (MC): {:.2}° ({}){}\n", western.midheaven, ZODIAC_SIGNS[usize::from(mc_sign)], mc_desc));
     out.push_str(&format!("- House System: {}\n", western.house_system.display_name()));
     append_house_cusps(out, western, is_whole_sign);
 

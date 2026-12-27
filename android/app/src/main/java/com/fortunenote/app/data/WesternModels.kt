@@ -3,6 +3,7 @@ package com.fortunenote.app.data
 import uniffi.fortune_backend.FfiAnnualProfection
 import uniffi.fortune_backend.FfiAntisciaPoint
 import uniffi.fortune_backend.FfiArabicPart
+import uniffi.fortune_backend.FfiCalculationOptions
 import uniffi.fortune_backend.FfiFixedStarConjunction
 import uniffi.fortune_backend.FfiFixedStarInfo
 import uniffi.fortune_backend.FfiHellenisticAnglePoints
@@ -30,11 +31,15 @@ import uniffi.fortune_backend.FfiTraditionalAspect
 import uniffi.fortune_backend.FfiTransitContact
 import uniffi.fortune_backend.FfiWesternAspect
 import uniffi.fortune_backend.FfiWesternChart
+import uniffi.fortune_backend.FfiWesternHouseSystem
 import uniffi.fortune_backend.FfiWesternNode
 import uniffi.fortune_backend.FfiWesternPlanet
+import uniffi.fortune_backend.FfiWesternTradition
 import uniffi.fortune_backend.FfiWesternTraditionalData
-import java.util.Locale
 
+typealias WesternHouseSystemDto = FfiWesternHouseSystem
+typealias WesternTraditionDto = FfiWesternTradition
+typealias CalculationOptionsDto = FfiCalculationOptions
 typealias WesternPlanetData = FfiWesternPlanet
 typealias WesternNodeData = FfiWesternNode
 typealias WesternAspectData = FfiWesternAspect
@@ -69,13 +74,10 @@ typealias TransitContactData = FfiTransitContact
 typealias PrimaryDirectionContactData = FfiPrimaryDirectionContact
 typealias PredictiveSuiteData = FfiPredictiveSuite
 
-private val WHOLE_SIGN_NAMES = setOf("wholesign", "whole_sign", "whole", "hellenistic")
-
-fun isWholeSignHouseSystem(western: WesternChartData?, selectedHouse: String? = null): Boolean {
-    if (selectedHouse != null && selectedHouse.lowercase(Locale.US) in WHOLE_SIGN_NAMES) return true
-    if (western?.houseSystem?.lowercase(Locale.US) in WHOLE_SIGN_NAMES) return true
-    return western?.hellenistic != null && western.traditional == null
-}
+fun isWholeSignHouseSystem(
+    western: WesternChartData?,
+    selectedHouse: WesternHouseSystemDto? = null
+): Boolean = (selectedHouse ?: western?.houseSystem) == WesternHouseSystemDto.WHOLE_SIGN
 
 fun mergeSolarAndPlanetaryReturns(data: PredictiveSuiteData): List<PlanetaryReturnData> = buildList {
     val sr = data.solarReturn

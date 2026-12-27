@@ -4,11 +4,7 @@ import androidx.compose.ui.graphics.Color
 import com.fortunenote.app.data.VEDIC_RASI_NAMES
 import com.fortunenote.app.data.VedicPlanetData
 import com.fortunenote.app.data.WESTERN_ZODIAC_SIGNS
-import com.fortunenote.app.ui.theme.CelestialBlue
-import com.fortunenote.app.ui.theme.CrimsonAlert
-import com.fortunenote.app.ui.theme.SajuSlate
-import com.fortunenote.app.ui.theme.TextPrimary
-import com.fortunenote.app.ui.theme.TextSecondary
+import com.fortunenote.app.ui.theme.AstroColorPalette
 import java.util.Locale
 import kotlin.math.abs
 
@@ -124,10 +120,10 @@ fun isSoftAspect(aspectType: String): Boolean {
     return lower.contains("trine") || lower.contains("sextile")
 }
 
-fun aspectSemanticColor(aspectType: String): Color = when {
-    isHardAspect(aspectType) -> CrimsonAlert
-    isSoftAspect(aspectType) -> CelestialBlue
-    else -> TextPrimary
+fun aspectSemanticColor(aspectType: String, colors: AstroColorPalette): Color = when {
+    isHardAspect(aspectType) -> colors.crimsonAlert
+    isSoftAspect(aspectType) -> colors.celestialBlue
+    else -> colors.textPrimary
 }
 
 fun formatDegMin(degInSign: Double): String {
@@ -174,7 +170,7 @@ private val VEDIC_DIGNITY_CODES = mapOf(
 
 private val POSITIVE_VEDIC_DIGNITIES = setOf("Exalted", "Moolatrikona", "Own Sign", "OwnSign")
 
-fun formatVedicGrahaStatus(planet: VedicPlanetData): VedicGrahaStatusDisplay {
+fun formatVedicGrahaStatus(planet: VedicPlanetData, colors: AstroColorPalette): VedicGrahaStatusDisplay {
     val isUnimpairedCombust = planet.combustion.contains("Unimpaired", ignoreCase = true)
     val combustionTag = when {
         planet.combustion == "None" || planet.combustion.isBlank() -> null
@@ -191,10 +187,10 @@ fun formatVedicGrahaStatus(planet: VedicPlanetData): VedicGrahaStatusDisplay {
     }.joinToString("·").ifEmpty { "NORM" }
 
     val color = when {
-        planet.dignity in POSITIVE_VEDIC_DIGNITIES -> CelestialBlue
-        planet.dignity == "Debilitated" || planet.combustion == "Combust" || planet.combustion == "DeeplyCombust" -> CrimsonAlert
-        isUnimpairedCombust -> SajuSlate
-        else -> TextSecondary
+        planet.dignity in POSITIVE_VEDIC_DIGNITIES -> colors.celestialBlue
+        planet.dignity == "Debilitated" || planet.combustion == "Combust" || planet.combustion == "DeeplyCombust" -> colors.crimsonAlert
+        isUnimpairedCombust -> colors.sajuSlate
+        else -> colors.textSecondary
     }
     return VedicGrahaStatusDisplay(tag, color)
 }

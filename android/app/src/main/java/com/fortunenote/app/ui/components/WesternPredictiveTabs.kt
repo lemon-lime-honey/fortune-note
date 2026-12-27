@@ -22,18 +22,19 @@ import androidx.compose.ui.unit.sp
 import com.fortunenote.app.data.PlanetaryReturnData
 import com.fortunenote.app.data.PredictiveSuiteData
 import com.fortunenote.app.data.mergeSolarAndPlanetaryReturns
-import com.fortunenote.app.ui.theme.*
+import com.fortunenote.app.ui.theme.AstroTheme
 import java.util.Calendar
 import java.util.Locale
 
 @Composable
 internal fun PlanetaryReturnsTabContent(data: PredictiveSuiteData) {
+    val colors = AstroTheme.colors
     val returns = remember(data) { mergeSolarAndPlanetaryReturns(data) }
     var selectedBodyIdx by remember { mutableIntStateOf(0) }
 
     if (returns.isEmpty()) {
         AstroPanelCard(title = "Planetary Returns") {
-            Text("No planetary returns available for ${data.targetYear}.", fontSize = 12.sp, color = TextSecondary)
+            Text("No planetary returns available for ${data.targetYear}.", fontSize = 12.sp, color = colors.textSecondary)
         }
         return
     }
@@ -55,6 +56,7 @@ internal fun PlanetaryReturnsTabContent(data: PredictiveSuiteData) {
 
 @Composable
 private fun ReturnHeaderCard(ret: PlanetaryReturnData) {
+    val colors = AstroTheme.colors
     AstroPanelCard(
         title = "${ret.returnBody} Return (${ret.targetYear})",
         subtitle = "Exact UTC: ${ret.returnDateUtc}",
@@ -81,8 +83,8 @@ private fun ReturnHeaderCard(ret: PlanetaryReturnData) {
     ) {
         CompactMetricGrid(
             items = listOf(
-                MetricTileItem("RETURN ASC", formatLongitudeSignDeg(ret.ascendant), "H1", CrimsonAlert),
-                MetricTileItem("RETURN MC", formatLongitudeSignDeg(ret.midheaven), "H10", CelestialBlue),
+                MetricTileItem("RETURN ASC", formatLongitudeSignDeg(ret.ascendant), "H1", colors.crimsonAlert),
+                MetricTileItem("RETURN MC", formatLongitudeSignDeg(ret.midheaven), "H10", colors.celestialBlue),
                 MetricTileItem("RETURN ${bodyCode(ret.returnBody)}", formatLongitudeSignDeg(ret.bodyLongitude), if (ret.isRetrograde) "RX" else "DIR")
             ),
             columns = 3
@@ -92,6 +94,7 @@ private fun ReturnHeaderCard(ret: PlanetaryReturnData) {
 
 @Composable
 private fun ReturnPlacementsCard(ret: PlanetaryReturnData) {
+    val colors = AstroTheme.colors
     AstroPanelCard(title = "Return Chart Placements", contentPadding = PaddingValues(0.dp)) {
         val cols = listOf(
             TableColSpec("BODY", 0.9f, TextAlign.Start, monospace = true),
@@ -105,13 +108,13 @@ private fun ReturnPlacementsCard(ret: PlanetaryReturnData) {
                 columns = cols,
                 striped = idx % 2 == 1,
                 cells = listOf(
-                    TableCellData(bodyCode(p.name), TextPrimary, FontWeight.Bold),
-                    TableCellData(formatSignAndDeg(p.signIndex, p.signDegree), TextPrimary),
-                    TableCellData("H${p.houseNumber}", TextSecondary),
+                    TableCellData(bodyCode(p.name), colors.textPrimary, FontWeight.Bold),
+                    TableCellData(formatSignAndDeg(p.signIndex, p.signDegree), colors.textPrimary),
+                    TableCellData("H${p.houseNumber}", colors.textSecondary),
                     TableCellData(
                         text = if (p.isRetrograde) "RETRO" else "DIR",
-                        color = if (p.isRetrograde) CrimsonAlert else TextSecondary,
-                        badgeColor = if (p.isRetrograde) CrimsonAlert else null
+                        color = if (p.isRetrograde) colors.crimsonAlert else colors.textSecondary,
+                        badgeColor = if (p.isRetrograde) colors.crimsonAlert else null
                     )
                 )
             )
@@ -122,6 +125,7 @@ private fun ReturnPlacementsCard(ret: PlanetaryReturnData) {
 @Composable
 private fun ReturnNatalAspectsCard(ret: PlanetaryReturnData) {
     if (ret.natalAspects.isEmpty()) return
+    val colors = AstroTheme.colors
     AstroPanelCard(title = "Return-to-Natal Aspects", contentPadding = PaddingValues(0.dp)) {
         val cols = listOf(
             TableColSpec("RET", 1.0f, TextAlign.Start, monospace = true),
@@ -135,10 +139,10 @@ private fun ReturnNatalAspectsCard(ret: PlanetaryReturnData) {
                 columns = cols,
                 striped = idx % 2 == 1,
                 cells = listOf(
-                    TableCellData("R·${bodyCode(a.returnPoint)}", TextPrimary, FontWeight.Bold),
-                    TableCellData(aspectCode(a.aspectType), aspectSemanticColor(a.aspectType), FontWeight.Bold),
-                    TableCellData("N·${bodyCode(a.natalPoint)}", TextPrimary, FontWeight.SemiBold),
-                    TableCellData(formatOrb(a.orb), TextSecondary)
+                    TableCellData("R·${bodyCode(a.returnPoint)}", colors.textPrimary, FontWeight.Bold),
+                    TableCellData(aspectCode(a.aspectType), aspectSemanticColor(a.aspectType, colors), FontWeight.Bold),
+                    TableCellData("N·${bodyCode(a.natalPoint)}", colors.textPrimary, FontWeight.SemiBold),
+                    TableCellData(formatOrb(a.orb), colors.textSecondary)
                 )
             )
         }
@@ -221,6 +225,7 @@ internal fun TransitsTabContent(
 
 @Composable
 private fun ActiveTransitsCard(data: PredictiveSuiteData, timestampStr: String) {
+    val colors = AstroTheme.colors
     AstroPanelCard(
         title = "Active Transits to Natal (Orb ≤ 2.0°)",
         contentPadding = PaddingValues(0.dp),
@@ -241,7 +246,7 @@ private fun ActiveTransitsCard(data: PredictiveSuiteData, timestampStr: String) 
     ) {
         if (data.transits.isEmpty()) {
             Box(modifier = Modifier.padding(12.dp)) {
-                Text("No active major transits within 2.0° orb.", fontSize = 12.sp, color = TextSecondary)
+                Text("No active major transits within 2.0° orb.", fontSize = 12.sp, color = colors.textSecondary)
             }
             return@AstroPanelCard
         }
@@ -257,10 +262,10 @@ private fun ActiveTransitsCard(data: PredictiveSuiteData, timestampStr: String) 
                 columns = cols,
                 striped = idx % 2 == 1,
                 cells = listOf(
-                    TableCellData("${bodyCode(t.transitingPlanet)} ${formatLongitudeSignDeg(t.transitingLongitude)}", TextPrimary, FontWeight.Bold),
-                    TableCellData(aspectShortCode(t.aspectType), aspectSemanticColor(t.aspectType), FontWeight.Bold),
-                    TableCellData("${bodyCode(t.natalPlanet)} ${formatLongitudeSignDeg(t.natalLongitude)}", TextSecondary),
-                    TableCellData(formatOrb(t.orb), TextPrimary, FontWeight.SemiBold)
+                    TableCellData("${bodyCode(t.transitingPlanet)} ${formatLongitudeSignDeg(t.transitingLongitude)}", colors.textPrimary, FontWeight.Bold),
+                    TableCellData(aspectShortCode(t.aspectType), aspectSemanticColor(t.aspectType, colors), FontWeight.Bold),
+                    TableCellData("${bodyCode(t.natalPlanet)} ${formatLongitudeSignDeg(t.natalLongitude)}", colors.textSecondary),
+                    TableCellData(formatOrb(t.orb), colors.textPrimary, FontWeight.SemiBold)
                 )
             )
         }
@@ -269,21 +274,23 @@ private fun ActiveTransitsCard(data: PredictiveSuiteData, timestampStr: String) 
 
 @Composable
 private fun TransitActionChip(label: String, onClick: () -> Unit) {
+    val colors = AstroTheme.colors
     Box(
         modifier = Modifier
             .clip(RoundedCornerShape(4.dp))
-            .background(SurfaceLight)
-            .border(1.dp, BorderColor, RoundedCornerShape(4.dp))
+            .background(colors.surface)
+            .border(1.dp, colors.border, RoundedCornerShape(4.dp))
             .clickable(onClick = onClick)
             .padding(horizontal = 9.dp, vertical = 5.dp),
         contentAlignment = Alignment.Center
     ) {
-        Text(text = label, fontSize = 10.sp, fontWeight = FontWeight.Bold, color = TextPrimary, style = TabularMonoStyle, maxLines = 1)
+        Text(text = label, fontSize = 10.sp, fontWeight = FontWeight.Bold, color = colors.textPrimary, style = TabularMonoStyle, maxLines = 1)
     }
 }
 
 @Composable
 internal fun PrimaryDirectionsTabContent(data: PredictiveSuiteData) {
+    val colors = AstroTheme.colors
     AstroPanelCard(
         title = "Primary Directions (Naibod Key)",
         contentPadding = PaddingValues(0.dp),
@@ -305,7 +312,7 @@ internal fun PrimaryDirectionsTabContent(data: PredictiveSuiteData) {
     ) {
         if (data.primaryDirections.isEmpty()) {
             Box(modifier = Modifier.padding(12.dp)) {
-                Text("No Primary Directions hits in current window.", fontSize = 12.sp, color = TextSecondary)
+                Text("No Primary Directions hits in current window.", fontSize = 12.sp, color = colors.textSecondary)
             }
             return@AstroPanelCard
         }
@@ -322,11 +329,11 @@ internal fun PrimaryDirectionsTabContent(data: PredictiveSuiteData) {
                 columns = cols,
                 striped = idx % 2 == 1,
                 cells = listOf(
-                    TableCellData(bodyCode(pd.promittor), TextPrimary, FontWeight.Bold),
-                    TableCellData(aspectShortCode(pd.aspectType, pd.isConverse), aspectSemanticColor(pd.aspectType), FontWeight.Bold),
-                    TableCellData(bodyCode(pd.significator), TextPrimary, FontWeight.SemiBold),
-                    TableCellData(String.format(Locale.US, "%05.2f°", pd.directionArcDeg), TextSecondary),
-                    TableCellData(String.format(Locale.US, "%.1fY", pd.realizationAge), CelestialBlue, FontWeight.Bold)
+                    TableCellData(bodyCode(pd.promittor), colors.textPrimary, FontWeight.Bold),
+                    TableCellData(aspectShortCode(pd.aspectType, pd.isConverse), aspectSemanticColor(pd.aspectType, colors), FontWeight.Bold),
+                    TableCellData(bodyCode(pd.significator), colors.textPrimary, FontWeight.SemiBold),
+                    TableCellData(String.format(Locale.US, "%05.2f°", pd.directionArcDeg), colors.textSecondary),
+                    TableCellData(String.format(Locale.US, "%.1fY", pd.realizationAge), colors.celestialBlue, FontWeight.Bold)
                 )
             )
         }

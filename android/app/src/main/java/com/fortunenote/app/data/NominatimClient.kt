@@ -91,7 +91,7 @@ class NominatimClient(
             }
             if (adminParts.isNotEmpty()) return adminParts.joinToString(" ")
         }
-        return obj["display_name"]?.jsonPrimitive?.contentOrNull?.trim().orEmpty().removePrefix("대한민국 ").trim()
+        return normalizeLocationAddressLine(obj["display_name"]?.jsonPrimitive?.contentOrNull.orEmpty())
     }
 
     companion object {

@@ -11,13 +11,15 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.fortunenote.app.R
 import com.fortunenote.app.data.PillarData
 import com.fortunenote.app.data.SajuChartData
-import com.fortunenote.app.ui.theme.*
+import com.fortunenote.app.ui.theme.AstroTheme
 
 @Composable
 fun SajuChartTable(
@@ -25,6 +27,9 @@ fun SajuChartTable(
     modifier: Modifier = Modifier
 ) {
     val colors = AstroTheme.colors
+    val directionLabel = stringResource(
+        if (chart.isForwardDaeun) R.string.saju_direction_forward else R.string.saju_direction_backward
+    )
     Column(
         modifier = modifier
             .fillMaxWidth()
@@ -32,22 +37,22 @@ fun SajuChartTable(
         verticalArrangement = Arrangement.spacedBy(12.dp)
     ) {
         AstroPanelCard(
-            title = "Four Pillars (원국 명식)",
+            title = stringResource(R.string.saju_four_pillars_title),
             contentPadding = PaddingValues(12.dp)
         ) {
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.spacedBy(8.dp)
             ) {
-                PillarBox("HOUR · 시주", chart.hourPillar, Modifier.weight(1f))
-                PillarBox("DAY · 일주", chart.dayPillar, Modifier.weight(1f))
-                PillarBox("MONTH · 월주", chart.monthPillar, Modifier.weight(1f))
-                PillarBox("YEAR · 연주", chart.yearPillar, Modifier.weight(1f))
+                PillarBox(stringResource(R.string.saju_pillar_hour), chart.hourPillar, Modifier.weight(1f))
+                PillarBox(stringResource(R.string.saju_pillar_day), chart.dayPillar, Modifier.weight(1f))
+                PillarBox(stringResource(R.string.saju_pillar_month), chart.monthPillar, Modifier.weight(1f))
+                PillarBox(stringResource(R.string.saju_pillar_year), chart.yearPillar, Modifier.weight(1f))
             }
         }
 
         AstroPanelCard(
-            title = "Major Cycles (대운 · ${if (chart.isForwardDaeun) "순행" else "역행"})",
+            title = stringResource(R.string.saju_major_cycles_fmt, directionLabel),
             headerAction = {
                 AstroStatusBadge(
                     text = "DAEUN ${chart.daeunNumber}",

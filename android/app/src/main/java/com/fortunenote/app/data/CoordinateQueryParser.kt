@@ -13,8 +13,13 @@ data class CachedLocation(
     val timestamp: Long = System.currentTimeMillis()
 )
 
+private const val KR_COUNTRY_PREFIX = "대한민국 "
+
 fun isValidCoordinate(lat: Double, lon: Double): Boolean =
     lat.isFinite() && lon.isFinite() && lat in -90.0..90.0 && lon in -180.0..180.0
+
+fun normalizeLocationAddressLine(raw: String): String =
+    raw.trim().removePrefix(KR_COUNTRY_PREFIX).trim()
 
 object CoordinateQueryParser {
     private val DECIMAL_COORD_REGEX = Regex(

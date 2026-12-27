@@ -695,6 +695,8 @@ internal object IntegrityCheckingUniffiLib {
     ): Int
     external fun uniffi_fortune_backend_checksum_method_fortuneclient_calculate_profile_western(
     ): Int
+    external fun uniffi_fortune_backend_checksum_method_fortuneclient_calculate_profile_with_options(
+    ): Int
     external fun uniffi_fortune_backend_checksum_method_fortuneclient_create_profile(
     ): Int
     external fun uniffi_fortune_backend_checksum_method_fortuneclient_delete_profile(
@@ -784,6 +786,8 @@ internal object UniffiLib {
     external fun uniffi_fortune_backend_fn_method_fortuneclient_calculate_profile_vedic(`ptr`: Long,`id`: RustBuffer.ByValue,uniffi_out_err: UniffiRustCallStatus, 
     ): RustBuffer.ByValue
     external fun uniffi_fortune_backend_fn_method_fortuneclient_calculate_profile_western(`ptr`: Long,`id`: RustBuffer.ByValue,`houseSystem`: RustBuffer.ByValue,uniffi_out_err: UniffiRustCallStatus, 
+    ): RustBuffer.ByValue
+    external fun uniffi_fortune_backend_fn_method_fortuneclient_calculate_profile_with_options(`ptr`: Long,`id`: RustBuffer.ByValue,`options`: RustBuffer.ByValue,uniffi_out_err: UniffiRustCallStatus, 
     ): RustBuffer.ByValue
     external fun uniffi_fortune_backend_fn_method_fortuneclient_create_profile(`ptr`: Long,`params`: RustBuffer.ByValue,uniffi_out_err: UniffiRustCallStatus, 
     ): RustBuffer.ByValue
@@ -991,7 +995,7 @@ private fun uniffiCheckApiChecksums(lib: IntegrityCheckingUniffiLib) {
     if ((lib.uniffi_fortune_backend_checksum_method_fortuneclient_calculate_profile_chart() and 0xFFFF) != 23228) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
-    if ((lib.uniffi_fortune_backend_checksum_method_fortuneclient_calculate_profile_chart_with_house() and 0xFFFF) != 21207) {
+    if ((lib.uniffi_fortune_backend_checksum_method_fortuneclient_calculate_profile_chart_with_house() and 0xFFFF) != 3062) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
     if ((lib.uniffi_fortune_backend_checksum_method_fortuneclient_calculate_profile_saju() and 0xFFFF) != 7134) {
@@ -1000,7 +1004,10 @@ private fun uniffiCheckApiChecksums(lib: IntegrityCheckingUniffiLib) {
     if ((lib.uniffi_fortune_backend_checksum_method_fortuneclient_calculate_profile_vedic() and 0xFFFF) != 56204) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
-    if ((lib.uniffi_fortune_backend_checksum_method_fortuneclient_calculate_profile_western() and 0xFFFF) != 48254) {
+    if ((lib.uniffi_fortune_backend_checksum_method_fortuneclient_calculate_profile_western() and 0xFFFF) != 6543) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
+    if ((lib.uniffi_fortune_backend_checksum_method_fortuneclient_calculate_profile_with_options() and 0xFFFF) != 59323) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
     if ((lib.uniffi_fortune_backend_checksum_method_fortuneclient_create_profile() and 0xFFFF) != 55191) {
@@ -1021,10 +1028,10 @@ private fun uniffiCheckApiChecksums(lib: IntegrityCheckingUniffiLib) {
     if ((lib.uniffi_fortune_backend_checksum_method_fortuneclient_calculate_horary_chart() and 0xFFFF) != 38858) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
-    if ((lib.uniffi_fortune_backend_checksum_method_fortuneclient_calculate_horary_chart_with_house() and 0xFFFF) != 7782) {
+    if ((lib.uniffi_fortune_backend_checksum_method_fortuneclient_calculate_horary_chart_with_house() and 0xFFFF) != 62163) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
-    if ((lib.uniffi_fortune_backend_checksum_method_fortuneclient_calculate_horary_detail_bundle() and 0xFFFF) != 58797) {
+    if ((lib.uniffi_fortune_backend_checksum_method_fortuneclient_calculate_horary_detail_bundle() and 0xFFFF) != 27380) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
     if ((lib.uniffi_fortune_backend_checksum_method_fortuneclient_create_horary() and 0xFFFF) != 2827) {
@@ -1060,10 +1067,10 @@ private fun uniffiCheckApiChecksums(lib: IntegrityCheckingUniffiLib) {
     if ((lib.uniffi_fortune_backend_checksum_method_fortuneclient_export_profile_vedic_markdown_selective() and 0xFFFF) != 58372) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
-    if ((lib.uniffi_fortune_backend_checksum_method_fortuneclient_export_profile_western_markdown() and 0xFFFF) != 52116) {
+    if ((lib.uniffi_fortune_backend_checksum_method_fortuneclient_export_profile_western_markdown() and 0xFFFF) != 15568) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
-    if ((lib.uniffi_fortune_backend_checksum_method_fortuneclient_export_profile_western_markdown_selective() and 0xFFFF) != 33536) {
+    if ((lib.uniffi_fortune_backend_checksum_method_fortuneclient_export_profile_western_markdown_selective() and 0xFFFF) != 21798) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
     if ((lib.uniffi_fortune_backend_checksum_method_fortuneclient_calculate_annual_profection() and 0xFFFF) != 22795) {
@@ -1470,13 +1477,15 @@ public interface FortuneClientInterface {
     
     fun `calculateProfileChart`(`id`: kotlin.String): FfiFortuneCalculationOutput
     
-    fun `calculateProfileChartWithHouse`(`id`: kotlin.String, `houseSystem`: kotlin.String?): FfiFortuneCalculationOutput
+    fun `calculateProfileChartWithHouse`(`id`: kotlin.String, `houseSystem`: FfiWesternHouseSystem?): FfiFortuneCalculationOutput
     
     fun `calculateProfileSaju`(`id`: kotlin.String): FfiSajuCalculationOutput
     
     fun `calculateProfileVedic`(`id`: kotlin.String): FfiVedicCalculationOutput
     
-    fun `calculateProfileWestern`(`id`: kotlin.String, `houseSystem`: kotlin.String?): FfiWesternCalculationOutput
+    fun `calculateProfileWestern`(`id`: kotlin.String, `houseSystem`: FfiWesternHouseSystem?): FfiWesternCalculationOutput
+    
+    fun `calculateProfileWithOptions`(`id`: kotlin.String, `options`: FfiCalculationOptions): FfiFortuneCalculationOutput
     
     fun `createProfile`(`params`: FfiCreateProfileParams): FfiProfile
     
@@ -1490,9 +1499,9 @@ public interface FortuneClientInterface {
     
     fun `calculateHoraryChart`(`id`: kotlin.String): FfiFortuneCalculationOutput
     
-    fun `calculateHoraryChartWithHouse`(`id`: kotlin.String, `houseSystem`: kotlin.String?): FfiFortuneCalculationOutput
+    fun `calculateHoraryChartWithHouse`(`id`: kotlin.String, `houseSystem`: FfiWesternHouseSystem?): FfiFortuneCalculationOutput
     
-    fun `calculateHoraryDetailBundle`(`id`: kotlin.String, `houseSystem`: kotlin.String?): FfiHoraryDetailBundle
+    fun `calculateHoraryDetailBundle`(`id`: kotlin.String, `houseSystem`: FfiWesternHouseSystem?): FfiHoraryDetailBundle
     
     fun `createHorary`(`params`: FfiCreateHoraryParams): FfiHoraryQuestion
     
@@ -1516,9 +1525,9 @@ public interface FortuneClientInterface {
     
     fun `exportProfileVedicMarkdownSelective`(`id`: kotlin.String, `options`: FfiVedicMarkdownOptions): kotlin.String
     
-    fun `exportProfileWesternMarkdown`(`id`: kotlin.String, `houseSystem`: kotlin.String?): kotlin.String
+    fun `exportProfileWesternMarkdown`(`id`: kotlin.String, `houseSystem`: FfiWesternHouseSystem?): kotlin.String
     
-    fun `exportProfileWesternMarkdownSelective`(`id`: kotlin.String, `houseSystem`: kotlin.String?, `targetDate`: FfiCalendarDate?, `options`: FfiWesternMarkdownOptions): kotlin.String
+    fun `exportProfileWesternMarkdownSelective`(`id`: kotlin.String, `houseSystem`: FfiWesternHouseSystem?, `targetDate`: FfiCalendarDate?, `options`: FfiWesternMarkdownOptions): kotlin.String
     
     fun `calculateAnnualProfection`(`request`: FfiProfectionRequest): FfiAnnualProfection
     
@@ -1667,7 +1676,7 @@ open class FortuneClient: Disposable, AutoCloseable, FortuneClientInterface
     
 
     
-    @Throws(FortuneBackendFfiException::class)override fun `calculateProfileChartWithHouse`(`id`: kotlin.String, `houseSystem`: kotlin.String?): FfiFortuneCalculationOutput {
+    @Throws(FortuneBackendFfiException::class)override fun `calculateProfileChartWithHouse`(`id`: kotlin.String, `houseSystem`: FfiWesternHouseSystem?): FfiFortuneCalculationOutput {
             return FfiConverterTypeFfiFortuneCalculationOutput.lift(
     callWithHandle {
     uniffiRustCallWithError(FortuneBackendFfiException) { _status ->
@@ -1675,7 +1684,7 @@ open class FortuneClient: Disposable, AutoCloseable, FortuneClientInterface
         it,
         
         FfiConverterString.lower(`id`),
-        FfiConverterOptionalString.lower(`houseSystem`),_status)
+        FfiConverterOptionalTypeFfiWesternHouseSystem.lower(`houseSystem`),_status)
 }
     }
     )
@@ -1713,7 +1722,7 @@ open class FortuneClient: Disposable, AutoCloseable, FortuneClientInterface
     
 
     
-    @Throws(FortuneBackendFfiException::class)override fun `calculateProfileWestern`(`id`: kotlin.String, `houseSystem`: kotlin.String?): FfiWesternCalculationOutput {
+    @Throws(FortuneBackendFfiException::class)override fun `calculateProfileWestern`(`id`: kotlin.String, `houseSystem`: FfiWesternHouseSystem?): FfiWesternCalculationOutput {
             return FfiConverterTypeFfiWesternCalculationOutput.lift(
     callWithHandle {
     uniffiRustCallWithError(FortuneBackendFfiException) { _status ->
@@ -1721,7 +1730,23 @@ open class FortuneClient: Disposable, AutoCloseable, FortuneClientInterface
         it,
         
         FfiConverterString.lower(`id`),
-        FfiConverterOptionalString.lower(`houseSystem`),_status)
+        FfiConverterOptionalTypeFfiWesternHouseSystem.lower(`houseSystem`),_status)
+}
+    }
+    )
+    }
+    
+
+    
+    @Throws(FortuneBackendFfiException::class)override fun `calculateProfileWithOptions`(`id`: kotlin.String, `options`: FfiCalculationOptions): FfiFortuneCalculationOutput {
+            return FfiConverterTypeFfiFortuneCalculationOutput.lift(
+    callWithHandle {
+    uniffiRustCallWithError(FortuneBackendFfiException) { _status ->
+    UniffiLib.uniffi_fortune_backend_fn_method_fortuneclient_calculate_profile_with_options(
+        it,
+        
+        FfiConverterString.lower(`id`),
+        FfiConverterTypeFfiCalculationOptions.lower(`options`),_status)
 }
     }
     )
@@ -1820,7 +1845,7 @@ open class FortuneClient: Disposable, AutoCloseable, FortuneClientInterface
     
 
     
-    @Throws(FortuneBackendFfiException::class)override fun `calculateHoraryChartWithHouse`(`id`: kotlin.String, `houseSystem`: kotlin.String?): FfiFortuneCalculationOutput {
+    @Throws(FortuneBackendFfiException::class)override fun `calculateHoraryChartWithHouse`(`id`: kotlin.String, `houseSystem`: FfiWesternHouseSystem?): FfiFortuneCalculationOutput {
             return FfiConverterTypeFfiFortuneCalculationOutput.lift(
     callWithHandle {
     uniffiRustCallWithError(FortuneBackendFfiException) { _status ->
@@ -1828,7 +1853,7 @@ open class FortuneClient: Disposable, AutoCloseable, FortuneClientInterface
         it,
         
         FfiConverterString.lower(`id`),
-        FfiConverterOptionalString.lower(`houseSystem`),_status)
+        FfiConverterOptionalTypeFfiWesternHouseSystem.lower(`houseSystem`),_status)
 }
     }
     )
@@ -1836,7 +1861,7 @@ open class FortuneClient: Disposable, AutoCloseable, FortuneClientInterface
     
 
     
-    @Throws(FortuneBackendFfiException::class)override fun `calculateHoraryDetailBundle`(`id`: kotlin.String, `houseSystem`: kotlin.String?): FfiHoraryDetailBundle {
+    @Throws(FortuneBackendFfiException::class)override fun `calculateHoraryDetailBundle`(`id`: kotlin.String, `houseSystem`: FfiWesternHouseSystem?): FfiHoraryDetailBundle {
             return FfiConverterTypeFfiHoraryDetailBundle.lift(
     callWithHandle {
     uniffiRustCallWithError(FortuneBackendFfiException) { _status ->
@@ -1844,7 +1869,7 @@ open class FortuneClient: Disposable, AutoCloseable, FortuneClientInterface
         it,
         
         FfiConverterString.lower(`id`),
-        FfiConverterOptionalString.lower(`houseSystem`),_status)
+        FfiConverterOptionalTypeFfiWesternHouseSystem.lower(`houseSystem`),_status)
 }
     }
     )
@@ -2021,7 +2046,7 @@ open class FortuneClient: Disposable, AutoCloseable, FortuneClientInterface
     
 
     
-    @Throws(FortuneBackendFfiException::class)override fun `exportProfileWesternMarkdown`(`id`: kotlin.String, `houseSystem`: kotlin.String?): kotlin.String {
+    @Throws(FortuneBackendFfiException::class)override fun `exportProfileWesternMarkdown`(`id`: kotlin.String, `houseSystem`: FfiWesternHouseSystem?): kotlin.String {
             return FfiConverterString.lift(
     callWithHandle {
     uniffiRustCallWithError(FortuneBackendFfiException) { _status ->
@@ -2029,7 +2054,7 @@ open class FortuneClient: Disposable, AutoCloseable, FortuneClientInterface
         it,
         
         FfiConverterString.lower(`id`),
-        FfiConverterOptionalString.lower(`houseSystem`),_status)
+        FfiConverterOptionalTypeFfiWesternHouseSystem.lower(`houseSystem`),_status)
 }
     }
     )
@@ -2037,7 +2062,7 @@ open class FortuneClient: Disposable, AutoCloseable, FortuneClientInterface
     
 
     
-    @Throws(FortuneBackendFfiException::class)override fun `exportProfileWesternMarkdownSelective`(`id`: kotlin.String, `houseSystem`: kotlin.String?, `targetDate`: FfiCalendarDate?, `options`: FfiWesternMarkdownOptions): kotlin.String {
+    @Throws(FortuneBackendFfiException::class)override fun `exportProfileWesternMarkdownSelective`(`id`: kotlin.String, `houseSystem`: FfiWesternHouseSystem?, `targetDate`: FfiCalendarDate?, `options`: FfiWesternMarkdownOptions): kotlin.String {
             return FfiConverterString.lift(
     callWithHandle {
     uniffiRustCallWithError(FortuneBackendFfiException) { _status ->
@@ -2045,7 +2070,7 @@ open class FortuneClient: Disposable, AutoCloseable, FortuneClientInterface
         it,
         
         FfiConverterString.lower(`id`),
-        FfiConverterOptionalString.lower(`houseSystem`),
+        FfiConverterOptionalTypeFfiWesternHouseSystem.lower(`houseSystem`),
         FfiConverterOptionalTypeFfiCalendarDate.lower(`targetDate`),
         FfiConverterTypeFfiWesternMarkdownOptions.lower(`options`),_status)
 }
@@ -2504,6 +2529,74 @@ public object FfiConverterTypeFfiBodyPositionInput: FfiConverterRustBuffer<FfiBo
     override fun write(value: FfiBodyPositionInput, buf: ByteBuffer) {
             FfiConverterString.write(value.`name`, buf)
             FfiConverterDouble.write(value.`longitude`, buf)
+    }
+}
+
+
+
+data class FfiCalculationOptions (
+    var `westernHouseSystem`: FfiWesternHouseSystem?
+    , 
+    var `westernTradition`: FfiWesternTradition?
+    , 
+    var `nodeMode`: FfiNodeMode?
+    , 
+    var `ayanamsha`: FfiSiderealAyanamsha?
+    , 
+    var `dashaYearType`: FfiDashaYearType?
+    , 
+    var `karakaScheme`: FfiVedicKarakaScheme?
+    , 
+    var `ziHourMode`: FfiZiHourMode?
+    , 
+    var `applyEquationOfTime`: kotlin.Boolean?
+    
+){
+    
+
+    
+
+    
+    companion object
+}
+
+/**
+ * @suppress
+ */
+public object FfiConverterTypeFfiCalculationOptions: FfiConverterRustBuffer<FfiCalculationOptions> {
+    override fun read(buf: ByteBuffer): FfiCalculationOptions {
+        return FfiCalculationOptions(
+            FfiConverterOptionalTypeFfiWesternHouseSystem.read(buf),
+            FfiConverterOptionalTypeFfiWesternTradition.read(buf),
+            FfiConverterOptionalTypeFfiNodeMode.read(buf),
+            FfiConverterOptionalTypeFfiSiderealAyanamsha.read(buf),
+            FfiConverterOptionalTypeFfiDashaYearType.read(buf),
+            FfiConverterOptionalTypeFfiVedicKarakaScheme.read(buf),
+            FfiConverterOptionalTypeFfiZiHourMode.read(buf),
+            FfiConverterOptionalBoolean.read(buf),
+        )
+    }
+
+    override fun allocationSize(value: FfiCalculationOptions) = (
+            FfiConverterOptionalTypeFfiWesternHouseSystem.allocationSize(value.`westernHouseSystem`) +
+            FfiConverterOptionalTypeFfiWesternTradition.allocationSize(value.`westernTradition`) +
+            FfiConverterOptionalTypeFfiNodeMode.allocationSize(value.`nodeMode`) +
+            FfiConverterOptionalTypeFfiSiderealAyanamsha.allocationSize(value.`ayanamsha`) +
+            FfiConverterOptionalTypeFfiDashaYearType.allocationSize(value.`dashaYearType`) +
+            FfiConverterOptionalTypeFfiVedicKarakaScheme.allocationSize(value.`karakaScheme`) +
+            FfiConverterOptionalTypeFfiZiHourMode.allocationSize(value.`ziHourMode`) +
+            FfiConverterOptionalBoolean.allocationSize(value.`applyEquationOfTime`)
+    )
+
+    override fun write(value: FfiCalculationOptions, buf: ByteBuffer) {
+            FfiConverterOptionalTypeFfiWesternHouseSystem.write(value.`westernHouseSystem`, buf)
+            FfiConverterOptionalTypeFfiWesternTradition.write(value.`westernTradition`, buf)
+            FfiConverterOptionalTypeFfiNodeMode.write(value.`nodeMode`, buf)
+            FfiConverterOptionalTypeFfiSiderealAyanamsha.write(value.`ayanamsha`, buf)
+            FfiConverterOptionalTypeFfiDashaYearType.write(value.`dashaYearType`, buf)
+            FfiConverterOptionalTypeFfiVedicKarakaScheme.write(value.`karakaScheme`, buf)
+            FfiConverterOptionalTypeFfiZiHourMode.write(value.`ziHourMode`, buf)
+            FfiConverterOptionalBoolean.write(value.`applyEquationOfTime`, buf)
     }
 }
 
@@ -4433,7 +4526,7 @@ data class FfiPredictiveSuiteRequest (
     , 
     var `targetMinute`: kotlin.Int?
     , 
-    var `houseSystem`: kotlin.String?
+    var `houseSystem`: FfiWesternHouseSystem?
     
 ){
     
@@ -4455,7 +4548,7 @@ public object FfiConverterTypeFfiPredictiveSuiteRequest: FfiConverterRustBuffer<
             FfiConverterInt.read(buf),
             FfiConverterOptionalInt.read(buf),
             FfiConverterOptionalInt.read(buf),
-            FfiConverterOptionalString.read(buf),
+            FfiConverterOptionalTypeFfiWesternHouseSystem.read(buf),
         )
     }
 
@@ -4465,7 +4558,7 @@ public object FfiConverterTypeFfiPredictiveSuiteRequest: FfiConverterRustBuffer<
             FfiConverterInt.allocationSize(value.`targetDay`) +
             FfiConverterOptionalInt.allocationSize(value.`targetHour`) +
             FfiConverterOptionalInt.allocationSize(value.`targetMinute`) +
-            FfiConverterOptionalString.allocationSize(value.`houseSystem`)
+            FfiConverterOptionalTypeFfiWesternHouseSystem.allocationSize(value.`houseSystem`)
     )
 
     override fun write(value: FfiPredictiveSuiteRequest, buf: ByteBuffer) {
@@ -4474,7 +4567,7 @@ public object FfiConverterTypeFfiPredictiveSuiteRequest: FfiConverterRustBuffer<
             FfiConverterInt.write(value.`targetDay`, buf)
             FfiConverterOptionalInt.write(value.`targetHour`, buf)
             FfiConverterOptionalInt.write(value.`targetMinute`, buf)
-            FfiConverterOptionalString.write(value.`houseSystem`, buf)
+            FfiConverterOptionalTypeFfiWesternHouseSystem.write(value.`houseSystem`, buf)
     }
 }
 
@@ -6244,9 +6337,11 @@ data class FfiWesternChart (
     , 
     var `houseCuspRulers`: List<kotlin.String>
     , 
-    var `houseSystem`: kotlin.String
+    var `houseSystem`: FfiWesternHouseSystem
     , 
-    var `tradition`: kotlin.String
+    var `houseSystemLabel`: kotlin.String
+    , 
+    var `tradition`: FfiWesternTradition
     , 
     var `planets`: List<FfiWesternPlanet>
     , 
@@ -6277,8 +6372,9 @@ public object FfiConverterTypeFfiWesternChart: FfiConverterRustBuffer<FfiWestern
             FfiConverterDouble.read(buf),
             FfiConverterSequenceDouble.read(buf),
             FfiConverterSequenceString.read(buf),
+            FfiConverterTypeFfiWesternHouseSystem.read(buf),
             FfiConverterString.read(buf),
-            FfiConverterString.read(buf),
+            FfiConverterTypeFfiWesternTradition.read(buf),
             FfiConverterSequenceTypeFfiWesternPlanet.read(buf),
             FfiConverterSequenceTypeFfiWesternNode.read(buf),
             FfiConverterSequenceTypeFfiWesternAspect.read(buf),
@@ -6292,8 +6388,9 @@ public object FfiConverterTypeFfiWesternChart: FfiConverterRustBuffer<FfiWestern
             FfiConverterDouble.allocationSize(value.`midheaven`) +
             FfiConverterSequenceDouble.allocationSize(value.`houseCusps`) +
             FfiConverterSequenceString.allocationSize(value.`houseCuspRulers`) +
-            FfiConverterString.allocationSize(value.`houseSystem`) +
-            FfiConverterString.allocationSize(value.`tradition`) +
+            FfiConverterTypeFfiWesternHouseSystem.allocationSize(value.`houseSystem`) +
+            FfiConverterString.allocationSize(value.`houseSystemLabel`) +
+            FfiConverterTypeFfiWesternTradition.allocationSize(value.`tradition`) +
             FfiConverterSequenceTypeFfiWesternPlanet.allocationSize(value.`planets`) +
             FfiConverterSequenceTypeFfiWesternNode.allocationSize(value.`nodes`) +
             FfiConverterSequenceTypeFfiWesternAspect.allocationSize(value.`aspects`) +
@@ -6306,8 +6403,9 @@ public object FfiConverterTypeFfiWesternChart: FfiConverterRustBuffer<FfiWestern
             FfiConverterDouble.write(value.`midheaven`, buf)
             FfiConverterSequenceDouble.write(value.`houseCusps`, buf)
             FfiConverterSequenceString.write(value.`houseCuspRulers`, buf)
-            FfiConverterString.write(value.`houseSystem`, buf)
-            FfiConverterString.write(value.`tradition`, buf)
+            FfiConverterTypeFfiWesternHouseSystem.write(value.`houseSystem`, buf)
+            FfiConverterString.write(value.`houseSystemLabel`, buf)
+            FfiConverterTypeFfiWesternTradition.write(value.`tradition`, buf)
             FfiConverterSequenceTypeFfiWesternPlanet.write(value.`planets`, buf)
             FfiConverterSequenceTypeFfiWesternNode.write(value.`nodes`, buf)
             FfiConverterSequenceTypeFfiWesternAspect.write(value.`aspects`, buf)
@@ -6631,6 +6729,247 @@ public object FfiConverterTypeFfiWesternTraditionalData: FfiConverterRustBuffer<
 
 
 
+enum class FfiDashaYearType {
+    
+    SOLAR3652425,
+    SAVANA360;
+
+    
+
+
+    companion object
+}
+
+
+/**
+ * @suppress
+ */
+public object FfiConverterTypeFfiDashaYearType: FfiConverterRustBuffer<FfiDashaYearType> {
+    override fun read(buf: ByteBuffer) = try {
+        FfiDashaYearType.values()[buf.getInt() - 1]
+    } catch (e: IndexOutOfBoundsException) {
+        throw RuntimeException("invalid enum value, something is very wrong!!", e)
+    }
+
+    override fun allocationSize(value: FfiDashaYearType) = 4UL
+
+    override fun write(value: FfiDashaYearType, buf: ByteBuffer) {
+        buf.putInt(value.ordinal + 1)
+    }
+}
+
+
+
+
+
+
+enum class FfiNodeMode {
+    
+    TRUE,
+    MEAN;
+
+    
+
+
+    companion object
+}
+
+
+/**
+ * @suppress
+ */
+public object FfiConverterTypeFfiNodeMode: FfiConverterRustBuffer<FfiNodeMode> {
+    override fun read(buf: ByteBuffer) = try {
+        FfiNodeMode.values()[buf.getInt() - 1]
+    } catch (e: IndexOutOfBoundsException) {
+        throw RuntimeException("invalid enum value, something is very wrong!!", e)
+    }
+
+    override fun allocationSize(value: FfiNodeMode) = 4UL
+
+    override fun write(value: FfiNodeMode, buf: ByteBuffer) {
+        buf.putInt(value.ordinal + 1)
+    }
+}
+
+
+
+
+
+
+enum class FfiSiderealAyanamsha {
+    
+    TRUE_LAHIRI,
+    FAGAN_BRADLEY,
+    KRISHNAMURTI,
+    RAMAN,
+    YUKTESHWAR;
+
+    
+
+
+    companion object
+}
+
+
+/**
+ * @suppress
+ */
+public object FfiConverterTypeFfiSiderealAyanamsha: FfiConverterRustBuffer<FfiSiderealAyanamsha> {
+    override fun read(buf: ByteBuffer) = try {
+        FfiSiderealAyanamsha.values()[buf.getInt() - 1]
+    } catch (e: IndexOutOfBoundsException) {
+        throw RuntimeException("invalid enum value, something is very wrong!!", e)
+    }
+
+    override fun allocationSize(value: FfiSiderealAyanamsha) = 4UL
+
+    override fun write(value: FfiSiderealAyanamsha, buf: ByteBuffer) {
+        buf.putInt(value.ordinal + 1)
+    }
+}
+
+
+
+
+
+
+enum class FfiVedicKarakaScheme {
+    
+    SEVEN,
+    EIGHT;
+
+    
+
+
+    companion object
+}
+
+
+/**
+ * @suppress
+ */
+public object FfiConverterTypeFfiVedicKarakaScheme: FfiConverterRustBuffer<FfiVedicKarakaScheme> {
+    override fun read(buf: ByteBuffer) = try {
+        FfiVedicKarakaScheme.values()[buf.getInt() - 1]
+    } catch (e: IndexOutOfBoundsException) {
+        throw RuntimeException("invalid enum value, something is very wrong!!", e)
+    }
+
+    override fun allocationSize(value: FfiVedicKarakaScheme) = 4UL
+
+    override fun write(value: FfiVedicKarakaScheme, buf: ByteBuffer) {
+        buf.putInt(value.ordinal + 1)
+    }
+}
+
+
+
+
+
+
+enum class FfiWesternHouseSystem {
+    
+    REGIOMONTANUS,
+    WHOLE_SIGN;
+
+    
+
+
+    companion object
+}
+
+
+/**
+ * @suppress
+ */
+public object FfiConverterTypeFfiWesternHouseSystem: FfiConverterRustBuffer<FfiWesternHouseSystem> {
+    override fun read(buf: ByteBuffer) = try {
+        FfiWesternHouseSystem.values()[buf.getInt() - 1]
+    } catch (e: IndexOutOfBoundsException) {
+        throw RuntimeException("invalid enum value, something is very wrong!!", e)
+    }
+
+    override fun allocationSize(value: FfiWesternHouseSystem) = 4UL
+
+    override fun write(value: FfiWesternHouseSystem, buf: ByteBuffer) {
+        buf.putInt(value.ordinal + 1)
+    }
+}
+
+
+
+
+
+
+enum class FfiWesternTradition {
+    
+    MEDIEVAL,
+    HELLENISTIC;
+
+    
+
+
+    companion object
+}
+
+
+/**
+ * @suppress
+ */
+public object FfiConverterTypeFfiWesternTradition: FfiConverterRustBuffer<FfiWesternTradition> {
+    override fun read(buf: ByteBuffer) = try {
+        FfiWesternTradition.values()[buf.getInt() - 1]
+    } catch (e: IndexOutOfBoundsException) {
+        throw RuntimeException("invalid enum value, something is very wrong!!", e)
+    }
+
+    override fun allocationSize(value: FfiWesternTradition) = 4UL
+
+    override fun write(value: FfiWesternTradition, buf: ByteBuffer) {
+        buf.putInt(value.ordinal + 1)
+    }
+}
+
+
+
+
+
+
+enum class FfiZiHourMode {
+    
+    NEXT_DAY_AT23,
+    MIDNIGHT_AT00;
+
+    
+
+
+    companion object
+}
+
+
+/**
+ * @suppress
+ */
+public object FfiConverterTypeFfiZiHourMode: FfiConverterRustBuffer<FfiZiHourMode> {
+    override fun read(buf: ByteBuffer) = try {
+        FfiZiHourMode.values()[buf.getInt() - 1]
+    } catch (e: IndexOutOfBoundsException) {
+        throw RuntimeException("invalid enum value, something is very wrong!!", e)
+    }
+
+    override fun allocationSize(value: FfiZiHourMode) = 4UL
+
+    override fun write(value: FfiZiHourMode, buf: ByteBuffer) {
+        buf.putInt(value.ordinal + 1)
+    }
+}
+
+
+
+
+
+
 
 sealed class FortuneBackendFfiException: kotlin.Exception() {
     
@@ -6802,6 +7141,38 @@ public object FfiConverterOptionalInt: FfiConverterRustBuffer<kotlin.Int?> {
         } else {
             buf.put(1)
             FfiConverterInt.write(value, buf)
+        }
+    }
+}
+
+
+
+
+/**
+ * @suppress
+ */
+public object FfiConverterOptionalBoolean: FfiConverterRustBuffer<kotlin.Boolean?> {
+    override fun read(buf: ByteBuffer): kotlin.Boolean? {
+        if (buf.get().toInt() == 0) {
+            return null
+        }
+        return FfiConverterBoolean.read(buf)
+    }
+
+    override fun allocationSize(value: kotlin.Boolean?): ULong {
+        if (value == null) {
+            return 1UL
+        } else {
+            return 1UL + FfiConverterBoolean.allocationSize(value)
+        }
+    }
+
+    override fun write(value: kotlin.Boolean?, buf: ByteBuffer) {
+        if (value == null) {
+            buf.put(0)
+        } else {
+            buf.put(1)
+            FfiConverterBoolean.write(value, buf)
         }
     }
 }
@@ -7090,6 +7461,230 @@ public object FfiConverterOptionalTypeFfiWesternTraditionalData: FfiConverterRus
         } else {
             buf.put(1)
             FfiConverterTypeFfiWesternTraditionalData.write(value, buf)
+        }
+    }
+}
+
+
+
+
+/**
+ * @suppress
+ */
+public object FfiConverterOptionalTypeFfiDashaYearType: FfiConverterRustBuffer<FfiDashaYearType?> {
+    override fun read(buf: ByteBuffer): FfiDashaYearType? {
+        if (buf.get().toInt() == 0) {
+            return null
+        }
+        return FfiConverterTypeFfiDashaYearType.read(buf)
+    }
+
+    override fun allocationSize(value: FfiDashaYearType?): ULong {
+        if (value == null) {
+            return 1UL
+        } else {
+            return 1UL + FfiConverterTypeFfiDashaYearType.allocationSize(value)
+        }
+    }
+
+    override fun write(value: FfiDashaYearType?, buf: ByteBuffer) {
+        if (value == null) {
+            buf.put(0)
+        } else {
+            buf.put(1)
+            FfiConverterTypeFfiDashaYearType.write(value, buf)
+        }
+    }
+}
+
+
+
+
+/**
+ * @suppress
+ */
+public object FfiConverterOptionalTypeFfiNodeMode: FfiConverterRustBuffer<FfiNodeMode?> {
+    override fun read(buf: ByteBuffer): FfiNodeMode? {
+        if (buf.get().toInt() == 0) {
+            return null
+        }
+        return FfiConverterTypeFfiNodeMode.read(buf)
+    }
+
+    override fun allocationSize(value: FfiNodeMode?): ULong {
+        if (value == null) {
+            return 1UL
+        } else {
+            return 1UL + FfiConverterTypeFfiNodeMode.allocationSize(value)
+        }
+    }
+
+    override fun write(value: FfiNodeMode?, buf: ByteBuffer) {
+        if (value == null) {
+            buf.put(0)
+        } else {
+            buf.put(1)
+            FfiConverterTypeFfiNodeMode.write(value, buf)
+        }
+    }
+}
+
+
+
+
+/**
+ * @suppress
+ */
+public object FfiConverterOptionalTypeFfiSiderealAyanamsha: FfiConverterRustBuffer<FfiSiderealAyanamsha?> {
+    override fun read(buf: ByteBuffer): FfiSiderealAyanamsha? {
+        if (buf.get().toInt() == 0) {
+            return null
+        }
+        return FfiConverterTypeFfiSiderealAyanamsha.read(buf)
+    }
+
+    override fun allocationSize(value: FfiSiderealAyanamsha?): ULong {
+        if (value == null) {
+            return 1UL
+        } else {
+            return 1UL + FfiConverterTypeFfiSiderealAyanamsha.allocationSize(value)
+        }
+    }
+
+    override fun write(value: FfiSiderealAyanamsha?, buf: ByteBuffer) {
+        if (value == null) {
+            buf.put(0)
+        } else {
+            buf.put(1)
+            FfiConverterTypeFfiSiderealAyanamsha.write(value, buf)
+        }
+    }
+}
+
+
+
+
+/**
+ * @suppress
+ */
+public object FfiConverterOptionalTypeFfiVedicKarakaScheme: FfiConverterRustBuffer<FfiVedicKarakaScheme?> {
+    override fun read(buf: ByteBuffer): FfiVedicKarakaScheme? {
+        if (buf.get().toInt() == 0) {
+            return null
+        }
+        return FfiConverterTypeFfiVedicKarakaScheme.read(buf)
+    }
+
+    override fun allocationSize(value: FfiVedicKarakaScheme?): ULong {
+        if (value == null) {
+            return 1UL
+        } else {
+            return 1UL + FfiConverterTypeFfiVedicKarakaScheme.allocationSize(value)
+        }
+    }
+
+    override fun write(value: FfiVedicKarakaScheme?, buf: ByteBuffer) {
+        if (value == null) {
+            buf.put(0)
+        } else {
+            buf.put(1)
+            FfiConverterTypeFfiVedicKarakaScheme.write(value, buf)
+        }
+    }
+}
+
+
+
+
+/**
+ * @suppress
+ */
+public object FfiConverterOptionalTypeFfiWesternHouseSystem: FfiConverterRustBuffer<FfiWesternHouseSystem?> {
+    override fun read(buf: ByteBuffer): FfiWesternHouseSystem? {
+        if (buf.get().toInt() == 0) {
+            return null
+        }
+        return FfiConverterTypeFfiWesternHouseSystem.read(buf)
+    }
+
+    override fun allocationSize(value: FfiWesternHouseSystem?): ULong {
+        if (value == null) {
+            return 1UL
+        } else {
+            return 1UL + FfiConverterTypeFfiWesternHouseSystem.allocationSize(value)
+        }
+    }
+
+    override fun write(value: FfiWesternHouseSystem?, buf: ByteBuffer) {
+        if (value == null) {
+            buf.put(0)
+        } else {
+            buf.put(1)
+            FfiConverterTypeFfiWesternHouseSystem.write(value, buf)
+        }
+    }
+}
+
+
+
+
+/**
+ * @suppress
+ */
+public object FfiConverterOptionalTypeFfiWesternTradition: FfiConverterRustBuffer<FfiWesternTradition?> {
+    override fun read(buf: ByteBuffer): FfiWesternTradition? {
+        if (buf.get().toInt() == 0) {
+            return null
+        }
+        return FfiConverterTypeFfiWesternTradition.read(buf)
+    }
+
+    override fun allocationSize(value: FfiWesternTradition?): ULong {
+        if (value == null) {
+            return 1UL
+        } else {
+            return 1UL + FfiConverterTypeFfiWesternTradition.allocationSize(value)
+        }
+    }
+
+    override fun write(value: FfiWesternTradition?, buf: ByteBuffer) {
+        if (value == null) {
+            buf.put(0)
+        } else {
+            buf.put(1)
+            FfiConverterTypeFfiWesternTradition.write(value, buf)
+        }
+    }
+}
+
+
+
+
+/**
+ * @suppress
+ */
+public object FfiConverterOptionalTypeFfiZiHourMode: FfiConverterRustBuffer<FfiZiHourMode?> {
+    override fun read(buf: ByteBuffer): FfiZiHourMode? {
+        if (buf.get().toInt() == 0) {
+            return null
+        }
+        return FfiConverterTypeFfiZiHourMode.read(buf)
+    }
+
+    override fun allocationSize(value: FfiZiHourMode?): ULong {
+        if (value == null) {
+            return 1UL
+        } else {
+            return 1UL + FfiConverterTypeFfiZiHourMode.allocationSize(value)
+        }
+    }
+
+    override fun write(value: FfiZiHourMode?, buf: ByteBuffer) {
+        if (value == null) {
+            buf.put(0)
+        } else {
+            buf.put(1)
+            FfiConverterTypeFfiZiHourMode.write(value, buf)
         }
     }
 }

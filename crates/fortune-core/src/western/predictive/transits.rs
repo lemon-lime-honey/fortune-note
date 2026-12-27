@@ -6,12 +6,13 @@ use crate::celestial::{
     format_jd_utc_seconds, jd_to_calendar, longitude_to_sign_and_degree,
     normalize_western_body_name, CalendarDateTime, GeoCoordinate,
 };
-use crate::ephemeris::{compute_ephemeris, EphemerisSnapshot};
+use crate::ephemeris::{compute_ephemeris_with_options, EphemerisOptions, EphemerisSnapshot};
 use crate::timezone::resolve_local_to_utc_with_tz;
 use crate::western::aspects::is_aspect_applying;
 use super::{
-    bisect_body_separation_jd, body_from_name, find_aspect_with_target, get_body_tropical_lon,
-    get_body_tropical_lon_and_speed, separation_error,
+    bisect_body_separation_jd, body_from_name_with_mode, find_aspect_with_target,
+    get_body_tropical_lon, get_body_tropical_lon_and_speed, separation_error,
+    SeparationBracket, TRANSIT_MAX_ORB_DEG,
 };
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
@@ -106,6 +107,7 @@ struct PreparedTransitSearch {
 fn prepare_transit_search(
     query: &TransitSearchQuery,
     natal_points: &[(&str, f64)],
+    ephem_options: EphemerisOptions,
 ) -> Result<PreparedTransitSearch, String> {
     let start_jd = calendar_to_jd(query.start_year, query.start_month, query.start_day as f64);
     let end_jd = calendar_to_jd(query.end_year, query.end_month, (query.end_day as f64) + 0.9999);
@@ -119,7 +121,10 @@ fn prepare_transit_search(
     };
     let moving_bodies = moving_names
         .into_iter()
-        .filter_map(|name| body_from_name(name).map(|b| (normalize_western_body_name(name), b)))
+        .filter_map(|name| {
+            body_from_name_with_mode(name, ephem_options.node_mode)
+                .map(|b| (normalize_western_body_name(name), b))
+        })
         .collect();
 
     let filtered_natal = filter_natal_points(natal_points, query.natal_targets.as_deref());
@@ -196,18 +201,35 @@ fn collect_ephem_transit_contacts(
     contacts
 }
 
-/// Calculate transits for a target local moment and coordinates, propagating timezone errors explicitly.
+/// Calculate transits for a target local moment using default ephemeris options.
 pub fn calculate_transits_with_tz(
     target_dt: CalendarDateTime,
     loc: GeoCoordinate,
     natal_planets: &[(&str, f64)],
     timezone_id: Option<&str>,
 ) -> Result<Vec<TransitContact>, String> {
+    calculate_transits_with_options(
+        target_dt,
+        loc,
+        natal_planets,
+        timezone_id,
+        EphemerisOptions::default(),
+    )
+}
+
+/// Calculate transits for a target local moment with explicit [`EphemerisOptions`] (e.g. `NodeMode::Mean`).
+pub fn calculate_transits_with_options(
+    target_dt: CalendarDateTime,
+    loc: GeoCoordinate,
+    natal_planets: &[(&str, f64)],
+    timezone_id: Option<&str>,
+    ephem_options: EphemerisOptions,
+) -> Result<Vec<TransitContact>, String> {
     let tz_res = resolve_local_to_utc_with_tz(target_dt, loc, timezone_id)
         .map_err(|e| format!("Transit timezone resolution failed: {}", e))?;
-    let ephem = compute_ephemeris(tz_res.utc_datetime(), loc)
+    let ephem = compute_ephemeris_with_options(tz_res.utc_datetime(), loc, ephem_options)
         .map_err(|e| format!("Transit ephemeris failed: {}", e))?;
-    Ok(collect_ephem_transit_contacts(&ephem, natal_planets, 2.0))
+    Ok(collect_ephem_transit_contacts(&ephem, natal_planets, TRANSIT_MAX_ORB_DEG))
 }
 
 pub fn matches_natal_target(target_spec: &str, point_name: &str) -> bool {
@@ -262,9 +284,8 @@ fn scan_body_transit_hits(
             let e0 = separation_error(prev_lon, spec.natal_lon, spec.target_sep);
             let e1 = separation_error(next_lon, spec.natal_lon, spec.target_sep);
             if e0.abs() < 12.0 && e1.abs() < 12.0 && (e0 * e1 <= 0.0) && (e0 != e1) {
-                let hit_jd = bisect_body_separation_jd(
-                    vbody, cur_t, next_t, e0, spec.natal_lon, spec.target_sep, 12, 1e-4,
-                );
+                let bracket = SeparationBracket { left_t: cur_t, right_t: next_t, left_e: e0 };
+                let hit_jd = bisect_body_separation_jd(vbody, bracket, spec.natal_lon, spec.target_sep, 12, 1e-4);
                 hits.push((
                     hit_jd,
                     moving_name.to_string(),
@@ -281,12 +302,21 @@ fn scan_body_transit_hits(
     hits
 }
 
-/// Search exact transit aspect hits within a bounded time interval.
+/// Search exact transit aspect hits within a bounded time interval using default ephemeris options.
 pub fn find_transit_events(
     query: &TransitSearchQuery,
     natal_points: &[(&str, f64)],
 ) -> Result<Vec<TransitEventHit>, String> {
-    let prep = prepare_transit_search(query, natal_points)?;
+    find_transit_events_with_options(query, natal_points, EphemerisOptions::default())
+}
+
+/// Search exact transit aspect hits within a bounded time interval with explicit [`EphemerisOptions`].
+pub fn find_transit_events_with_options(
+    query: &TransitSearchQuery,
+    natal_points: &[(&str, f64)],
+    ephem_options: EphemerisOptions,
+) -> Result<Vec<TransitEventHit>, String> {
+    let prep = prepare_transit_search(query, natal_points, ephem_options)?;
     let has_moon = prep.moving_bodies.iter().any(|(n, _)| n == "Moon");
     let step_days = if has_moon { 0.25 } else { 0.5 };
 
@@ -310,7 +340,7 @@ pub fn find_transit_events(
     let mut hits = Vec::with_capacity(unique_hits.len());
     for (hit_jd, moving_name, nat_name, nat_lon, asp_name, target_sep) in unique_hits {
         let dt = jd_to_calendar(hit_jd);
-        if let Ok(ephem) = compute_ephemeris(dt, origin) {
+        if let Ok(ephem) = compute_ephemeris_with_options(dt, origin, ephem_options) {
             let snapshots = build_transit_snapshots(&ephem);
             let m_snap = snapshots.iter().find(|s| s.name == moving_name);
             let (moving_lon, moving_spd, moving_rx) =
@@ -362,13 +392,23 @@ fn collect_day_triggers(
     triggers
 }
 
-/// Scan every day within the bounded range and return transit snapshots where transiting planets touch targets.
+/// Scan every day within the bounded range using default ephemeris options.
 pub fn find_in_orb_transit_days(
     query: &TransitSearchQuery,
     natal_points: &[(&str, f64)],
     orb_limit: f64,
 ) -> Result<Vec<InOrbTransitDay>, String> {
-    let prep = prepare_transit_search(query, natal_points)?;
+    find_in_orb_transit_days_with_options(query, natal_points, orb_limit, EphemerisOptions::default())
+}
+
+/// Scan every day within the bounded range with explicit [`EphemerisOptions`].
+pub fn find_in_orb_transit_days_with_options(
+    query: &TransitSearchQuery,
+    natal_points: &[(&str, f64)],
+    orb_limit: f64,
+    ephem_options: EphemerisOptions,
+) -> Result<Vec<InOrbTransitDay>, String> {
+    let prep = prepare_transit_search(query, natal_points, ephem_options)?;
     let origin = GeoCoordinate::new(0.0, 0.0);
     let mut result_days = Vec::new();
     let mut cur_jd = prep.start_jd + 0.5;
@@ -378,13 +418,13 @@ pub fn find_in_orb_transit_days(
         if !triggers.is_empty() {
             let dt = jd_to_calendar(cur_jd);
             let noon_dt = CalendarDateTime::new(dt.year, dt.month, dt.day, 12, 0, 0.0);
-            if let Ok(ephem) = compute_ephemeris(noon_dt, origin) {
+            if let Ok(ephem) = compute_ephemeris_with_options(noon_dt, origin, ephem_options) {
                 result_days.push(InOrbTransitDay {
                     date_formatted: format!("{:04}-{:02}-{:02}", dt.year, dt.month, dt.day),
                     jd: cur_jd,
                     trigger_contacts: triggers,
                     snapshot_planets: build_transit_snapshots(&ephem),
-                    all_active_transits: collect_ephem_transit_contacts(&ephem, natal_points, 2.0),
+                    all_active_transits: collect_ephem_transit_contacts(&ephem, natal_points, TRANSIT_MAX_ORB_DEG),
                 });
             }
         }

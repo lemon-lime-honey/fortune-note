@@ -1,17 +1,17 @@
 use fortune_core::celestial::{normalize_western_body_name, CalendarDate};
 use fortune_core::western::predictive::{
-    calculate_annual_profection, calculate_predictive_suite, calculate_solar_arc,
+    calculate_annual_profection, calculate_predictive_suite_with_options, calculate_solar_arc,
     AnnualProfectionResult, NatalPredictiveContext, PredictiveSuite, PredictiveTarget,
     SolarArcBody,
 };
 use fortune_core::{
     calculate_fortune, calculate_fortune_saju, calculate_fortune_vedic, calculate_fortune_western,
     resolve_fortune_context, EphemerisSnapshot, FortuneCalculationInput, FortuneCalculationOutput,
-    Gender, SajuCalculationOutput, TimezoneResolution, VedicCalculationOutput,
-    WesternCalculationOutput, WesternHouseSystem,
+    SajuCalculationOutput, TimezoneResolution, VedicCalculationOutput, WesternCalculationOutput,
+    WesternHouseSystem,
 };
 
-use crate::models::Profile;
+use crate::models::{parse_core_gender, CalculationOptions, Profile};
 use crate::repository::{BackupRepositoryTrait, HoraryRepositoryTrait, ProfileRepositoryTrait};
 use super::{FortuneBackendError, FortuneBackendService};
 
@@ -24,16 +24,12 @@ pub struct PredictiveSuiteRequest<'a> {
     pub target_day: u32,
     pub target_hour: Option<u32>,
     pub target_minute: Option<u32>,
-    pub house_system_name: Option<&'a str>,
-}
-
-pub(crate) fn parse_gender(gender: &str) -> Gender {
-    if gender.eq_ignore_ascii_case("female") { Gender::Female } else { Gender::Male }
+    pub house_system: Option<WesternHouseSystem>,
 }
 
 pub(crate) fn profile_to_input(
     profile: &Profile,
-    house_system_name: Option<&str>,
+    options: CalculationOptions,
 ) -> FortuneCalculationInput {
     let mut input = FortuneCalculationInput::new(
         fortune_core::CalendarDateTime::new(
@@ -45,10 +41,10 @@ pub(crate) fn profile_to_input(
             profile.birth_second,
         ),
         fortune_core::GeoCoordinate::new(profile.latitude, profile.longitude),
-        parse_gender(&profile.gender),
+        parse_core_gender(&profile.gender),
     );
-    input.western_house_system = house_system_name.and_then(WesternHouseSystem::from_str_name);
     input.timezone_id = Some(profile.timezone_id.clone());
+    options.apply_to(&mut input);
     input
 }
 
@@ -87,7 +83,7 @@ pub(crate) fn compute_predictive_from_ephem(
         minute: req.target_minute,
         house_system: Some(house_sys),
     };
-    calculate_predictive_suite(&natal, target)
+    calculate_predictive_suite_with_options(&natal, target, input.ephemeris_options)
 }
 
 impl<P, H, B> FortuneBackendService<P, H, B>
@@ -104,47 +100,55 @@ where
     pub(crate) fn resolve_profile_ephem(
         &self,
         id: &str,
-        house_system_name: Option<&str>,
+        options: CalculationOptions,
     ) -> Result<(Profile, FortuneCalculationInput, TimezoneResolution, EphemerisSnapshot), FortuneBackendError> {
         let profile = self.require_profile(id)?;
-        let input = profile_to_input(&profile, house_system_name);
+        let input = profile_to_input(&profile, options);
         let (tz_res, ephem) = resolve_fortune_context(&input).map_err(FortuneBackendError::CalculationError)?;
         Ok((profile, input, tz_res, ephem))
     }
 
     pub fn calculate_profile_chart(&self, id: &str) -> Result<FortuneCalculationOutput, FortuneBackendError> {
-        self.calculate_profile_chart_with_house(id, None)
+        self.calculate_profile_with_options(id, CalculationOptions::default())
     }
 
     pub fn calculate_profile_chart_with_house(
         &self,
         id: &str,
-        house_system_name: Option<&str>,
+        house_system: Option<WesternHouseSystem>,
+    ) -> Result<FortuneCalculationOutput, FortuneBackendError> {
+        self.calculate_profile_with_options(id, CalculationOptions::with_house_system(house_system))
+    }
+
+    pub fn calculate_profile_with_options(
+        &self,
+        id: &str,
+        options: CalculationOptions,
     ) -> Result<FortuneCalculationOutput, FortuneBackendError> {
         let profile = self.require_profile(id)?;
-        calculate_fortune(profile_to_input(&profile, house_system_name))
+        calculate_fortune(profile_to_input(&profile, options))
             .map_err(FortuneBackendError::CalculationError)
     }
 
     pub fn calculate_profile_saju(&self, id: &str) -> Result<SajuCalculationOutput, FortuneBackendError> {
         let profile = self.require_profile(id)?;
-        calculate_fortune_saju(profile_to_input(&profile, None))
+        calculate_fortune_saju(profile_to_input(&profile, CalculationOptions::default()))
             .map_err(FortuneBackendError::CalculationError)
     }
 
     pub fn calculate_profile_western(
         &self,
         id: &str,
-        house_system_name: Option<&str>,
+        house_system: Option<WesternHouseSystem>,
     ) -> Result<WesternCalculationOutput, FortuneBackendError> {
         let profile = self.require_profile(id)?;
-        calculate_fortune_western(profile_to_input(&profile, house_system_name))
+        calculate_fortune_western(profile_to_input(&profile, CalculationOptions::with_house_system(house_system)))
             .map_err(FortuneBackendError::CalculationError)
     }
 
     pub fn calculate_profile_vedic(&self, id: &str) -> Result<VedicCalculationOutput, FortuneBackendError> {
         let profile = self.require_profile(id)?;
-        calculate_fortune_vedic(profile_to_input(&profile, None))
+        calculate_fortune_vedic(profile_to_input(&profile, CalculationOptions::default()))
             .map_err(FortuneBackendError::CalculationError)
     }
 
@@ -152,7 +156,8 @@ where
         &self,
         req: &PredictiveSuiteRequest<'_>,
     ) -> Result<PredictiveSuite, FortuneBackendError> {
-        let (profile, input, _, ephem) = self.resolve_profile_ephem(req.profile_id, req.house_system_name)?;
+        let opts = CalculationOptions::with_house_system(req.house_system);
+        let (profile, input, _, ephem) = self.resolve_profile_ephem(req.profile_id, opts)?;
         Ok(compute_predictive_from_ephem(&profile, &input, &ephem, req))
     }
 

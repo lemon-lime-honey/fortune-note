@@ -26,8 +26,8 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.fortunenote.app.R
-import com.fortunenote.app.data.BackupManager
 import com.fortunenote.app.data.BackupPreview
+import com.fortunenote.app.data.launchBackupShareSheet
 import com.fortunenote.app.ui.DataManagementViewModel
 import com.fortunenote.app.ui.theme.AstroTheme
 
@@ -49,7 +49,6 @@ fun DataManagementScreen(
     ) { uri ->
         if (uri == null) return@rememberLauncherForActivityResult
         viewModel.exportToUri(
-            context = context,
             destinationUri = uri,
             onSaved = { Toast.makeText(context, context.getString(R.string.data_mgmt_saved_toast), Toast.LENGTH_SHORT).show() },
             onError = { msg -> Toast.makeText(context, msg, Toast.LENGTH_LONG).show() }
@@ -61,7 +60,6 @@ fun DataManagementScreen(
     ) { uri ->
         if (uri == null) return@rememberLauncherForActivityResult
         viewModel.inspectImportUri(
-            context = context,
             sourceUri = uri,
             onError = { msg -> Toast.makeText(context, msg, Toast.LENGTH_LONG).show() }
         )
@@ -94,12 +92,11 @@ fun DataManagementScreen(
                 isProcessing = state.isProcessing,
                 onShareBackup = {
                     viewModel.shareBackup(
-                        context = context,
-                        onReadyToShare = { uri -> BackupManager.launchShareSheet(context, uri) },
+                        onReadyToShare = { uri -> launchBackupShareSheet(context, uri) },
                         onError = { msg -> Toast.makeText(context, msg, Toast.LENGTH_LONG).show() }
                     )
                 },
-                onSaveToFile = { exportFileLauncher.launch(BackupManager.generateBackupFileName()) }
+                onSaveToFile = { exportFileLauncher.launch(viewModel.defaultBackupFileName()) }
             )
             BackupImportCard(
                 isProcessing = state.isProcessing,

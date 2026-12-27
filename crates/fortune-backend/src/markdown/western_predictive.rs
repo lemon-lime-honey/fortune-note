@@ -1,7 +1,9 @@
 //! Predictive Western Astrology Markdown formatters (Profection, Returns, Progressions, Transits, Directions).
 
-use fortune_core::celestial::ZODIAC_SIGNS;
-use fortune_core::western::predictive::{PredictiveSuite, PREDICTIVE_CONTACT_ORB_DEG};
+use fortune_core::celestial::{longitude_to_sign_and_degree, ZODIAC_SIGNS};
+use fortune_core::western::predictive::{
+    PredictiveSuite, PREDICTIVE_CONTACT_ORB_DEG, TRANSIT_MAX_ORB_DEG,
+};
 
 use super::WesternMarkdownOptions;
 
@@ -24,8 +26,10 @@ fn append_predictive_returns(out: &mut String, suite: &PredictiveSuite) {
     }
     out.push_str("\n### Solar & Planetary Returns\n");
     for ret in &suite.planetary_returns {
-        let asc_sign = ZODIAC_SIGNS[(ret.ascendant / 30.0).floor() as usize % 12];
-        let mc_sign = ZODIAC_SIGNS[(ret.midheaven / 30.0).floor() as usize % 12];
+        let (asc_idx, _) = longitude_to_sign_and_degree(ret.ascendant);
+        let (mc_idx, _) = longitude_to_sign_and_degree(ret.midheaven);
+        let asc_sign = ZODIAC_SIGNS[usize::from(asc_idx)];
+        let mc_sign = ZODIAC_SIGNS[usize::from(mc_idx)];
         out.push_str(&format!(
             "- **{} Return ({})**: Exact Moment `{}` | Return ASC {:.2}° ({}), Return MC {:.2}° ({})\n",
             ret.return_body, ret.target_year, ret.return_date_utc, ret.ascendant, asc_sign, ret.midheaven, mc_sign
@@ -82,7 +86,7 @@ fn append_solar_arc_and_progressions(out: &mut String, suite: &PredictiveSuite) 
 
 fn append_transits_and_directions(out: &mut String, suite: &PredictiveSuite) {
     if !suite.transits.is_empty() {
-        out.push_str("\n### Active Transits to Natal (Orb ≤ 2.0°)\n");
+        out.push_str(&format!("\n### Active Transits to Natal (Orb ≤ {:.1}°)\n", TRANSIT_MAX_ORB_DEG));
         for t in &suite.transits {
             out.push_str(&format!("- Transit {} ({:.2}°) {} Natal {} ({:.2}°) (Orb: {:.2}°)\n", t.transiting_planet, t.transiting_longitude, t.aspect_type, t.natal_planet, t.natal_longitude, t.orb));
         }

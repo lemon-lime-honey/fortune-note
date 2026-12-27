@@ -13,7 +13,7 @@ use crate::western::aspects::is_aspect_applying;
 use super::progressions::{PredictiveAspect, ProgressedBody};
 use super::{
     bisect_body_separation_jd, body_from_name, find_aspect_with_target, get_body_tropical_lon,
-    separation_error,
+    separation_error, SeparationBracket,
 };
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
@@ -173,7 +173,8 @@ fn find_return_jds(
         let e1 = separation_error(next_lon, natal_target_lon, 0.0);
 
         if e0.abs() < 12.0 && e1.abs() < 12.0 && (e0 * e1 <= 0.0) && (e0 != e1) {
-            let cand_jd = bisect_body_separation_jd(vbody, cur_t, next_t, e0, natal_target_lon, 0.0, 16, 1e-5);
+            let bracket = SeparationBracket { left_t: cur_t, right_t: next_t, left_e: e0 };
+            let cand_jd = bisect_body_separation_jd(vbody, bracket, natal_target_lon, 0.0, 16, 1e-5);
             if !exact_jds.iter().any(|&u: &f64| (u - cand_jd).abs() < 0.25) {
                 exact_jds.push(cand_jd);
             }

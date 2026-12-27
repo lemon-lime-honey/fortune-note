@@ -25,7 +25,7 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.TextUnit
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import com.fortunenote.app.ui.theme.*
+import com.fortunenote.app.ui.theme.AstroTheme
 import java.util.Locale
 
 val TabularMonoStyle = TextStyle(
@@ -160,7 +160,7 @@ data class TableColSpec(
 
 data class TableCellData(
     val text: String,
-    val color: Color = TextPrimary,
+    val color: Color = Color.Unspecified,
     val fontWeight: FontWeight = FontWeight.Normal,
     val badgeColor: Color? = null
 )
@@ -254,12 +254,13 @@ private fun AstroTableCellBox(
                 )
             }
         } else {
+            val resolvedColor = if (cell.color != Color.Unspecified) cell.color else AstroTheme.colors.textPrimary
             Text(
                 text = cell.text,
                 textAlign = col.align,
                 fontSize = 12.sp,
                 fontWeight = cell.fontWeight,
-                color = cell.color,
+                color = resolvedColor,
                 style = if (col.monospace) TabularMonoStyle else TabularSansStyle,
                 maxLines = 1,
                 softWrap = false,

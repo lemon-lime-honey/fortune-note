@@ -22,7 +22,7 @@ import com.fortunenote.app.data.PredictiveAspectData
 import com.fortunenote.app.data.PredictiveSuiteData
 import com.fortunenote.app.data.ProfileDto
 import com.fortunenote.app.data.computeCompletedAge
-import com.fortunenote.app.ui.theme.*
+import com.fortunenote.app.ui.theme.AstroTheme
 import java.util.Locale
 
 data class PredictiveControlState(
@@ -40,6 +40,7 @@ fun WesternPredictiveSection(
     predictiveData: PredictiveSuiteData?,
     control: PredictiveControlState
 ) {
+    val colors = AstroTheme.colors
     var selectedTechTab by remember { mutableIntStateOf(0) }
     val techTabs = listOf("Profections", "Solar Arc", "Progressions", "Returns", "Transits", "Directions")
     val resolvedAge = predictiveData?.age ?: computeCompletedAge(
@@ -74,7 +75,7 @@ fun WesternPredictiveSection(
                     Text(
                         text = if (control.isLoading) "Computing ephemeris tables..." else "Predictive data unavailable.",
                         fontSize = 12.sp,
-                        color = TextSecondary
+                        color = colors.textSecondary
                     )
                 }
             }
@@ -98,10 +99,11 @@ private fun PredictiveYearControlBar(
     isLoading: Boolean,
     onYearChange: (Int) -> Unit
 ) {
+    val colors = AstroTheme.colors
     Surface(
         shape = RoundedCornerShape(8.dp),
-        color = BackgroundWhite,
-        border = BorderStroke(1.dp, BorderColor),
+        color = colors.background,
+        border = BorderStroke(1.dp, colors.border),
         modifier = Modifier.fillMaxWidth()
     ) {
         Row(
@@ -121,36 +123,36 @@ private fun PredictiveYearControlBar(
                         fontSize = 11.sp,
                         fontWeight = FontWeight.Bold,
                         letterSpacing = 0.5.sp,
-                        color = TextPrimary
+                        color = colors.textPrimary
                     )
                     if (isLoading) {
-                        CircularProgressIndicator(color = AccentPrimary, strokeWidth = 1.8.dp, modifier = Modifier.size(13.dp))
+                        CircularProgressIndicator(color = colors.accentPrimary, strokeWidth = 1.8.dp, modifier = Modifier.size(13.dp))
                     }
                 }
                 Text(
                     text = "Target Year $targetYear · Age $resolvedAge",
                     fontSize = 11.sp,
-                    color = TextSecondary,
+                    color = colors.textSecondary,
                     style = TabularMonoStyle
                 )
             }
 
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
                 IconButton(onClick = { onYearChange(targetYear - 1) }, modifier = Modifier.size(28.dp)) {
-                    Icon(Icons.Default.Remove, contentDescription = "Previous Year", tint = TextPrimary, modifier = Modifier.size(16.dp))
+                    Icon(Icons.Default.Remove, contentDescription = "Previous Year", tint = colors.textPrimary, modifier = Modifier.size(16.dp))
                 }
-                Surface(shape = RoundedCornerShape(4.dp), color = SurfaceLight, border = BorderStroke(1.dp, BorderColor)) {
+                Surface(shape = RoundedCornerShape(4.dp), color = colors.surface, border = BorderStroke(1.dp, colors.border)) {
                     Text(
                         text = "$targetYear",
                         fontSize = 13.sp,
                         fontWeight = FontWeight.Bold,
-                        color = TextPrimary,
+                        color = colors.textPrimary,
                         style = TabularMonoStyle,
                         modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp)
                     )
                 }
                 IconButton(onClick = { onYearChange(targetYear + 1) }, modifier = Modifier.size(28.dp)) {
-                    Icon(Icons.Default.Add, contentDescription = "Next Year", tint = TextPrimary, modifier = Modifier.size(16.dp))
+                    Icon(Icons.Default.Add, contentDescription = "Next Year", tint = colors.textPrimary, modifier = Modifier.size(16.dp))
                 }
             }
         }
@@ -159,6 +161,7 @@ private fun PredictiveYearControlBar(
 
 @Composable
 private fun ProfectionTabContent(data: PredictiveSuiteData) {
+    val colors = AstroTheme.colors
     val prof = data.profection
     AstroPanelCard(
         title = "Annual Profection (${data.targetYear})",
@@ -177,9 +180,9 @@ private fun ProfectionTabContent(data: PredictiveSuiteData) {
     ) {
         CompactMetricGrid(
             items = listOf(
-                MetricTileItem("TARGET AGE", "${prof.targetAge} YRS", "${prof.targetYear}"),
-                MetricTileItem("PROFECTED HOUSE", "H${prof.profectedHouse}", signCode(prof.profectedSignIndex), CelestialBlue),
-                MetricTileItem("TIME LORD", bodyCode(prof.lordOfTheYear), prof.lordOfTheYear, CelestialBlue),
+                MetricTileItem("TARGET AGE", "${prof.targetAge} YRS", "${data.targetYear}"),
+                MetricTileItem("PROFECTED HOUSE", "H${prof.profectedHouse}", signCode(prof.profectedSignIndex), colors.celestialBlue),
+                MetricTileItem("TIME LORD", bodyCode(prof.lordOfTheYear), prof.lordOfTheYear, colors.celestialBlue),
                 MetricTileItem(
                     tag = "NATAL OCCUPANTS",
                     primary = if (prof.activeNatalPlanets.isEmpty()) "NONE" else prof.activeNatalPlanets.joinToString(" ") { bodyCode(it) },
@@ -198,9 +201,10 @@ internal fun PredictiveContactsTable(
     contacts: List<PredictiveAspectData>,
     emptyMessage: String
 ) {
+    val colors = AstroTheme.colors
     if (contacts.isEmpty()) {
         Box(modifier = Modifier.padding(12.dp)) {
-            Text(emptyMessage, fontSize = 12.sp, color = TextSecondary)
+            Text(emptyMessage, fontSize = 12.sp, color = colors.textSecondary)
         }
         return
     }
@@ -216,10 +220,10 @@ internal fun PredictiveContactsTable(
             columns = cols,
             striped = idx % 2 == 1,
             cells = listOf(
-                TableCellData("$movingPrefix${bodyCode(c.movingBody)}", TextPrimary, FontWeight.Bold),
-                TableCellData(aspectCode(c.aspectType), aspectSemanticColor(c.aspectType), FontWeight.Bold),
-                TableCellData("N·${bodyCode(c.natalBody)}", TextPrimary, FontWeight.SemiBold),
-                TableCellData(formatOrb(c.orb), TextSecondary)
+                TableCellData("$movingPrefix${bodyCode(c.movingBody)}", colors.textPrimary, FontWeight.Bold),
+                TableCellData(aspectCode(c.aspectType), aspectSemanticColor(c.aspectType, colors), FontWeight.Bold),
+                TableCellData("N·${bodyCode(c.natalBody)}", colors.textPrimary, FontWeight.SemiBold),
+                TableCellData(formatOrb(c.orb), colors.textSecondary)
             )
         )
     }
@@ -227,6 +231,7 @@ internal fun PredictiveContactsTable(
 
 @Composable
 private fun SolarArcTabContent(data: PredictiveSuiteData) {
+    val colors = AstroTheme.colors
     val sa = data.solarArc
     Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
         AstroPanelCard(
@@ -265,9 +270,9 @@ private fun SolarArcTabContent(data: PredictiveSuiteData) {
                     columns = cols,
                     striped = idx % 2 == 1,
                     cells = listOf(
-                        TableCellData(bodyCode(p.name), TextPrimary, FontWeight.Bold),
-                        TableCellData(formatLongitudeSignDeg(p.natalLongitude), TextSecondary),
-                        TableCellData(formatSignAndDeg(p.signIndex, p.signDegree), CelestialBlue, FontWeight.SemiBold)
+                        TableCellData(bodyCode(p.name), colors.textPrimary, FontWeight.Bold),
+                        TableCellData(formatLongitudeSignDeg(p.natalLongitude), colors.textSecondary),
+                        TableCellData(formatSignAndDeg(p.signIndex, p.signDegree), colors.celestialBlue, FontWeight.SemiBold)
                     )
                 )
             }
@@ -277,10 +282,11 @@ private fun SolarArcTabContent(data: PredictiveSuiteData) {
 
 @Composable
 private fun SecondaryProgressionTabContent(data: PredictiveSuiteData) {
+    val colors = AstroTheme.colors
     val sp = data.secondaryProgression
     if (sp == null) {
         AstroPanelCard(title = "Secondary Progressions") {
-            Text("Secondary progression data unavailable.", fontSize = 12.sp, color = TextSecondary)
+            Text("Secondary progression data unavailable.", fontSize = 12.sp, color = colors.textSecondary)
         }
         return
     }
@@ -329,12 +335,12 @@ private fun SecondaryProgressionTabContent(data: PredictiveSuiteData) {
                     columns = cols,
                     striped = idx % 2 == 1,
                     cells = listOf(
-                        TableCellData(bodyCode(p.name), TextPrimary, FontWeight.Bold),
-                        TableCellData(formatSignAndDeg(p.signIndex, p.signDegree), TextPrimary),
+                        TableCellData(bodyCode(p.name), colors.textPrimary, FontWeight.Bold),
+                        TableCellData(formatSignAndDeg(p.signIndex, p.signDegree), colors.textPrimary),
                         TableCellData(
                             text = if (p.isRetrograde) "RETRO" else "DIR",
-                            color = if (p.isRetrograde) CrimsonAlert else TextSecondary,
-                            badgeColor = if (p.isRetrograde) CrimsonAlert else null
+                            color = if (p.isRetrograde) colors.crimsonAlert else colors.textSecondary,
+                            badgeColor = if (p.isRetrograde) colors.crimsonAlert else null
                         )
                     )
                 )

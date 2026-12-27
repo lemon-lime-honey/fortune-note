@@ -9,12 +9,19 @@ import com.fortunenote.app.data.ProfileDataSource
 import com.fortunenote.app.data.SajuCalculationOutputDto
 import com.fortunenote.app.data.VedicCalculationOutputDto
 import com.fortunenote.app.data.WesternCalculationOutputDto
+import com.fortunenote.app.data.WesternHouseSystemDto
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
+
+data class ChartErrorMessages(
+    val sajuFailed: String,
+    val westernFailed: String,
+    val vedicFailed: String
+)
 
 data class ProfileDetailChartsState(
     val profileId: String = "",
@@ -25,7 +32,7 @@ data class ProfileDetailChartsState(
     val westernOutput: WesternCalculationOutputDto? = null,
     val isWesternLoading: Boolean = false,
     val westernError: String? = null,
-    val loadedWesternHouse: String? = null,
+    val loadedWesternHouse: WesternHouseSystemDto? = null,
     val vedicOutput: VedicCalculationOutputDto? = null,
     val isVedicLoading: Boolean = false,
     val vedicError: String? = null,
@@ -35,7 +42,8 @@ data class ProfileDetailChartsState(
 )
 
 class ProfileDetailViewModel(
-    private val profileDataSource: ProfileDataSource
+    private val profileDataSource: ProfileDataSource,
+    private val errorMessages: ChartErrorMessages
 ) : ViewModel() {
     private val _state = MutableStateFlow(ProfileDetailChartsState())
     val state: StateFlow<ProfileDetailChartsState> = _state.asStateFlow()
@@ -67,13 +75,13 @@ class ProfileDetailViewModel(
                 .onSuccess { out -> _state.update { it.copy(sajuOutput = out, isSajuLoading = false) } }
                 .onFailure { err ->
                     _state.update {
-                        it.copy(isSajuLoading = false, sajuError = err.message ?: "Failed to compute Four Pillars.")
+                        it.copy(isSajuLoading = false, sajuError = err.message ?: errorMessages.sajuFailed)
                     }
                 }
         }
     }
 
-    fun ensureWesternLoaded(houseSystem: String, force: Boolean = false) {
+    fun ensureWesternLoaded(houseSystem: WesternHouseSystemDto, force: Boolean = false) {
         val current = _state.value
         if (current.profileId.isEmpty()) return
         if (!force && current.westernOutput != null && current.loadedWesternHouse == houseSystem) return
@@ -89,7 +97,7 @@ class ProfileDetailViewModel(
                     _state.update {
                         it.copy(
                             isWesternLoading = false,
-                            westernError = err.message ?: "Failed to compute Western chart.",
+                            westernError = err.message ?: errorMessages.westernFailed,
                             loadedWesternHouse = null
                         )
                     }
@@ -107,7 +115,7 @@ class ProfileDetailViewModel(
             profileDataSource.calculateVedic(current.profileId)
                 .onSuccess { out -> _state.update { it.copy(vedicOutput = out, isVedicLoading = false) } }
                 .onFailure { err ->
-                    _state.update { it.copy(isVedicLoading = false, vedicError = err.message ?: "Failed to compute Vedic chart.") }
+                    _state.update { it.copy(isVedicLoading = false, vedicError = err.message ?: errorMessages.vedicFailed) }
                 }
         }
     }
@@ -133,11 +141,14 @@ class ProfileDetailViewModel(
     }
 
     companion object {
-        fun factory(profileDataSource: ProfileDataSource): ViewModelProvider.Factory =
+        fun factory(
+            profileDataSource: ProfileDataSource,
+            errorMessages: ChartErrorMessages
+        ): ViewModelProvider.Factory =
             object : ViewModelProvider.Factory {
                 @Suppress("UNCHECKED_CAST")
                 override fun <T : ViewModel> create(modelClass: Class<T>): T {
-                    return ProfileDetailViewModel(profileDataSource) as T
+                    return ProfileDetailViewModel(profileDataSource, errorMessages) as T
                 }
             }
     }

@@ -1,8 +1,5 @@
 package com.fortunenote.app.ui.components
 
-import android.content.ClipData
-import android.content.ClipboardManager
-import android.content.Context
 import android.widget.Toast
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
@@ -26,7 +23,7 @@ import kotlinx.coroutines.launch
 data class SelectiveCopyPayload(
     val profile: ProfileDto,
     val profileRepository: ProfileDataSource,
-    val houseSystem: String? = null,
+    val houseSystem: WesternHouseSystemDto? = null,
     val saju: SajuChartData? = null,
     val western: WesternChartData? = null,
     val predictive: PredictiveSuiteData? = null,
@@ -208,9 +205,11 @@ fun SelectiveCopyBottomSheet(
                         isExporting = true
                         exportSelectiveMarkdownFromRust(payload, selectedDomainTab, options)
                             .onSuccess { markdown ->
-                                val clipboard = context.getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
-                                clipboard.setPrimaryClip(ClipData.newPlainText("Fortune Note Data", markdown))
-                                Toast.makeText(context, context.getString(R.string.copy_toast_success), Toast.LENGTH_SHORT).show()
+                                context.copyTextToClipboard(
+                                    label = "Fortune Note Data",
+                                    text = markdown,
+                                    toastMessage = context.getString(R.string.copy_toast_success)
+                                )
                                 onDismiss()
                             }
                             .onFailure { err ->
@@ -241,15 +240,15 @@ private fun DomainCopyCheckboxes(
 ) {
     when (selectedDomainTab) {
         0 -> {
-            CopyCheckboxItem("사주팔자 원국 명식 (연/월/일/시주)", options.incSajuPillars) { onChange(options.copy(incSajuPillars = it)) }
-            CopyCheckboxItem("10년 주기 대운 흐름 및 대운수", options.incSajuDaeun) { onChange(options.copy(incSajuDaeun = it)) }
+            CopyCheckboxItem(stringResource(R.string.copy_saju_pillars), options.incSajuPillars) { onChange(options.copy(incSajuPillars = it)) }
+            CopyCheckboxItem(stringResource(R.string.copy_saju_daeun), options.incSajuDaeun) { onChange(options.copy(incSajuDaeun = it)) }
         }
         1 -> WesternCopyCheckboxes(payload, options, isPredictiveLoading, onChange)
         else -> {
-            CopyCheckboxItem("라그나 및 D1 라시 차트 배치 (품위/연소 포함)", options.incVedicRasi) { onChange(options.copy(incVedicRasi = it)) }
-            CopyCheckboxItem("베다 핵심 지표 (판창가, 카라카, 파다, 드리슈티, SAV)", options.incVedicIndicators) { onChange(options.copy(incVedicIndicators = it)) }
-            CopyCheckboxItem("19종 분점도 (Shodashavarga + D6, D8, D11)", options.incVedicVargas) { onChange(options.copy(incVedicVargas = it)) }
-            CopyCheckboxItem("빔쇼타리 다샤 운로 (Mahadasha/Antardasha)", options.incVedicDasha) { onChange(options.copy(incVedicDasha = it)) }
+            CopyCheckboxItem(stringResource(R.string.copy_vedic_rasi), options.incVedicRasi) { onChange(options.copy(incVedicRasi = it)) }
+            CopyCheckboxItem(stringResource(R.string.copy_vedic_indicators), options.incVedicIndicators) { onChange(options.copy(incVedicIndicators = it)) }
+            CopyCheckboxItem(stringResource(R.string.copy_vedic_vargas), options.incVedicVargas) { onChange(options.copy(incVedicVargas = it)) }
+            CopyCheckboxItem(stringResource(R.string.copy_vedic_dasha), options.incVedicDasha) { onChange(options.copy(incVedicDasha = it)) }
         }
     }
 }
@@ -263,22 +262,22 @@ private fun WesternCopyCheckboxes(
 ) {
     val isWholeSign = isWholeSignHouseSystem(payload.western, payload.houseSystem)
     if (isWholeSign) {
-        CopyCheckboxItem("천체 및 홀사인 하우스 배치 (Whole Sign Placements)", options.incWesternPlanets) { onChange(options.copy(incWesternPlanets = it)) }
-        CopyCheckboxItem("메이저 애스펙트 (Major Aspects)", options.incWesternAspects) { onChange(options.copy(incWesternAspects = it)) }
-        CopyCheckboxItem("헬레니즘 행성 상태·이집트 바운드·트리플리시티", options.incWesternDignities) { onChange(options.copy(incWesternDignities = it)) }
-        CopyCheckboxItem("사인 기반 애스펙트 및 접촉 (Sign-Based Aspects)", options.incWesternDynamicAspects) { onChange(options.copy(incWesternDynamicAspects = it)) }
-        CopyCheckboxItem("헬레니즘 랏 및 출생 전 합충 (Valens Lots & SAN)", options.incWesternParts) { onChange(options.copy(incWesternParts = it)) }
-        CopyCheckboxItem("항성 회합 (Fixed Star Conjunctions ≤ 1.5°)", options.incWesternStars) { onChange(options.copy(incWesternStars = it)) }
+        CopyCheckboxItem(stringResource(R.string.copy_west_ws_planets), options.incWesternPlanets) { onChange(options.copy(incWesternPlanets = it)) }
+        CopyCheckboxItem(stringResource(R.string.copy_west_aspects), options.incWesternAspects) { onChange(options.copy(incWesternAspects = it)) }
+        CopyCheckboxItem(stringResource(R.string.copy_west_hell_dignities), options.incWesternDignities) { onChange(options.copy(incWesternDignities = it)) }
+        CopyCheckboxItem(stringResource(R.string.copy_west_hell_aspects), options.incWesternDynamicAspects) { onChange(options.copy(incWesternDynamicAspects = it)) }
+        CopyCheckboxItem(stringResource(R.string.copy_west_hell_parts), options.incWesternParts) { onChange(options.copy(incWesternParts = it)) }
+        CopyCheckboxItem(stringResource(R.string.copy_west_stars), options.incWesternStars) { onChange(options.copy(incWesternStars = it)) }
     } else {
-        CopyCheckboxItem("천체 및 레기오몬타누스 커스프 (Regiomontanus Placements)", options.incWesternPlanets) { onChange(options.copy(incWesternPlanets = it)) }
-        CopyCheckboxItem("메이저 애스펙트 (Major Aspects)", options.incWesternAspects) { onChange(options.copy(incWesternAspects = it)) }
-        CopyCheckboxItem("필수·우연 품위 및 점수 (Essential & Accidental Dignities)", options.incWesternDignities) { onChange(options.copy(incWesternDignities = it)) }
-        CopyCheckboxItem("달의 위상 및 출생 전 합충 (Moon Phase & SAN)", options.incWesternMoon) { onChange(options.copy(incWesternMoon = it)) }
-        CopyCheckboxItem("행성시 (Planetary Hours)", options.incWesternHours) { onChange(options.copy(incWesternHours = it)) }
-        CopyCheckboxItem("중세 역학 애스펙트 (Applying/Separating, Moiety)", options.incWesternDynamicAspects) { onChange(options.copy(incWesternDynamicAspects = it)) }
-        CopyCheckboxItem("뮤추얼 리셉션 및 안티시아 (Receptions & Antiscia)", options.incWesternReceptions) { onChange(options.copy(incWesternReceptions = it)) }
-        CopyCheckboxItem("항성 회합 (Fixed Star Conjunctions ≤ 1.5°)", options.incWesternStars) { onChange(options.copy(incWesternStars = it)) }
-        CopyCheckboxItem("아라빅 파츠 및 하우스 알무텐 (Arabic Parts & Almutens)", options.incWesternParts) { onChange(options.copy(incWesternParts = it)) }
+        CopyCheckboxItem(stringResource(R.string.copy_west_regio_planets), options.incWesternPlanets) { onChange(options.copy(incWesternPlanets = it)) }
+        CopyCheckboxItem(stringResource(R.string.copy_west_aspects), options.incWesternAspects) { onChange(options.copy(incWesternAspects = it)) }
+        CopyCheckboxItem(stringResource(R.string.copy_west_med_dignities), options.incWesternDignities) { onChange(options.copy(incWesternDignities = it)) }
+        CopyCheckboxItem(stringResource(R.string.copy_west_moon), options.incWesternMoon) { onChange(options.copy(incWesternMoon = it)) }
+        CopyCheckboxItem(stringResource(R.string.copy_west_hours), options.incWesternHours) { onChange(options.copy(incWesternHours = it)) }
+        CopyCheckboxItem(stringResource(R.string.copy_west_med_aspects), options.incWesternDynamicAspects) { onChange(options.copy(incWesternDynamicAspects = it)) }
+        CopyCheckboxItem(stringResource(R.string.copy_west_receptions), options.incWesternReceptions) { onChange(options.copy(incWesternReceptions = it)) }
+        CopyCheckboxItem(stringResource(R.string.copy_west_stars), options.incWesternStars) { onChange(options.copy(incWesternStars = it)) }
+        CopyCheckboxItem(stringResource(R.string.copy_west_med_parts), options.incWesternParts) { onChange(options.copy(incWesternParts = it)) }
     }
     val colors = AstroTheme.colors
     val pred = payload.predictive
@@ -286,10 +285,10 @@ private fun WesternCopyCheckboxes(
         Spacer(modifier = Modifier.height(6.dp))
         HorizontalDivider(color = colors.border, thickness = 0.5.dp)
         Spacer(modifier = Modifier.height(6.dp))
-        CopyCheckboxItem("연간 프로펙션 (Annual Profection · ${pred.targetYear})", options.incWesternProfection) { onChange(options.copy(incWesternProfection = it)) }
-        CopyCheckboxItem("태양 및 행성 회귀 (Solar & Planetary Returns · ${pred.targetYear})", options.incWesternReturns) { onChange(options.copy(incWesternReturns = it)) }
-        CopyCheckboxItem("솔라 아크 및 세컨더리 프로그레션 (Solar Arc & Progressions)", options.incWesternProgressions) { onChange(options.copy(incWesternProgressions = it)) }
-        CopyCheckboxItem("트랜짓 및 프라이머리 디렉션 (Transits & Primary Directions)", options.incWesternTransitsDirections) { onChange(options.copy(incWesternTransitsDirections = it)) }
+        CopyCheckboxItem(stringResource(R.string.copy_west_profection_fmt, pred.targetYear), options.incWesternProfection) { onChange(options.copy(incWesternProfection = it)) }
+        CopyCheckboxItem(stringResource(R.string.copy_west_returns_fmt, pred.targetYear), options.incWesternReturns) { onChange(options.copy(incWesternReturns = it)) }
+        CopyCheckboxItem(stringResource(R.string.copy_west_progressions), options.incWesternProgressions) { onChange(options.copy(incWesternProgressions = it)) }
+        CopyCheckboxItem(stringResource(R.string.copy_west_transits_directions), options.incWesternTransitsDirections) { onChange(options.copy(incWesternTransitsDirections = it)) }
     } else if (isPredictiveLoading) {
         Spacer(modifier = Modifier.height(6.dp))
         HorizontalDivider(color = colors.border, thickness = 0.5.dp)

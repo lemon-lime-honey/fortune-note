@@ -4,29 +4,28 @@ import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.graphics.Color
 
-// Canonical Paper Light Palette (zero contradictory dark/gold aliases)
-val BackgroundWhite = Color(0xFFFFFFFF)
-val SurfaceLight = Color(0xFFF8FAFC)
-val CardLight = Color(0xFFFFFFFF)
-val AccentPrimary = Color(0xFF0F172A)
-val TextPrimary = Color(0xFF0F172A)
-val TextSecondary = Color(0xFF475569)
-val BorderColor = Color(0xFFE2E8F0)
+// Canonical Paper Light Palette (encapsulated behind AstroColorPalette / LocalAstroColors)
+private val BackgroundWhite = Color(0xFFFFFFFF)
+private val SurfaceLight = Color(0xFFF8FAFC)
+private val CardLight = Color(0xFFFFFFFF)
+private val AccentPrimary = Color(0xFF0F172A)
+private val TextPrimary = Color(0xFF0F172A)
+private val TextSecondary = Color(0xFF475569)
+private val BorderColor = Color(0xFFE2E8F0)
 
 // Semantic Astrological Accents
-val CelestialBlue = Color(0xFF1D4ED8)
-val AstrologicalRed = Color(0xFFB91C1C)
-val CrimsonAlert = AstrologicalRed
-val AstrologicalGreen = Color(0xFF15803D)
-val VedicGreen = AstrologicalGreen
-val SajuSlate = Color(0xFF334155)
-val AccentWarning = AstrologicalRed
+private val CelestialBlue = Color(0xFF1D4ED8)
+private val AstrologicalRed = Color(0xFFB91C1C)
+private val CrimsonAlert = AstrologicalRed
+private val AstrologicalGreen = Color(0xFF15803D)
+private val VedicGreen = AstrologicalGreen
+private val SajuSlate = Color(0xFF334155)
 
 // Chart Canvas Tokens
-val ChartFrameInk = Color(0xFF0F172A)
-val ChartSubtleInk = Color(0xFF64748B)
-val ChartMutedLine = Color(0xFFCBD5E1)
-val ChartKendraFill = Color(0xFFF8FAFC)
+private val ChartFrameInk = Color(0xFF0F172A)
+private val ChartSubtleInk = Color(0xFF64748B)
+private val ChartMutedLine = Color(0xFFCBD5E1)
+private val ChartKendraFill = Color(0xFFF8FAFC)
 
 @Immutable
 data class AstroColorPalette(

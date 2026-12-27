@@ -2,7 +2,7 @@
 
 use super::{
     parse_calendar_date, FfiCalendarDate, FfiSajuMarkdownOptions, FfiVedicMarkdownOptions,
-    FfiWesternMarkdownOptions, FortuneBackendFfiError, FortuneClient,
+    FfiWesternHouseSystem, FfiWesternMarkdownOptions, FortuneBackendFfiError, FortuneClient,
 };
 
 #[uniffi::export]
@@ -22,15 +22,17 @@ impl FortuneClient {
     pub fn export_profile_western_markdown(
         &self,
         id: String,
-        house_system: Option<String>,
+        house_system: Option<FfiWesternHouseSystem>,
     ) -> Result<String, FortuneBackendFfiError> {
-        Ok(self.service.export_profile_western_markdown(&id, house_system.as_deref())?)
+        Ok(self
+            .service
+            .export_profile_western_markdown(&id, house_system.map(Into::into))?)
     }
 
     pub fn export_profile_western_markdown_selective(
         &self,
         id: String,
-        house_system: Option<String>,
+        house_system: Option<FfiWesternHouseSystem>,
         target_date: Option<FfiCalendarDate>,
         options: FfiWesternMarkdownOptions,
     ) -> Result<String, FortuneBackendFfiError> {
@@ -39,7 +41,7 @@ impl FortuneClient {
             .transpose()?;
         Ok(self.service.export_profile_western_markdown_with_options(
             &id,
-            house_system.as_deref(),
+            house_system.map(Into::into),
             options.into(),
             core_date,
         )?)

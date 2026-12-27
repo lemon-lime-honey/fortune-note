@@ -12,6 +12,8 @@
     <string name="action_retry">재시도</string>
     <string name="action_copy_markdown">마크다운 복사</string>
     <string name="action_more_options">더보기</string>
+    <string name="copied_section_fmt">%1$s 복사 완료</string>
+    <string name="err_unknown">알 수 없는 오류</string>
 
     <!-- Home -->
     <string name="home_title">FORTUNE NOTE</string>
@@ -43,7 +45,7 @@
     <string name="err_invalid_second">올바른 초를 입력해 주세요 (0~59.99).</string>
     <string name="err_invalid_datetime_or_coords">입력한 일시 또는 좌표가 유효하지 않습니다.</string>
 
-    <!-- Profile & Horary Forms -->
+    <!-- Profile, Chart Domains & Horary -->
     <string name="profile_title_add">인물 등록</string>
     <string name="profile_title_edit">인물 수정</string>
     <string name="profile_label_name">이름 (필수)</string>
@@ -55,6 +57,21 @@
     <string name="err_profile_create_failed">인물 등록에 실패했습니다.</string>
     <string name="err_profile_update_failed">인물 정보 수정에 실패했습니다.</string>
     <string name="err_profile_delete_failed">인물 삭제에 실패했습니다.</string>
+    <string name="err_saju_calc_failed">사주팔자 명식 계산에 실패했습니다.</string>
+    <string name="err_western_calc_failed">서양 차트 계산에 실패했습니다.</string>
+    <string name="err_vedic_calc_failed">베다 차트 계산에 실패했습니다.</string>
+
+    <string name="saju_four_pillars_title">Four Pillars (원국 명식)</string>
+    <string name="saju_pillar_hour">HOUR · 시주</string>
+    <string name="saju_pillar_day">DAY · 일주</string>
+    <string name="saju_pillar_month">MONTH · 월주</string>
+    <string name="saju_pillar_year">YEAR · 연주</string>
+    <string name="saju_direction_forward">순행</string>
+    <string name="saju_direction_backward">역행</string>
+    <string name="saju_major_cycles_fmt">Major Cycles (대운 · %1$s)</string>
+
+    <string name="tradition_whole_sign_label">헬레니즘 · WHOLE SIGN</string>
+    <string name="tradition_regiomontanus_label">중세 · REGIOMONTANUS</string>
 
     <string name="horary_title_add">질문 등록</string>
     <string name="horary_title_edit">질문 수정</string>
@@ -67,12 +84,17 @@
     <string name="horary_label_question">질문 상세 본문</string>
     <string name="horary_label_notes">판단 메모 및 실제 결과 기록 (선택)</string>
     <string name="horary_label_datetime">질문 일시</string>
+    <string name="horary_copied_western">서양 호라리 마크다운이 복사되었습니다.</string>
+    <string name="horary_copied_prashna">베다 프라슈나 마크다운이 복사되었습니다.</string>
+    <string name="horary_menu_copy_western">서양 호라리 마크다운 복사</string>
+    <string name="horary_menu_copy_prashna">베다 프라슈나 마크다운 복사</string>
+    <string name="horary_menu_delete">질문 기록 삭제</string>
     <string name="err_horary_create_failed">호라리 질문 등록에 실패했습니다.</string>
     <string name="err_horary_update_failed">호라리 질문 수정에 실패했습니다.</string>
     <string name="err_horary_delete_failed">호라리 질문 삭제에 실패했습니다.</string>
     <string name="err_horary_calc_failed">호라리 차트 계산에 실패했습니다.</string>
 
-    <!-- Location Picker & Search -->
+    <!-- Location Picker, GPS & Search -->
     <string name="location_title">관측 위치</string>
     <string name="location_unset">미지정 — 위치 검색, 현재 GPS 또는 수동 좌표 입력으로 선택해 주세요</string>
     <string name="location_current_fmt">현재 지정: 위도 %1$.4f°, 경도 %2$.4f°</string>
@@ -87,6 +109,12 @@
     <string name="location_hint_lon">-180 ~ 180 범위 입력</string>
     <string name="location_gps_permission_denied">위치 권한이 거부되었습니다.</string>
     <string name="location_gps_success_fmt">GPS 수신 성공: 위도 %1$.4f°, 경도 %2$.4f°</string>
+    <string name="err_gps_service_unavailable">위치 서비스를 사용할 수 없습니다.</string>
+    <string name="err_gps_provider_disabled">위치 서비스(GPS/네트워크)가 비활성화되어 있습니다.</string>
+    <string name="err_gps_permission_fmt">위치 권한 오류: %1$s</string>
+    <string name="err_gps_lookup_fmt">위치 조회 오류: %1$s</string>
+    <string name="err_gps_timeout">GPS 응답 시간이 초과되었습니다. 실외에서 다시 시도하거나 위치 검색을 이용해 주세요.</string>
+    <string name="err_gps_unavailable">현재 GPS 위치를 조회할 수 없습니다.</string>
     <string name="location_search_placeholder">장소명(역·건물), 동·읍·면, 도로명 또는 좌표 입력</string>
     <string name="location_search_empty">검색 버튼을 눌러 온라인으로 위치를 찾거나 좌표를 직접 붙여넣을 수 있습니다.</string>
     <string name="location_search_no_results">검색 결과가 없습니다.</string>
@@ -100,12 +128,35 @@
     <string name="copy_select_all">모두 선택</string>
     <string name="copy_select_basic">기본 배치만</string>
     <string name="copy_item_meta">인물 기본 정보 및 메타데이터</string>
+    <string name="copy_saju_pillars">사주팔자 원국 명식 (연/월/일/시주)</string>
+    <string name="copy_saju_daeun">10년 주기 대운 흐름 및 대운수</string>
+    <string name="copy_vedic_rasi">라그나 및 D1 라시 차트 배치 (품위/연소 포함)</string>
+    <string name="copy_vedic_indicators">베다 핵심 지표 (판창가, 카라카, 파다, 드리슈티, SAV)</string>
+    <string name="copy_vedic_vargas">19종 분점도 (Shodashavarga + D6, D8, D11)</string>
+    <string name="copy_vedic_dasha">빔쇼타리 다샤 운로 (Mahadasha/Antardasha)</string>
+    <string name="copy_west_ws_planets">천체 및 홀사인 하우스 배치 (Whole Sign Placements)</string>
+    <string name="copy_west_regio_planets">천체 및 레기오몬타누스 커스프 (Regiomontanus Placements)</string>
+    <string name="copy_west_aspects">메이저 애스펙트 (Major Aspects)</string>
+    <string name="copy_west_hell_dignities">헬레니즘 행성 상태·이집트 바운드·트리플리시티</string>
+    <string name="copy_west_med_dignities">필수·우연 품위 및 점수 (Essential &amp; Accidental Dignities)</string>
+    <string name="copy_west_moon">달의 위상 및 출생 전 합충 (Moon Phase &amp; SAN)</string>
+    <string name="copy_west_hours">행성시 (Planetary Hours)</string>
+    <string name="copy_west_hell_aspects">사인 기반 애스펙트 및 접촉 (Sign-Based Aspects)</string>
+    <string name="copy_west_med_aspects">중세 역학 애스펙트 (Applying/Separating, Moiety)</string>
+    <string name="copy_west_receptions">뮤추얼 리셉션 및 안티시아 (Receptions &amp; Antiscia)</string>
+    <string name="copy_west_stars">검증된 항성 회합 (Qualified Fixed Star Conjunctions)</string>
+    <string name="copy_west_hell_parts">헬레니즘 랏 및 출생 전 합충 (Valens Lots &amp; SAN)</string>
+    <string name="copy_west_med_parts">아라빅 파츠 및 하우스 알무텐 (Arabic Parts &amp; Almutens)</string>
+    <string name="copy_west_profection_fmt">연간 프로펙션 (Annual Profection · %1$d)</string>
+    <string name="copy_west_returns_fmt">태양 및 행성 회귀 (Solar &amp; Planetary Returns · %1$d)</string>
+    <string name="copy_west_progressions">솔라 아크 및 세컨더리 프로그레션 (Solar Arc &amp; Progressions)</string>
+    <string name="copy_west_transits_directions">트랜짓 및 프라이머리 디렉션 (Transits &amp; Primary Directions)</string>
     <string name="copy_btn_execute">선택한 내용 복사하기</string>
     <string name="copy_toast_success">선택한 데이터가 클립보드에 복사되었습니다.</string>
     <string name="copy_toast_failed">마크다운 생성에 실패했습니다.</string>
     <string name="copy_predictive_loading">예측 천체 데이터 계산 중...</string>
 
-    <!-- Data Management -->
+    <!-- Data Management & Backup -->
     <string name="data_mgmt_title">데이터 관리 및 백업</string>
     <string name="data_mgmt_summary_title">현재 저장된 데이터</string>
     <string name="data_mgmt_profiles_label">인물 프로필</string>
@@ -130,4 +181,17 @@
     <string name="data_mgmt_preview_mode_replace">기존 데이터를 모두 지우고 대체</string>
     <string name="data_mgmt_preview_confirm">복원 실행</string>
     <string name="data_mgmt_saved_toast">백업 파일이 성공적으로 저장되었습니다.</string>
+    <string name="data_mgmt_restore_success_fmt">프로필 %1$d건, 질문 %2$d건이 성공적으로 복원되었습니다.</string>
+    <string name="backup_share_subject">Fortune Note 데이터 백업</string>
+    <string name="backup_share_chooser_title">백업 파일 공유 및 저장</string>
+    <string name="backup_unknown_timestamp">알 수 없음</string>
+    <string name="err_backup_output_stream">출력 스트림을 생성할 수 없습니다.</string>
+    <string name="err_backup_input_stream">백업 파일을 읽을 수 없습니다.</string>
+    <string name="err_backup_missing_app">유효하지 않은 백업 형식입니다 (app 필드 누락).</string>
+    <string name="err_backup_wrong_app_fmt">fortune-note 앱의 백업 파일이 아닙니다 (식별자: %1$s).</string>
+    <string name="err_backup_unsupported_version_fmt">지원하지 않는 백업 버전입니다 (v%1$d).</string>
+    <string name="err_backup_save_failed">백업 파일 저장에 실패했습니다.</string>
+    <string name="err_backup_export_failed">백업 데이터 내보내기에 실패했습니다.</string>
+    <string name="err_backup_verify_failed">백업 파일 검증에 실패했습니다.</string>
+    <string name="err_backup_restore_failed">백업 복원에 실패했습니다.</string>
 </resources>

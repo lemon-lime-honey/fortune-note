@@ -96,11 +96,31 @@ fn test_client_ffi_typed_profile_and_selective_markdown() {
             FfiPredictiveSuiteRequest {
                 target_year: 2026, target_month: 5, target_day: 15,
                 target_hour: Some(12), target_minute: Some(0),
-                house_system: Some("Regiomontanus".to_string()),
+                house_system: Some(FfiWesternHouseSystem::Regiomontanus),
             },
         )
         .unwrap();
     assert!(pred.solar_return.is_some());
+
+    let custom_out = client
+        .calculate_profile_with_options(
+            profile.id.clone(),
+            FfiCalculationOptions {
+                western_house_system: Some(FfiWesternHouseSystem::WholeSign),
+                western_tradition: Some(FfiWesternTradition::Medieval),
+                node_mode: Some(FfiNodeMode::Mean),
+                ayanamsha: Some(FfiSiderealAyanamsha::FaganBradley),
+                dasha_year_type: Some(FfiDashaYearType::Savana360),
+                karaka_scheme: Some(FfiVedicKarakaScheme::Eight),
+                zi_hour_mode: Some(FfiZiHourMode::MidnightAt00),
+                apply_equation_of_time: Some(true),
+            },
+        )
+        .unwrap();
+    assert_eq!(custom_out.western.house_system, FfiWesternHouseSystem::WholeSign);
+    assert_eq!(custom_out.western.tradition, FfiWesternTradition::Medieval);
+    assert_eq!(custom_out.vedic.ayanamsha_name, "Fagan-Bradley");
+    assert_eq!(custom_out.vedic.chara_karakas.len(), 8);
 
     let saju_sel = client
         .export_profile_saju_markdown_selective(

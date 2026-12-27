@@ -97,8 +97,12 @@ fn test_default_house_system_and_western_json_contract() {
     let p = service.create_profile(sample_profile("하우스 검증", "male", Some("Asia/Seoul"))).unwrap();
 
     let default_out = service.calculate_profile_western(&p.id, None).unwrap();
-    let regio_out = service.calculate_profile_western(&p.id, Some("Regiomontanus")).unwrap();
-    let wholesign_out = service.calculate_profile_western(&p.id, Some("WholeSign")).unwrap();
+    let regio_out = service
+        .calculate_profile_western(&p.id, Some(fortune_core::WesternHouseSystem::Regiomontanus))
+        .unwrap();
+    let wholesign_out = service
+        .calculate_profile_western(&p.id, Some(fortune_core::WesternHouseSystem::WholeSign))
+        .unwrap();
 
     assert_eq!(default_out.western.house_cusps, regio_out.western.house_cusps);
     assert!(regio_out.western.traditional.is_some() && regio_out.western.hellenistic.is_none());
@@ -110,7 +114,9 @@ fn test_default_house_system_and_western_json_contract() {
     assert_eq!(trad["cusp_dignities"].as_array().unwrap().len(), 12);
     assert!(trad.get("fixed_star_conjunctions").is_some());
 
-    let hellenistic_md = service.export_profile_western_markdown(&p.id, Some("WholeSign")).unwrap();
+    let hellenistic_md = service
+        .export_profile_western_markdown(&p.id, Some(fortune_core::WesternHouseSystem::WholeSign))
+        .unwrap();
     assert!(hellenistic_md.contains("Hellenistic Traditional Analysis (Whole Sign)"));
     assert!(!hellenistic_md.contains("Total Score"));
 }
@@ -216,7 +222,9 @@ fn test_horary_detail_bundle_and_selective_markdown_invariants() {
     let p = service.create_profile(sample_profile("선택복사검증", "female", Some("Asia/Seoul"))).unwrap();
     let h = service.create_horary(sample_horary("프라슈나번들", Some(p.id.clone()))).unwrap();
 
-    let bundle = service.calculate_horary_detail_bundle(&h.id, Some("Regiomontanus")).unwrap();
+    let bundle = service
+        .calculate_horary_detail_bundle(&h.id, Some(fortune_core::WesternHouseSystem::Regiomontanus))
+        .unwrap();
     assert_eq!(bundle.horary.id, h.id);
     assert!(bundle.western_markdown.contains("Western Tropical"));
     assert!(bundle.prashna_markdown.contains("Prashna Lagna"));
@@ -259,7 +267,12 @@ fn test_horary_detail_bundle_and_selective_markdown_invariants() {
         include_transits_directions: false,
     };
     let west_sel = service
-        .export_profile_western_markdown_with_options(&p.id, Some("Regiomontanus"), west_opts, None)
+        .export_profile_western_markdown_with_options(
+            &p.id,
+            Some(fortune_core::WesternHouseSystem::Regiomontanus),
+            west_opts,
+            None,
+        )
         .unwrap();
     assert!(west_sel.contains("Planetary Placements"));
     assert!(!west_sel.contains("Major Aspects"));
@@ -270,7 +283,7 @@ fn test_horary_detail_bundle_and_selective_markdown_invariants() {
     let west_pred = service
         .export_profile_western_markdown_with_options(
             &p.id,
-            Some("WholeSign"),
+            Some(fortune_core::WesternHouseSystem::WholeSign),
             west_opts,
             Some(fortune_core::CalendarDate::new(2026, 10, 25)),
         )

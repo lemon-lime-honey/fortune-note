@@ -14,8 +14,8 @@ use uuid::Uuid;
 
 use crate::db::init_db;
 use crate::models::{
-    CreateHoraryParams, CreateProfileParams, HoraryQuestion, Profile, UpdateHoraryParams,
-    UpdateProfileParams,
+    normalize_gender_str, CreateHoraryParams, CreateProfileParams, HoraryQuestion, Profile,
+    UpdateHoraryParams, UpdateProfileParams, VALID_YEAR_MAX, VALID_YEAR_MIN,
 };
 use crate::repository::{
     BackupRepositoryTrait, HoraryRepository, HoraryRepositoryTrait, ProfileRepository,
@@ -72,8 +72,10 @@ pub(crate) fn validate_datetime_and_coords(
     dt: CalendarDateTime,
     loc: GeoCoordinate,
 ) -> Result<(), FortuneBackendError> {
-    if !(-4000..=3000).contains(&dt.year) {
-        return Err(FortuneBackendError::ValidationError("Year must be between -4000 and 3000".into()));
+    if !(VALID_YEAR_MIN..=VALID_YEAR_MAX).contains(&dt.year) {
+        return Err(FortuneBackendError::ValidationError(format!(
+            "Year must be between {VALID_YEAR_MIN} and {VALID_YEAR_MAX}"
+        )));
     }
     if NaiveDate::from_ymd_opt(dt.year, dt.month, dt.day).is_none() {
         return Err(FortuneBackendError::ValidationError(format!(
@@ -95,15 +97,14 @@ pub(crate) fn validate_datetime_and_coords(
     Ok(())
 }
 
-fn validate_profile_params(params: &CreateProfileParams) -> Result<(String, String), FortuneBackendError> {
+fn validate_profile_params(params: &CreateProfileParams) -> Result<(String, &'static str), FortuneBackendError> {
     let name = params.name.trim().to_string();
     if name.is_empty() {
         return Err(FortuneBackendError::ValidationError("Name cannot be empty".to_string()));
     }
-    let gender = params.gender.to_lowercase();
-    if gender != "male" && gender != "female" {
-        return Err(FortuneBackendError::ValidationError("Gender must be 'male' or 'female'".to_string()));
-    }
+    let gender = normalize_gender_str(&params.gender).ok_or_else(|| {
+        FortuneBackendError::ValidationError("Gender must be 'male' or 'female'".to_string())
+    })?;
     validate_datetime_and_coords(
         CalendarDateTime::new(
             params.birth_year, params.birth_month, params.birth_day,
@@ -137,7 +138,7 @@ fn build_profile(
     Ok(Profile {
         id,
         name,
-        gender,
+        gender: gender.to_string(),
         birth_year: params.birth_year,
         birth_month: params.birth_month,
         birth_day: params.birth_day,

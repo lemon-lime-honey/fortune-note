@@ -108,9 +108,23 @@ impl FortuneClient {
     pub fn calculate_profile_chart_with_house(
         &self,
         id: String,
-        house_system: Option<String>,
+        house_system: Option<FfiWesternHouseSystem>,
     ) -> Result<FfiFortuneCalculationOutput, FortuneBackendFfiError> {
-        Ok(self.service.calculate_profile_chart_with_house(&id, house_system.as_deref())?.into())
+        Ok(self
+            .service
+            .calculate_profile_chart_with_house(&id, house_system.map(Into::into))?
+            .into())
+    }
+
+    pub fn calculate_profile_with_options(
+        &self,
+        id: String,
+        options: FfiCalculationOptions,
+    ) -> Result<FfiFortuneCalculationOutput, FortuneBackendFfiError> {
+        Ok(self
+            .service
+            .calculate_profile_with_options(&id, options.into())?
+            .into())
     }
 
     pub fn calculate_profile_saju(&self, id: String) -> Result<FfiSajuCalculationOutput, FortuneBackendFfiError> {
@@ -120,9 +134,12 @@ impl FortuneClient {
     pub fn calculate_profile_western(
         &self,
         id: String,
-        house_system: Option<String>,
+        house_system: Option<FfiWesternHouseSystem>,
     ) -> Result<FfiWesternCalculationOutput, FortuneBackendFfiError> {
-        Ok(self.service.calculate_profile_western(&id, house_system.as_deref())?.into())
+        Ok(self
+            .service
+            .calculate_profile_western(&id, house_system.map(Into::into))?
+            .into())
     }
 
     pub fn calculate_profile_vedic(&self, id: String) -> Result<FfiVedicCalculationOutput, FortuneBackendFfiError> {

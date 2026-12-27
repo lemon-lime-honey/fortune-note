@@ -15,7 +15,7 @@ const val DEFAULT_BIRTH_HOUR = "12"
 const val DEFAULT_BIRTH_MINUTE = "0"
 const val DEFAULT_BIRTH_SECOND = "0"
 const val DEFAULT_HORARY_CATEGORY = "Career"
-const val DEFAULT_HOUSE_SYSTEM = "Regiomontanus"
+val DEFAULT_HOUSE_SYSTEM: WesternHouseSystemDto = WesternHouseSystemDto.REGIOMONTANUS
 
 data class DateTimeFormFields(
     val yearStr: String,

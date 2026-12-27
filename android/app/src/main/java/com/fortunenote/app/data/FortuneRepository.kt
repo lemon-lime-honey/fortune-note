@@ -10,7 +10,7 @@ interface ProfileDataSource {
     suspend fun listProfiles(search: String? = null): Result<List<ProfileDto>>
     suspend fun deleteProfile(id: String): Result<Boolean>
     suspend fun calculateSaju(id: String): Result<SajuCalculationOutputDto>
-    suspend fun calculateWestern(id: String, houseSystem: String?): Result<WesternCalculationOutputDto>
+    suspend fun calculateWestern(id: String, houseSystem: WesternHouseSystemDto?): Result<WesternCalculationOutputDto>
     suspend fun calculateVedic(id: String): Result<VedicCalculationOutputDto>
     suspend fun calculatePredictiveSuite(
         id: String,
@@ -22,7 +22,7 @@ interface ProfileDataSource {
     ): Result<String>
     suspend fun exportWesternMarkdownSelective(
         id: String,
-        houseSystem: String?,
+        houseSystem: WesternHouseSystemDto?,
         targetDate: CalendarDateDto?,
         options: WesternMarkdownOptionsDto
     ): Result<String>
@@ -37,7 +37,7 @@ interface HoraryDataSource {
     suspend fun updateHorary(id: String, request: UpdateHoraryRequest): Result<HoraryDto>
     suspend fun listHorary(category: String? = null, querentId: String? = null): Result<List<HoraryDto>>
     suspend fun deleteHorary(id: String): Result<Boolean>
-    suspend fun calculateDetailBundle(id: String, houseSystem: String? = null): Result<HoraryDetailBundleDto>
+    suspend fun calculateDetailBundle(id: String, houseSystem: WesternHouseSystemDto? = null): Result<HoraryDetailBundleDto>
 }
 
 interface BackupDataSource {
@@ -65,7 +65,7 @@ private class RustProfileDataSource(
 
     override suspend fun calculateWestern(
         id: String,
-        houseSystem: String?
+        houseSystem: WesternHouseSystemDto?
     ): Result<WesternCalculationOutputDto> =
         withContext(Dispatchers.IO) { runCatching { client.calculateProfileWestern(id, houseSystem) } }
 
@@ -86,7 +86,7 @@ private class RustProfileDataSource(
 
     override suspend fun exportWesternMarkdownSelective(
         id: String,
-        houseSystem: String?,
+        houseSystem: WesternHouseSystemDto?,
         targetDate: CalendarDateDto?,
         options: WesternMarkdownOptionsDto
     ): Result<String> = withContext(Dispatchers.IO) {
@@ -117,7 +117,7 @@ private class RustHoraryDataSource(
 
     override suspend fun calculateDetailBundle(
         id: String,
-        houseSystem: String?
+        houseSystem: WesternHouseSystemDto?
     ): Result<HoraryDetailBundleDto> =
         withContext(Dispatchers.IO) { runCatching { client.calculateHoraryDetailBundle(id, houseSystem) } }
 }

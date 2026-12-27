@@ -1,9 +1,5 @@
 package com.fortunenote.app.ui.components
 
-import android.content.ClipData
-import android.content.ClipboardManager
-import android.content.Context
-import android.widget.Toast
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
 import androidx.compose.material.icons.Icons
@@ -19,8 +15,9 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.fortunenote.app.R
 import com.fortunenote.app.data.*
-import com.fortunenote.app.ui.theme.*
+import com.fortunenote.app.ui.theme.AstroTheme
 import java.util.Locale
 
 @Composable
@@ -29,18 +26,22 @@ fun SectionCopyButton(
     textProvider: () -> String
 ) {
     val context = LocalContext.current
+    val colors = AstroTheme.colors
+    val copiedMsg = context.getString(R.string.copied_section_fmt, title)
     IconButton(
         onClick = {
-            val clipboard = context.getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
-            clipboard.setPrimaryClip(ClipData.newPlainText(title, textProvider()))
-            Toast.makeText(context, "Copied $title", Toast.LENGTH_SHORT).show()
+            context.copyTextToClipboard(
+                label = title,
+                text = textProvider(),
+                toastMessage = copiedMsg
+            )
         },
         modifier = Modifier.size(22.dp)
     ) {
         Icon(
             imageVector = Icons.Default.ContentCopy,
-            contentDescription = "Copy $title",
-            tint = TextSecondary,
+            contentDescription = copiedMsg,
+            tint = colors.textSecondary,
             modifier = Modifier.size(13.dp)
         )
     }
@@ -100,6 +101,7 @@ internal fun ArabicLotsTableCard(
     copyLabel: String? = null
 ) {
     if (lots.isEmpty()) return
+    val colors = AstroTheme.colors
     AstroPanelCard(
         title = title,
         contentPadding = PaddingValues(0.dp),
@@ -129,11 +131,11 @@ internal fun ArabicLotsTableCard(
                 columns = cols,
                 striped = idx % 2 == 1,
                 cells = listOf(
-                    TableCellData(part.name, TextPrimary, FontWeight.SemiBold),
-                    TableCellData(formatSignAndDeg(part.signIndex, part.signDegree), TextPrimary),
-                    TableCellData("${part.houseNumber}", TextSecondary),
-                    TableCellData(bodyCode(part.ruler), CelestialBlue, FontWeight.Bold),
-                    TableCellData(part.formula.ifBlank { "-" }, TextSecondary)
+                    TableCellData(part.name, colors.textPrimary, FontWeight.SemiBold),
+                    TableCellData(formatSignAndDeg(part.signIndex, part.signDegree), colors.textPrimary),
+                    TableCellData("${part.houseNumber}", colors.textSecondary),
+                    TableCellData(bodyCode(part.ruler), colors.celestialBlue, FontWeight.Bold),
+                    TableCellData(part.formula.ifBlank { "-" }, colors.textSecondary)
                 )
             )
         }
@@ -142,6 +144,7 @@ internal fun ArabicLotsTableCard(
 
 @Composable
 internal fun FixedStarConjunctionsCard(conjunctions: List<FixedStarConjunctionData>) {
+    val colors = AstroTheme.colors
     var expandedStar by remember { mutableStateOf<String?>(null) }
 
     AstroPanelCard(
@@ -151,7 +154,7 @@ internal fun FixedStarConjunctionsCard(conjunctions: List<FixedStarConjunctionDa
     ) {
         if (conjunctions.isEmpty()) {
             Box(modifier = Modifier.padding(12.dp)) {
-                Text("No active fixed star conjunctions within orb.", fontSize = 12.sp, color = TextSecondary)
+                Text("No active fixed star conjunctions within orb.", fontSize = 12.sp, color = colors.textSecondary)
             }
         } else {
             val cols = listOf(
@@ -170,14 +173,14 @@ internal fun FixedStarConjunctionsCard(conjunctions: List<FixedStarConjunctionDa
                     striped = idx % 2 == 1,
                     onClick = { expandedStar = if (isExp) null else key },
                     cells = listOf(
-                        TableCellData(fsc.starName, TextPrimary, FontWeight.Bold),
-                        TableCellData(bodyCode(fsc.bodyName), CelestialBlue, FontWeight.Bold),
-                        TableCellData(formatOrb(fsc.orb), TextPrimary),
-                        TableCellData(fsc.nature, TextSecondary),
+                        TableCellData(fsc.starName, colors.textPrimary, FontWeight.Bold),
+                        TableCellData(bodyCode(fsc.bodyName), colors.celestialBlue, FontWeight.Bold),
+                        TableCellData(formatOrb(fsc.orb), colors.textPrimary),
+                        TableCellData(fsc.nature, colors.textSecondary),
                         TableCellData(
                             text = if (fsc.isQualified) "QUAL" else "FILT",
-                            color = if (fsc.isQualified) CelestialBlue else TextSecondary,
-                            badgeColor = if (fsc.isQualified) CelestialBlue else null
+                            color = if (fsc.isQualified) colors.celestialBlue else colors.textSecondary,
+                            badgeColor = if (fsc.isQualified) colors.celestialBlue else null
                         )
                     )
                 )
@@ -191,22 +194,23 @@ internal fun FixedStarConjunctionsCard(conjunctions: List<FixedStarConjunctionDa
 
 @Composable
 private fun FixedStarDetailDrawer(fsc: FixedStarConjunctionData) {
+    val colors = AstroTheme.colors
     Column(
         modifier = Modifier
             .fillMaxWidth()
-            .background(SurfaceLight)
+            .background(colors.surface)
             .padding(horizontal = 12.dp, vertical = 8.dp),
         verticalArrangement = Arrangement.spacedBy(2.dp)
     ) {
         Text(
             text = "Mag ${fsc.starMagnitude} · Lat ${String.format(Locale.US, "%+.1f°", fsc.starLatitude)} · Max Alt ${String.format(Locale.US, "%+.1f°", fsc.maxAltitude)}",
             fontSize = 10.sp,
-            color = TextSecondary,
+            color = colors.textSecondary,
             style = TabularMonoStyle
         )
         if (fsc.meaning.isNotBlank()) {
-            Text(text = fsc.meaning, fontSize = 11.sp, color = TextPrimary)
+            Text(text = fsc.meaning, fontSize = 11.sp, color = colors.textPrimary)
         }
     }
-    HorizontalDivider(color = BorderColor, thickness = 0.5.dp)
+    HorizontalDivider(color = colors.border, thickness = 0.5.dp)
 }

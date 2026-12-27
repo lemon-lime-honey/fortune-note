@@ -12,20 +12,22 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.fortunenote.app.R
 import com.fortunenote.app.data.*
 import com.fortunenote.app.ui.components.*
-import com.fortunenote.app.ui.theme.*
+import com.fortunenote.app.ui.theme.AstroTheme
 import java.util.Locale
 
 data class WesternDomainUiState(
     val westernOutput: WesternCalculationOutputDto?,
     val isLoading: Boolean,
     val error: String?,
-    val selectedHouse: String,
+    val selectedHouse: WesternHouseSystemDto,
     val selectedSubTab: Int,
     val predictiveData: PredictiveSuiteData?,
     val predictiveControl: PredictiveControlState
@@ -35,7 +37,7 @@ data class WesternDomainUiState(
 internal fun WesternDomainContent(
     profile: ProfileDto,
     state: WesternDomainUiState,
-    onSelectHouse: (String) -> Unit,
+    onSelectHouse: (WesternHouseSystemDto) -> Unit,
     onSelectSubTab: (Int) -> Unit,
     onRetry: () -> Unit
 ) {
@@ -55,10 +57,14 @@ internal fun WesternDomainContent(
 }
 
 @Composable
-private fun TraditionSelectorBar(selectedHouse: String, onSelectHouse: (String) -> Unit) {
+private fun TraditionSelectorBar(
+    selectedHouse: WesternHouseSystemDto,
+    onSelectHouse: (WesternHouseSystemDto) -> Unit
+) {
+    val colors = AstroTheme.colors
     val traditionSystems = listOf(
-        "WholeSign" to "헬레니즘 · WHOLE SIGN",
-        "Regiomontanus" to "중세 · REGIOMONTANUS"
+        WesternHouseSystemDto.WHOLE_SIGN to stringResource(R.string.tradition_whole_sign_label),
+        WesternHouseSystemDto.REGIOMONTANUS to stringResource(R.string.tradition_regiomontanus_label)
     )
     Row(
         modifier = Modifier
@@ -71,17 +77,17 @@ private fun TraditionSelectorBar(selectedHouse: String, onSelectHouse: (String) 
             text = "TRADITION",
             fontSize = 10.sp,
             fontWeight = FontWeight.Bold,
-            color = TextSecondary,
+            color = colors.textSecondary,
             style = TabularMonoStyle,
             modifier = Modifier.padding(end = 4.dp)
         )
         traditionSystems.forEach { (hSys, label) ->
-            val isSelected = selectedHouse.equals(hSys, ignoreCase = true)
+            val isSelected = selectedHouse == hSys
             Box(
                 modifier = Modifier
                     .clip(RoundedCornerShape(4.dp))
-                    .background(if (isSelected) AccentPrimary else SurfaceLight)
-                    .border(1.dp, if (isSelected) AccentPrimary else BorderColor, RoundedCornerShape(4.dp))
+                    .background(if (isSelected) colors.accentPrimary else colors.surface)
+                    .border(1.dp, if (isSelected) colors.accentPrimary else colors.border, RoundedCornerShape(4.dp))
                     .clickable { onSelectHouse(hSys) }
                     .padding(horizontal = 10.dp, vertical = 6.dp)
             ) {
@@ -89,7 +95,7 @@ private fun TraditionSelectorBar(selectedHouse: String, onSelectHouse: (String) 
                     text = label,
                     fontSize = 10.sp,
                     fontWeight = FontWeight.Bold,
-                    color = if (isSelected) BackgroundWhite else TextSecondary,
+                    color = if (isSelected) colors.background else colors.textSecondary,
                     style = TabularMonoStyle
                 )
             }
@@ -104,13 +110,14 @@ private fun WesternLoadedBody(
     state: WesternDomainUiState,
     onSelectSubTab: (Int) -> Unit
 ) {
+    val colors = AstroTheme.colors
     val isWholeSign = isWholeSignHouseSystem(w, state.selectedHouse)
     WesternChartWheel(data = w)
     val mcHouseTag = if (isWholeSign && w.hellenistic != null) "H${w.hellenistic!!.angles.midheavenHouse}" else "H10"
     CompactMetricGrid(
         items = listOf(
-            MetricTileItem("ASC", formatLongitudeSignDeg(w.ascendant), "H1", CrimsonAlert),
-            MetricTileItem("MC", formatLongitudeSignDeg(w.midheaven), mcHouseTag, CelestialBlue),
+            MetricTileItem("ASC", formatLongitudeSignDeg(w.ascendant), "H1", colors.crimsonAlert),
+            MetricTileItem("MC", formatLongitudeSignDeg(w.midheaven), mcHouseTag, colors.celestialBlue),
             MetricTileItem("DSC", formatLongitudeSignDeg((w.ascendant + 180.0) % 360.0), "H7"),
             MetricTileItem("IC", formatLongitudeSignDeg((w.midheaven + 180.0) % 360.0), "H4")
         ),
@@ -132,19 +139,21 @@ private fun WesternLoadedBody(
 
 @Composable
 private fun WesternTraditionalTabBody(w: WesternChartData, isWholeSign: Boolean) {
+    val colors = AstroTheme.colors
     val activeTrad = if (isWholeSign) null else w.traditional
     val activeHell = if (isWholeSign) w.hellenistic else null
     if (activeTrad != null || activeHell != null) {
         WesternTraditionalSection(data = activeTrad, hellenistic = activeHell, isHorary = false)
     } else {
         AstroPanelCard(title = if (isWholeSign) "Hellenistic Analysis" else "Medieval Analysis") {
-            Text("Analysis data unavailable.", fontSize = 12.sp, color = TextSecondary)
+            Text("Analysis data unavailable.", fontSize = 12.sp, color = colors.textSecondary)
         }
     }
 }
 
 @Composable
 fun WesternPlacementsSubSection(w: WesternChartData) {
+    val colors = AstroTheme.colors
     Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
         AstroPanelCard(
             title = "Planetary & Nodal Placements",
@@ -176,14 +185,14 @@ fun WesternPlacementsSubSection(w: WesternChartData) {
                     columns = cols,
                     striped = idx % 2 == 1,
                     cells = listOf(
-                        TableCellData(bodyCode(p.name), TextPrimary, FontWeight.Bold),
-                        TableCellData(formatSignAndDeg(p.signIndex, p.signDegree), TextPrimary),
-                        TableCellData("H${p.houseNumber}", TextSecondary),
-                        TableCellData(String.format(Locale.US, "%+.2f°", p.speed), TextSecondary),
+                        TableCellData(bodyCode(p.name), colors.textPrimary, FontWeight.Bold),
+                        TableCellData(formatSignAndDeg(p.signIndex, p.signDegree), colors.textPrimary),
+                        TableCellData("H${p.houseNumber}", colors.textSecondary),
+                        TableCellData(String.format(Locale.US, "%+.2f°", p.speed), colors.textSecondary),
                         TableCellData(
                             text = if (p.isRetrograde) "RETRO" else "DIR",
-                            color = if (p.isRetrograde) CrimsonAlert else TextSecondary,
-                            badgeColor = if (p.isRetrograde) CrimsonAlert else null
+                            color = if (p.isRetrograde) colors.crimsonAlert else colors.textSecondary,
+                            badgeColor = if (p.isRetrograde) colors.crimsonAlert else null
                         )
                     )
                 )
@@ -193,22 +202,27 @@ fun WesternPlacementsSubSection(w: WesternChartData) {
                     columns = cols,
                     striped = (w.planets.size + idx) % 2 == 1,
                     cells = listOf(
-                        TableCellData(bodyCode(n.name), CelestialBlue, FontWeight.Bold),
-                        TableCellData(formatSignAndDeg(n.signIndex, n.signDegree), TextPrimary),
-                        TableCellData("H${n.houseNumber}", TextSecondary),
-                        TableCellData("-", TextSecondary),
-                        TableCellData("NODE", TextSecondary)
+                        TableCellData(bodyCode(n.name), colors.celestialBlue, FontWeight.Bold),
+                        TableCellData(formatSignAndDeg(n.signIndex, n.signDegree), colors.textPrimary),
+                        TableCellData("H${n.houseNumber}", colors.textSecondary),
+                        TableCellData("-", colors.textSecondary),
+                        TableCellData("NODE", colors.textSecondary)
                     )
                 )
             }
         }
 
         if (w.houseCusps.size == 12) {
-            AstroPanelCard(title = "12 House Cusps (${w.houseSystem ?: "Default"})") {
+            AstroPanelCard(title = "12 House Cusps (${w.houseSystemLabel})") {
                 val tiles = w.houseCusps.mapIndexed { idx, cuspLon ->
                     val hNum = idx + 1
                     val ruler = w.houseCuspRulers.getOrElse(idx) { "" }
-                    val highlight = when (hNum) { 1 -> CrimsonAlert; 10 -> CelestialBlue; 4, 7 -> TextPrimary; else -> null }
+                    val highlight = when (hNum) {
+                        1 -> colors.crimsonAlert
+                        10 -> colors.celestialBlue
+                        4, 7 -> colors.textPrimary
+                        else -> null
+                    }
                     MetricTileItem("H$hNum", formatLongitudeSignDeg(cuspLon), bodyCode(ruler), highlight)
                 }
                 CompactMetricGrid(items = tiles, columns = 3)
@@ -219,6 +233,7 @@ fun WesternPlacementsSubSection(w: WesternChartData) {
 
 @Composable
 fun WesternAspectsSubSection(w: WesternChartData) {
+    val colors = AstroTheme.colors
     val isWholeSign = isWholeSignHouseSystem(w)
     val tradAspects = if (isWholeSign) w.hellenistic?.aspects.orEmpty() else w.traditional?.traditionalAspects.orEmpty()
 
@@ -244,7 +259,7 @@ fun WesternAspectsSubSection(w: WesternChartData) {
             tradAspects.isNotEmpty() -> TraditionalAspectsTable(tradAspects)
             w.aspects.isNotEmpty() -> StandardAspectsTable(w.aspects)
             else -> Box(modifier = Modifier.padding(12.dp)) {
-                Text("No major aspects within orb.", fontSize = 12.sp, color = TextSecondary)
+                Text("No major aspects within orb.", fontSize = 12.sp, color = colors.textSecondary)
             }
         }
     }
@@ -252,6 +267,7 @@ fun WesternAspectsSubSection(w: WesternChartData) {
 
 @Composable
 private fun TraditionalAspectsTable(aspects: List<TraditionalAspectData>) {
+    val colors = AstroTheme.colors
     val cols = listOf(
         TableColSpec("BODY A", 0.9f, TextAlign.Start, monospace = true),
         TableColSpec("ASPECT", 1.1f, TextAlign.Center, monospace = true),
@@ -266,11 +282,11 @@ private fun TraditionalAspectsTable(aspects: List<TraditionalAspectData>) {
             columns = cols,
             striped = idx % 2 == 1,
             cells = listOf(
-                TableCellData(bodyCode(a.planet1), TextPrimary, FontWeight.Bold),
-                TableCellData(aspectCode(a.aspectType), aspectSemanticColor(a.aspectType), FontWeight.Bold),
-                TableCellData(bodyCode(a.planet2), TextPrimary, FontWeight.Bold),
-                TableCellData(formatOrb(a.orb), TextPrimary),
-                TableCellData(motionTag, if (a.isApplying) CelestialBlue else TextSecondary, badgeColor = if (a.isPartile) CelestialBlue else null)
+                TableCellData(bodyCode(a.planet1), colors.textPrimary, FontWeight.Bold),
+                TableCellData(aspectCode(a.aspectType), aspectSemanticColor(a.aspectType, colors), FontWeight.Bold),
+                TableCellData(bodyCode(a.planet2), colors.textPrimary, FontWeight.Bold),
+                TableCellData(formatOrb(a.orb), colors.textPrimary),
+                TableCellData(motionTag, if (a.isApplying) colors.celestialBlue else colors.textSecondary, badgeColor = if (a.isPartile) colors.celestialBlue else null)
             )
         )
     }
@@ -278,6 +294,7 @@ private fun TraditionalAspectsTable(aspects: List<TraditionalAspectData>) {
 
 @Composable
 private fun StandardAspectsTable(aspects: List<WesternAspectData>) {
+    val colors = AstroTheme.colors
     val cols = listOf(
         TableColSpec("BODY A", 1.0f, TextAlign.Start, monospace = true),
         TableColSpec("ASPECT", 1.2f, TextAlign.Center, monospace = true),
@@ -290,10 +307,10 @@ private fun StandardAspectsTable(aspects: List<WesternAspectData>) {
             columns = cols,
             striped = idx % 2 == 1,
             cells = listOf(
-                TableCellData(bodyCode(a.planet1), TextPrimary, FontWeight.Bold),
-                TableCellData(aspectCode(a.aspectType), aspectSemanticColor(a.aspectType), FontWeight.Bold),
-                TableCellData(bodyCode(a.planet2), TextPrimary, FontWeight.Bold),
-                TableCellData(formatOrb(a.orb), TextPrimary)
+                TableCellData(bodyCode(a.planet1), colors.textPrimary, FontWeight.Bold),
+                TableCellData(aspectCode(a.aspectType), aspectSemanticColor(a.aspectType, colors), FontWeight.Bold),
+                TableCellData(bodyCode(a.planet2), colors.textPrimary, FontWeight.Bold),
+                TableCellData(formatOrb(a.orb), colors.textPrimary)
             )
         )
     }

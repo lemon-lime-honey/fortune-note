@@ -68,7 +68,7 @@ private fun FortuneNavGraph(container: AppContainer, vm: FortuneViewModel) {
 
         composable("data_management") {
             val dataVm: DataManagementViewModel = viewModel(
-                factory = DataManagementViewModel.factory(container.backup)
+                factory = DataManagementViewModel.factory(container.backup, container.backupFileGateway)
             )
             DataManagementScreen(
                 profileCount = homeState.allProfiles.size,
@@ -97,7 +97,7 @@ private fun FortuneNavGraph(container: AppContainer, vm: FortuneViewModel) {
             val profile = homeState.allProfiles.find { it.id == id } ?: return@composable
             val detailVm: ProfileDetailViewModel = viewModel(
                 key = "profile_detail_$id",
-                factory = ProfileDetailViewModel.factory(container.profiles)
+                factory = ProfileDetailViewModel.factory(container.profiles, container.chartErrorMessages)
             )
             val deleteErr = context.getString(R.string.err_profile_delete_failed)
             ProfileDetailScreen(

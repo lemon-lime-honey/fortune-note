@@ -3,12 +3,10 @@ package com.fortunenote.app.ui
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.viewModelScope
-import com.fortunenote.app.data.BackupDataSource
 import com.fortunenote.app.data.CreateHoraryRequest
 import com.fortunenote.app.data.CreateProfileRequest
 import com.fortunenote.app.data.FortuneRepository
 import com.fortunenote.app.data.HoraryDto
-import com.fortunenote.app.data.ProfileDataSource
 import com.fortunenote.app.data.ProfileDto
 import com.fortunenote.app.ui.screens.HoraryDetailUiState
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -30,9 +28,6 @@ data class FortuneHomeUiState(
 class FortuneViewModel(
     private val repository: FortuneRepository
 ) : ViewModel() {
-    val profileDataSource: ProfileDataSource get() = repository.profiles
-    val backupDataSource: BackupDataSource get() = repository.backup
-
     private val allProfilesFlow = MutableStateFlow<List<ProfileDto>>(emptyList())
     private val horaryListFlow = MutableStateFlow<List<HoraryDto>>(emptyList())
     private val searchQueryFlow = MutableStateFlow("")

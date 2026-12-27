@@ -8,10 +8,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import com.fortunenote.app.data.HellenisticData
-import com.fortunenote.app.ui.theme.CelestialBlue
-import com.fortunenote.app.ui.theme.CrimsonAlert
-import com.fortunenote.app.ui.theme.TextPrimary
-import com.fortunenote.app.ui.theme.TextSecondary
+import com.fortunenote.app.ui.theme.AstroTheme
 
 @Composable
 internal fun HellenisticSubSection(h: HellenisticData) {
@@ -82,23 +79,24 @@ private fun HellenisticConditionsCard(h: HellenisticData) {
             TableColSpec("CONDITION", 1.35f, TextAlign.End)
         )
         AstroTableHeader(cols)
+        val colors = AstroTheme.colors
         h.planetConditions.forEachIndexed { idx, pc ->
             val condColor = when {
-                pc.isInDomicile || pc.isInExaltation -> CelestialBlue
-                pc.isInFall -> CrimsonAlert
-                else -> TextSecondary
+                pc.isInDomicile || pc.isInExaltation -> colors.celestialBlue
+                pc.isInFall -> colors.crimsonAlert
+                else -> colors.textSecondary
             }
             AstroTableRow(
                 columns = cols,
                 striped = idx % 2 == 1,
                 cells = listOf(
-                    TableCellData(bodyCode(pc.name), if (pc.isRulerOfAsc) CelestialBlue else TextPrimary, FontWeight.Bold),
-                    TableCellData(formatSignAndDeg(pc.signIndex, pc.signDegree), TextPrimary),
-                    TableCellData("${pc.houseNumber}", TextSecondary),
-                    TableCellData(if (pc.boundRuler.isNotBlank()) bodyCode(pc.boundRuler) else "-", TextSecondary),
+                    TableCellData(bodyCode(pc.name), if (pc.isRulerOfAsc) colors.celestialBlue else colors.textPrimary, FontWeight.Bold),
+                    TableCellData(formatSignAndDeg(pc.signIndex, pc.signDegree), colors.textPrimary),
+                    TableCellData("${pc.houseNumber}", colors.textSecondary),
+                    TableCellData(if (pc.boundRuler.isNotBlank()) bodyCode(pc.boundRuler) else "-", colors.textSecondary),
                     TableCellData(
                         text = if (pc.isInTriplicity) "YES" else "-",
-                        color = if (pc.isInTriplicity) CelestialBlue else TextSecondary,
+                        color = if (pc.isInTriplicity) colors.celestialBlue else colors.textSecondary,
                         fontWeight = if (pc.isInTriplicity) FontWeight.Bold else FontWeight.Normal
                     ),
                     TableCellData(pc.conditionLabel.ifBlank { "Peregrine" }, condColor, FontWeight.Medium)

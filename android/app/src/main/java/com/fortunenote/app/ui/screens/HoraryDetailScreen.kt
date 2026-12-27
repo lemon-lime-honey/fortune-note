@@ -1,9 +1,5 @@
 package com.fortunenote.app.ui.screens
 
-import android.content.ClipData
-import android.content.ClipboardManager
-import android.content.Context
-import android.widget.Toast
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
@@ -18,15 +14,17 @@ import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.fortunenote.app.R
 import com.fortunenote.app.data.HoraryDto
 import com.fortunenote.app.data.VedicChartData
 import com.fortunenote.app.data.WesternChartData
 import com.fortunenote.app.ui.components.*
-import com.fortunenote.app.ui.theme.*
+import com.fortunenote.app.ui.theme.AstroTheme
 import java.util.Locale
 
 data class HoraryDetailUiState(
@@ -49,17 +47,25 @@ fun HoraryDetailScreen(
     onDelete: () -> Unit
 ) {
     val context = LocalContext.current
+    val colors = AstroTheme.colors
     var selectedTab by rememberSaveable { mutableIntStateOf(0) }
     var selectedWesternSubTab by rememberSaveable { mutableIntStateOf(0) }
     var selectedPrashnaSubTab by rememberSaveable { mutableIntStateOf(0) }
     var showMenu by remember { mutableStateOf(false) }
 
-    fun copyToClipboard(label: String, text: String?, message: String) {
-        if (!text.isNullOrEmpty()) {
-            val clipboard = context.getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
-            clipboard.setPrimaryClip(ClipData.newPlainText(label, text))
-            Toast.makeText(context, message, Toast.LENGTH_SHORT).show()
-        }
+    val copyWestern = {
+        context.copyTextToClipboard(
+            label = "Western Horary Data",
+            text = state.westernMarkdown,
+            toastMessage = context.getString(R.string.horary_copied_western)
+        )
+    }
+    val copyPrashna = {
+        context.copyTextToClipboard(
+            label = "Vedic Prashna Data",
+            text = state.prashnaMarkdown,
+            toastMessage = context.getString(R.string.horary_copied_prashna)
+        )
     }
 
     Scaffold(
@@ -70,19 +76,16 @@ fun HoraryDetailScreen(
                 onToggleMenu = { showMenu = it },
                 onBack = onBack,
                 onEdit = onEdit,
-                onCopyActive = {
-                    if (selectedTab == 0) copyToClipboard("Western Horary Data", state.westernMarkdown, "Copied Western Horary markdown")
-                    else copyToClipboard("Vedic Prashna Data", state.prashnaMarkdown, "Copied Vedic Prashna markdown")
-                },
-                onCopyWestern = { copyToClipboard("Western Horary Data", state.westernMarkdown, "Copied Western Horary markdown") },
-                onCopyPrashna = { copyToClipboard("Vedic Prashna Data", state.prashnaMarkdown, "Copied Vedic Prashna markdown") },
+                onCopyActive = { if (selectedTab == 0) copyWestern() else copyPrashna() },
+                onCopyWestern = copyWestern,
+                onCopyPrashna = copyPrashna,
                 onDelete = onDelete
             )
         },
-        containerColor = BackgroundWhite
+        containerColor = colors.background
     ) { padding ->
         Column(modifier = Modifier.fillMaxSize().padding(padding)) {
-            TabRow(selectedTabIndex = selectedTab, containerColor = SurfaceLight, contentColor = AccentPrimary) {
+            TabRow(selectedTabIndex = selectedTab, containerColor = colors.surface, contentColor = colors.accentPrimary) {
                 Tab(
                     selected = selectedTab == 0,
                     onClick = { selectedTab = 0 },
@@ -128,10 +131,11 @@ private fun HoraryDetailTopBar(
     onCopyPrashna: () -> Unit,
     onDelete: () -> Unit
 ) {
+    val colors = AstroTheme.colors
     TopAppBar(
         title = {
             Column {
-                Text(horary.title, fontWeight = FontWeight.Bold, fontSize = 17.sp, color = TextPrimary, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                Text(horary.title, fontWeight = FontWeight.Bold, fontSize = 17.sp, color = colors.textPrimary, maxLines = 1, overflow = TextOverflow.Ellipsis)
                 Text(
                     text = String.format(
                         Locale.US,
@@ -141,34 +145,47 @@ private fun HoraryDetailTopBar(
                         horary.category.uppercase(Locale.US)
                     ),
                     fontSize = 11.sp,
-                    color = TextSecondary,
+                    color = colors.textSecondary,
                     style = TabularMonoStyle
                 )
             }
         },
         navigationIcon = {
             IconButton(onClick = onBack) {
-                Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Back", tint = TextPrimary)
+                Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = stringResource(R.string.action_back), tint = colors.textPrimary)
             }
         },
         actions = {
             IconButton(onClick = onEdit) {
-                Icon(Icons.Default.Edit, contentDescription = "Edit", tint = TextPrimary)
+                Icon(Icons.Default.Edit, contentDescription = stringResource(R.string.action_edit), tint = colors.textPrimary)
             }
             IconButton(onClick = onCopyActive) {
-                Icon(Icons.Default.ContentCopy, contentDescription = "Copy Markdown", tint = TextPrimary)
+                Icon(Icons.Default.ContentCopy, contentDescription = stringResource(R.string.action_copy_markdown), tint = colors.textPrimary)
             }
             IconButton(onClick = { onToggleMenu(true) }) {
-                Icon(Icons.Default.MoreVert, contentDescription = "More Options", tint = TextPrimary)
+                Icon(Icons.Default.MoreVert, contentDescription = stringResource(R.string.action_more_options), tint = colors.textPrimary)
             }
-            DropdownMenu(expanded = showMenu, onDismissRequest = { onToggleMenu(false) }, modifier = Modifier.background(BackgroundWhite)) {
-                DropdownMenuItem(text = { Text("Copy Western Horary Markdown", color = TextPrimary, fontSize = 13.sp) }, onClick = { onToggleMenu(false); onCopyWestern() })
-                DropdownMenuItem(text = { Text("Copy Vedic Prashna Markdown", color = TextPrimary, fontSize = 13.sp) }, onClick = { onToggleMenu(false); onCopyPrashna() })
-                HorizontalDivider(color = BorderColor)
-                DropdownMenuItem(text = { Text("Delete Record", color = CrimsonAlert, fontSize = 13.sp, fontWeight = FontWeight.SemiBold) }, onClick = { onToggleMenu(false); onDelete() })
+            DropdownMenu(expanded = showMenu, onDismissRequest = { onToggleMenu(false) }, modifier = Modifier.background(colors.background)) {
+                DropdownMenuItem(
+                    text = { Text(stringResource(R.string.horary_menu_copy_western), color = colors.textPrimary, fontSize = 13.sp) },
+                    onClick = { onToggleMenu(false); onCopyWestern() }
+                )
+                DropdownMenuItem(
+                    text = { Text(stringResource(R.string.horary_menu_copy_prashna), color = colors.textPrimary, fontSize = 13.sp) },
+                    onClick = { onToggleMenu(false); onCopyPrashna() }
+                )
+                HorizontalDivider(color = colors.border)
+                DropdownMenuItem(
+                    text = { Text(stringResource(R.string.horary_menu_delete), color = colors.crimsonAlert, fontSize = 13.sp, fontWeight = FontWeight.SemiBold) },
+                    onClick = { onToggleMenu(false); onDelete() }
+                )
             }
         },
-        colors = TopAppBarDefaults.topAppBarColors(containerColor = BackgroundWhite, titleContentColor = TextPrimary, navigationIconContentColor = TextPrimary)
+        colors = TopAppBarDefaults.topAppBarColors(
+            containerColor = colors.background,
+            titleContentColor = colors.textPrimary,
+            navigationIconContentColor = colors.textPrimary
+        )
     )
 }
 
@@ -183,6 +200,7 @@ private fun HoraryChartBody(
     selectedPrashnaSubTab: Int,
     onSelectPrashnaSubTab: (Int) -> Unit
 ) {
+    val colors = AstroTheme.colors
     Column(
         modifier = Modifier
             .fillMaxSize()
@@ -190,11 +208,11 @@ private fun HoraryChartBody(
             .padding(14.dp),
         verticalArrangement = Arrangement.spacedBy(10.dp)
     ) {
-        AstroPanelCard(title = "Query Statement", headerAction = { AstroStatusBadge(horary.category, CelestialBlue) }) {
-            Text(horary.questionText, color = TextPrimary, fontSize = 14.sp, fontWeight = FontWeight.SemiBold)
+        AstroPanelCard(title = "Query Statement", headerAction = { AstroStatusBadge(horary.category, colors.celestialBlue) }) {
+            Text(horary.questionText, color = colors.textPrimary, fontSize = 14.sp, fontWeight = FontWeight.SemiBold)
             if (horary.resultNotes.isNotBlank()) {
                 Spacer(modifier = Modifier.height(6.dp))
-                Text(horary.resultNotes, color = TextSecondary, fontSize = 12.sp)
+                Text(horary.resultNotes, color = colors.textSecondary, fontSize = 12.sp)
             }
         }
 
@@ -208,15 +226,16 @@ private fun HoraryChartBody(
 
 @Composable
 private fun HoraryWesternTab(
-    w: com.fortunenote.app.data.WesternChartData,
+    w: WesternChartData,
     selectedSubTab: Int,
     onSelectSubTab: (Int) -> Unit
 ) {
+    val colors = AstroTheme.colors
     WesternChartWheel(data = w)
     CompactMetricGrid(
         items = listOf(
-            MetricTileItem("ASC", formatLongitudeSignDeg(w.ascendant), "H1", CrimsonAlert),
-            MetricTileItem("MC", formatLongitudeSignDeg(w.midheaven), "H10", CelestialBlue),
+            MetricTileItem("ASC", formatLongitudeSignDeg(w.ascendant), "H1", colors.crimsonAlert),
+            MetricTileItem("MC", formatLongitudeSignDeg(w.midheaven), "H10", colors.celestialBlue),
             MetricTileItem("DSC", formatLongitudeSignDeg((w.ascendant + 180.0) % 360.0), "H7"),
             MetricTileItem("IC", formatLongitudeSignDeg((w.midheaven + 180.0) % 360.0), "H4")
         ),
@@ -235,7 +254,7 @@ private fun HoraryWesternTab(
 
 @Composable
 private fun HoraryPrashnaTab(
-    v: com.fortunenote.app.data.VedicChartData,
+    v: VedicChartData,
     selectedSubTab: Int,
     onSelectSubTab: (Int) -> Unit
 ) {

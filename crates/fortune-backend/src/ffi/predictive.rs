@@ -46,7 +46,7 @@ impl FortuneClient {
             target_day: date.day,
             target_hour,
             target_minute,
-            house_system_name: request.house_system.as_deref(),
+            house_system: request.house_system.map(Into::into),
         })?;
         Ok(suite.into())
     }

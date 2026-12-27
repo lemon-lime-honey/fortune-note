@@ -51,7 +51,7 @@ class PlatformGeocoderDataSource(
         val lon = addr.longitude
         if (!isValidCoordinate(lat, lon)) return null
 
-        var line = (addr.getAddressLine(0) ?: "").removePrefix("대한민국 ").trim()
+        var line = normalizeLocationAddressLine(addr.getAddressLine(0).orEmpty())
         if (line.isEmpty()) {
             line = listOfNotNull(
                 addr.adminArea,

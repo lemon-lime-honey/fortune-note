@@ -21,6 +21,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.platform.LocalContext
 import androidx.core.content.ContextCompat
 import androidx.core.location.LocationManagerCompat
+import com.fortunenote.app.R
 import java.util.concurrent.atomic.AtomicBoolean
 
 private const val LAST_KNOWN_MAX_AGE_MS = 5 * 60 * 1000L
@@ -112,7 +113,7 @@ fun fetchCurrentGpsLocation(
 ): GpsRequestHandle? {
     val locationManager = context.getSystemService(Context.LOCATION_SERVICE) as? LocationManager
     if (locationManager == null) {
-        onError("Location service unavailable.")
+        onError(context.getString(R.string.err_gps_service_unavailable))
         return null
     }
     return try {
@@ -125,15 +126,25 @@ fun fetchCurrentGpsLocation(
         val activeProvider = resolveActiveProvider(locationManager, providers)
         if (activeProvider == null) {
             if (bestCached != null) onSuccess(bestCached.latitude, bestCached.longitude)
-            else onError("Location provider (GPS/Network) is disabled.")
+            else onError(context.getString(R.string.err_gps_provider_disabled))
             return null
         }
         requestLiveLocationWithTimeout(context, locationManager, activeProvider, bestCached, onSuccess, onError)
     } catch (e: SecurityException) {
-        onError("Location permission error: ${e.localizedMessage}")
+        onError(
+            context.getString(
+                R.string.err_gps_permission_fmt,
+                e.localizedMessage ?: context.getString(R.string.err_unknown)
+            )
+        )
         null
     } catch (e: Exception) {
-        onError("Location lookup error: ${e.localizedMessage ?: "Unknown error"}")
+        onError(
+            context.getString(
+                R.string.err_gps_lookup_fmt,
+                e.localizedMessage ?: context.getString(R.string.err_unknown)
+            )
+        )
         null
     }
 }
@@ -185,7 +196,7 @@ private fun requestLiveLocationWithTimeout(
         if (signal.isCanceled || !settled.compareAndSet(false, true)) return@Runnable
         signal.cancel()
         if (bestCached != null) onSuccess(bestCached.latitude, bestCached.longitude)
-        else onError("GPS request timed out. Retry outdoors or use place search.")
+        else onError(context.getString(R.string.err_gps_timeout))
     }
     mainHandler.postDelayed(timeoutTask, GPS_TIMEOUT_MS)
 
@@ -200,7 +211,7 @@ private fun requestLiveLocationWithTimeout(
         when {
             location != null -> onSuccess(location.latitude, location.longitude)
             bestCached != null -> onSuccess(bestCached.latitude, bestCached.longitude)
-            else -> onError("Unable to acquire current GPS coordinates.")
+            else -> onError(context.getString(R.string.err_gps_unavailable))
         }
     }
 

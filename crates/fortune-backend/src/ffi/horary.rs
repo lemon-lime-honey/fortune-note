@@ -1,7 +1,7 @@
 use crate::models::{CreateHoraryParams, UpdateHoraryParams};
 use super::{
     validation_err, FfiCreateHoraryParams, FfiFortuneCalculationOutput, FfiHoraryDetailBundle,
-    FfiHoraryQuestion, FortuneBackendFfiError, FortuneClient,
+    FfiHoraryQuestion, FfiWesternHouseSystem, FortuneBackendFfiError, FortuneClient,
 };
 
 #[uniffi::export]
@@ -54,17 +54,23 @@ impl FortuneClient {
     pub fn calculate_horary_chart_with_house(
         &self,
         id: String,
-        house_system: Option<String>,
+        house_system: Option<FfiWesternHouseSystem>,
     ) -> Result<FfiFortuneCalculationOutput, FortuneBackendFfiError> {
-        Ok(self.service.calculate_horary_chart_with_house(&id, house_system.as_deref())?.into())
+        Ok(self
+            .service
+            .calculate_horary_chart_with_house(&id, house_system.map(Into::into))?
+            .into())
     }
 
     pub fn calculate_horary_detail_bundle(
         &self,
         id: String,
-        house_system: Option<String>,
+        house_system: Option<FfiWesternHouseSystem>,
     ) -> Result<FfiHoraryDetailBundle, FortuneBackendFfiError> {
-        Ok(self.service.calculate_horary_detail_bundle(&id, house_system.as_deref())?.into())
+        Ok(self
+            .service
+            .calculate_horary_detail_bundle(&id, house_system.map(Into::into))?
+            .into())
     }
 
     pub fn export_horary_western_markdown(&self, id: String) -> Result<String, FortuneBackendFfiError> {

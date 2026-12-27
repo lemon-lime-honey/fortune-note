@@ -12,6 +12,8 @@
     <string name="action_retry">RETRY</string>
     <string name="action_copy_markdown">Copy Markdown</string>
     <string name="action_more_options">More Options</string>
+    <string name="copied_section_fmt">Copied %1$s</string>
+    <string name="err_unknown">Unknown error</string>
 
     <!-- Home -->
     <string name="home_title">FORTUNE NOTE</string>
@@ -43,7 +45,7 @@
     <string name="err_invalid_second">Please enter a valid second (0~59.99).</string>
     <string name="err_invalid_datetime_or_coords">Invalid calendar date/time or observer coordinates.</string>
 
-    <!-- Profile & Horary Forms -->
+    <!-- Profile, Chart Domains & Horary -->
     <string name="profile_title_add">New Natal Profile</string>
     <string name="profile_title_edit">Edit Natal Profile</string>
     <string name="profile_label_name">Name (Required)</string>
@@ -55,6 +57,21 @@
     <string name="err_profile_create_failed">Failed to register profile.</string>
     <string name="err_profile_update_failed">Failed to update profile.</string>
     <string name="err_profile_delete_failed">Failed to delete profile.</string>
+    <string name="err_saju_calc_failed">Failed to compute Four Pillars chart.</string>
+    <string name="err_western_calc_failed">Failed to compute Western chart.</string>
+    <string name="err_vedic_calc_failed">Failed to compute Vedic chart.</string>
+
+    <string name="saju_four_pillars_title">Four Pillars</string>
+    <string name="saju_pillar_hour">HOUR</string>
+    <string name="saju_pillar_day">DAY</string>
+    <string name="saju_pillar_month">MONTH</string>
+    <string name="saju_pillar_year">YEAR</string>
+    <string name="saju_direction_forward">Forward</string>
+    <string name="saju_direction_backward">Reverse</string>
+    <string name="saju_major_cycles_fmt">Major Cycles (%1$s)</string>
+
+    <string name="tradition_whole_sign_label">HELLENISTIC · WHOLE SIGN</string>
+    <string name="tradition_regiomontanus_label">MEDIEVAL · REGIOMONTANUS</string>
 
     <string name="horary_title_add">New Horary / Prashna</string>
     <string name="horary_title_edit">Edit Horary / Prashna</string>
@@ -67,12 +84,17 @@
     <string name="horary_label_question">Detailed Question Statement</string>
     <string name="horary_label_notes">Judgment Notes &amp; Outcome (Optional)</string>
     <string name="horary_label_datetime">Query Date &amp; Time</string>
+    <string name="horary_copied_western">Copied Western Horary Markdown.</string>
+    <string name="horary_copied_prashna">Copied Vedic Prashna Markdown.</string>
+    <string name="horary_menu_copy_western">Copy Western Horary Markdown</string>
+    <string name="horary_menu_copy_prashna">Copy Vedic Prashna Markdown</string>
+    <string name="horary_menu_delete">Delete Record</string>
     <string name="err_horary_create_failed">Failed to register horary question.</string>
     <string name="err_horary_update_failed">Failed to update horary question.</string>
     <string name="err_horary_delete_failed">Failed to delete horary question.</string>
     <string name="err_horary_calc_failed">Failed to compute horary chart.</string>
 
-    <!-- Location Picker & Search -->
+    <!-- Location Picker, GPS & Search -->
     <string name="location_title">Observer Location</string>
     <string name="location_unset">Not selected — search a place, use GPS, or enter coordinates</string>
     <string name="location_current_fmt">Lat %1$.4f°, Lon %2$.4f°</string>
@@ -87,6 +109,12 @@
     <string name="location_hint_lon">Enter -180 to 180</string>
     <string name="location_gps_permission_denied">Location permission denied.</string>
     <string name="location_gps_success_fmt">GPS acquired: Lat %1$.4f°, Lon %2$.4f°</string>
+    <string name="err_gps_service_unavailable">Location service is unavailable.</string>
+    <string name="err_gps_provider_disabled">Location provider (GPS/Network) is disabled.</string>
+    <string name="err_gps_permission_fmt">Location permission error: %1$s</string>
+    <string name="err_gps_lookup_fmt">Location lookup error: %1$s</string>
+    <string name="err_gps_timeout">GPS timed out. Retry outdoors or use place search.</string>
+    <string name="err_gps_unavailable">Unable to acquire current GPS coordinates.</string>
     <string name="location_search_placeholder">Place, address, station, or coordinates</string>
     <string name="location_search_empty">Tap search for online lookup or paste coordinates directly.</string>
     <string name="location_search_no_results">No matching locations found.</string>
@@ -100,12 +128,35 @@
     <string name="copy_select_all">Select All</string>
     <string name="copy_select_basic">Basic Placements Only</string>
     <string name="copy_item_meta">Profile Metadata &amp; Coordinates</string>
+    <string name="copy_saju_pillars">Four Pillars Natal Chart (Year/Month/Day/Hour)</string>
+    <string name="copy_saju_daeun">10-Year Major Luck Cycles (Daeun)</string>
+    <string name="copy_vedic_rasi">Lagna &amp; D1 Rasi Placements (Dignity &amp; Combustion)</string>
+    <string name="copy_vedic_indicators">Core Vedic Indicators (Panchanga, Karakas, Padas, Drishti, SAV)</string>
+    <string name="copy_vedic_vargas">19 Divisional Charts (Shodashavarga + D6, D8, D11)</string>
+    <string name="copy_vedic_dasha">Vimshottari Dasha Timeline (Mahadasha/Antardasha)</string>
+    <string name="copy_west_ws_planets">Planets &amp; Whole Sign Houses</string>
+    <string name="copy_west_regio_planets">Planets &amp; Regiomontanus Cusps</string>
+    <string name="copy_west_aspects">Major Ptolemaic Aspects</string>
+    <string name="copy_west_hell_dignities">Hellenistic Conditions, Egyptian Bounds &amp; Triplicity</string>
+    <string name="copy_west_med_dignities">Essential &amp; Accidental Dignities (Lilly Score)</string>
+    <string name="copy_west_moon">Lunar Phase &amp; Prenatal Syzygy (SAN)</string>
+    <string name="copy_west_hours">Planetary Hours</string>
+    <string name="copy_west_hell_aspects">Sign-Based Aspects &amp; Degree Contacts</string>
+    <string name="copy_west_med_aspects">Medieval Dynamic Aspects (Applying/Separating, Moiety)</string>
+    <string name="copy_west_receptions">Mutual Receptions &amp; Antiscia</string>
+    <string name="copy_west_stars">Qualified Fixed Star Conjunctions</string>
+    <string name="copy_west_hell_parts">Hellenistic Lots (Vettius Valens) &amp; SAN</string>
+    <string name="copy_west_med_parts">Arabic Parts &amp; House Almutens</string>
+    <string name="copy_west_profection_fmt">Annual Profection (%1$d)</string>
+    <string name="copy_west_returns_fmt">Solar &amp; Planetary Returns (%1$d)</string>
+    <string name="copy_west_progressions">Solar Arc &amp; Secondary Progressions</string>
+    <string name="copy_west_transits_directions">Active Transits &amp; Primary Directions</string>
     <string name="copy_btn_execute">Copy Selected Markdown</string>
     <string name="copy_toast_success">Copied selected Markdown to clipboard.</string>
     <string name="copy_toast_failed">Failed to generate Markdown.</string>
     <string name="copy_predictive_loading">Computing predictive ephemeris...</string>
 
-    <!-- Data Management -->
+    <!-- Data Management & Backup -->
     <string name="data_mgmt_title">Data Management &amp; Backup</string>
     <string name="data_mgmt_summary_title">Stored Records</string>
     <string name="data_mgmt_profiles_label">Natal Profiles</string>
@@ -130,4 +181,17 @@
     <string name="data_mgmt_preview_mode_replace">Delete all existing data and replace</string>
     <string name="data_mgmt_preview_confirm">Restore</string>
     <string name="data_mgmt_saved_toast">Backup file saved.</string>
+    <string name="data_mgmt_restore_success_fmt">Restored %1$d profiles and %2$d horary questions.</string>
+    <string name="backup_share_subject">Fortune Note Data Backup</string>
+    <string name="backup_share_chooser_title">Share or Save Backup File</string>
+    <string name="backup_unknown_timestamp">Unknown</string>
+    <string name="err_backup_output_stream">Unable to open output stream.</string>
+    <string name="err_backup_input_stream">Unable to read backup file.</string>
+    <string name="err_backup_missing_app">Invalid backup format (missing app identifier).</string>
+    <string name="err_backup_wrong_app_fmt">Not a fortune-note backup file (app: %1$s).</string>
+    <string name="err_backup_unsupported_version_fmt">Unsupported backup schema version (v%1$d).</string>
+    <string name="err_backup_save_failed">Failed to save backup file.</string>
+    <string name="err_backup_export_failed">Failed to export backup data.</string>
+    <string name="err_backup_verify_failed">Backup file verification failed.</string>
+    <string name="err_backup_restore_failed">Backup restore failed.</string>
 </resources>

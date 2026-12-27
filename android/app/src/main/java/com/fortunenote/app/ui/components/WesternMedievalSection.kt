@@ -14,7 +14,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.fortunenote.app.data.PlanetDignityData
 import com.fortunenote.app.data.WesternTraditionalData
-import com.fortunenote.app.ui.theme.*
+import com.fortunenote.app.ui.theme.AstroTheme
 import java.util.Locale
 
 private fun essentialDignityTags(d: PlanetDignityData): String = buildList {
@@ -30,6 +30,7 @@ private fun essentialDignityTags(d: PlanetDignityData): String = buildList {
 
 @Composable
 internal fun DignitiesMatrixSubSection(data: WesternTraditionalData) {
+    val colors = AstroTheme.colors
     var expandedPlanet by remember { mutableStateOf<String?>(null) }
 
     AstroPanelCard(
@@ -61,20 +62,28 @@ internal fun DignitiesMatrixSubSection(data: WesternTraditionalData) {
         )
         AstroTableHeader(cols)
         data.planetDignities.forEachIndexed { idx, d ->
-            val essColor = when { d.essentialScore > 0 -> CelestialBlue; d.essentialScore < 0 -> CrimsonAlert; else -> TextSecondary }
-            val totColor = when { d.totalLillyScore >= 5 -> CelestialBlue; d.totalLillyScore <= -5 -> CrimsonAlert; else -> TextPrimary }
+            val essColor = when {
+                d.essentialScore > 0 -> colors.celestialBlue
+                d.essentialScore < 0 -> colors.crimsonAlert
+                else -> colors.textSecondary
+            }
+            val totColor = when {
+                d.totalLillyScore >= 5 -> colors.celestialBlue
+                d.totalLillyScore <= -5 -> colors.crimsonAlert
+                else -> colors.textPrimary
+            }
             val isExpanded = expandedPlanet == d.planet
             AstroTableRow(
                 columns = cols,
                 striped = idx % 2 == 1,
                 onClick = { expandedPlanet = if (isExpanded) null else d.planet },
                 cells = listOf(
-                    TableCellData(bodyCode(d.planet), TextPrimary, FontWeight.Bold),
-                    TableCellData(formatSignAndDeg(d.signIndex, d.signDegree), TextPrimary),
-                    TableCellData("${d.houseNumber}", TextSecondary),
+                    TableCellData(bodyCode(d.planet), colors.textPrimary, FontWeight.Bold),
+                    TableCellData(formatSignAndDeg(d.signIndex, d.signDegree), colors.textPrimary),
+                    TableCellData("${d.houseNumber}", colors.textSecondary),
                     TableCellData(essentialDignityTags(d), essColor, FontWeight.SemiBold),
                     TableCellData(formatSignedScore(d.essentialScore), essColor, FontWeight.SemiBold),
-                    TableCellData(formatSignedScore(d.accidentalScore), TextSecondary),
+                    TableCellData(formatSignedScore(d.accidentalScore), colors.textSecondary),
                     TableCellData(formatSignedScore(d.totalLillyScore), totColor, FontWeight.Bold)
                 )
             )
@@ -87,11 +96,12 @@ internal fun DignitiesMatrixSubSection(data: WesternTraditionalData) {
 
 @Composable
 private fun AccidentalBreakdownDrawer(d: PlanetDignityData) {
+    val colors = AstroTheme.colors
     val reasons = d.accidentalFactors
     Column(
         modifier = Modifier
             .fillMaxWidth()
-            .background(SurfaceLight)
+            .background(colors.surface)
             .padding(horizontal = 12.dp, vertical = 8.dp),
         verticalArrangement = Arrangement.spacedBy(3.dp)
     ) {
@@ -99,17 +109,17 @@ private fun AccidentalBreakdownDrawer(d: PlanetDignityData) {
             text = "${d.planet.uppercase(Locale.US)} ACCIDENTAL BREAKDOWN",
             fontSize = 10.sp,
             fontWeight = FontWeight.Bold,
-            color = TextSecondary,
+            color = colors.textSecondary,
             style = TabularMonoStyle
         )
         if (reasons.isEmpty()) {
-            Text("No accidental modifiers recorded.", fontSize = 11.sp, color = TextSecondary)
+            Text("No accidental modifiers recorded.", fontSize = 11.sp, color = colors.textSecondary)
         } else {
             reasons.forEach { r ->
                 Text(
                     text = "• $r",
                     fontSize = 11.sp,
-                    color = TextPrimary,
+                    color = colors.textPrimary,
                     style = TabularSansStyle,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis
@@ -117,7 +127,7 @@ private fun AccidentalBreakdownDrawer(d: PlanetDignityData) {
             }
         }
     }
-    HorizontalDivider(color = BorderColor, thickness = 0.5.dp)
+    HorizontalDivider(color = colors.border, thickness = 0.5.dp)
 }
 
 @Composable
@@ -134,6 +144,7 @@ internal fun HoursAndMoonSubSection(
 
 @Composable
 private fun PlanetaryHoursCard(data: WesternTraditionalData, isHorary: Boolean) {
+    val colors = AstroTheme.colors
     val ph = data.planetaryHours
     AstroPanelCard(
         title = if (isHorary) "Planetary Hours & Radicality" else "Planetary Hours",
@@ -141,7 +152,7 @@ private fun PlanetaryHoursCard(data: WesternTraditionalData, isHorary: Boolean) 
             {
                 AstroStatusBadge(
                     text = if (ph.isRadical) "RADICAL" else "NON-RADICAL",
-                    color = if (ph.isRadical) CelestialBlue else CrimsonAlert
+                    color = if (ph.isRadical) colors.celestialBlue else colors.crimsonAlert
                 )
             }
         } else null
@@ -159,12 +170,12 @@ private fun PlanetaryHoursCard(data: WesternTraditionalData, isHorary: Boolean) 
         CompactMetricGrid(items = items, columns = items.size)
         if (isHorary && ph.radicalityReason.isNotBlank()) {
             Spacer(modifier = Modifier.height(8.dp))
-            Text(ph.radicalityReason, fontSize = 11.sp, color = TextSecondary, maxLines = 2, overflow = TextOverflow.Ellipsis)
+            Text(ph.radicalityReason, fontSize = 11.sp, color = colors.textSecondary, maxLines = 2, overflow = TextOverflow.Ellipsis)
         }
         if (isHorary && ph.considerations.isNotEmpty()) {
             Spacer(modifier = Modifier.height(6.dp))
             ph.considerations.forEach { c ->
-                Text("• $c", fontSize = 11.sp, color = CrimsonAlert, fontWeight = FontWeight.Medium, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                Text("• $c", fontSize = 11.sp, color = colors.crimsonAlert, fontWeight = FontWeight.Medium, maxLines = 1, overflow = TextOverflow.Ellipsis)
             }
         }
     }
@@ -172,6 +183,7 @@ private fun PlanetaryHoursCard(data: WesternTraditionalData, isHorary: Boolean) 
 
 @Composable
 private fun LunarConditionCard(data: WesternTraditionalData, isHorary: Boolean) {
+    val colors = AstroTheme.colors
     val mc = data.moonCondition
     val baseItems = listOf(
         MetricTileItem("PHASE", mc.lunarPhaseName.uppercase(Locale.US), if (mc.isWaxing) "WAX" else "WAN"),
@@ -183,13 +195,13 @@ private fun LunarConditionCard(data: WesternTraditionalData, isHorary: Boolean) 
                 tag = "VOID OF COURSE",
                 primary = if (mc.isVoidOfCourse) "YES (VOC)" else "NO (ACTIVE)",
                 secondary = if (mc.isInTinctureException) "EXEMPT" else "",
-                highlightColor = if (mc.isVoidOfCourse) CrimsonAlert else CelestialBlue
+                highlightColor = if (mc.isVoidOfCourse) colors.crimsonAlert else colors.celestialBlue
             ),
             MetricTileItem(
                 tag = "VIA COMBUSTA",
                 primary = if (mc.isViaCombusta) "YES" else "CLEAR",
                 secondary = "15°LIB-15°SCO",
-                highlightColor = if (mc.isViaCombusta) CrimsonAlert else null
+                highlightColor = if (mc.isViaCombusta) colors.crimsonAlert else null
             )
         )
     } else {
@@ -205,12 +217,12 @@ private fun LunarConditionCard(data: WesternTraditionalData, isHorary: Boolean) 
                 horizontalArrangement = Arrangement.SpaceBetween,
                 verticalAlignment = Alignment.CenterVertically
             ) {
-                Text("NEXT APPLYING ASPECT", fontSize = 10.sp, fontWeight = FontWeight.Bold, color = TextSecondary, style = TabularMonoStyle)
+                Text("NEXT APPLYING ASPECT", fontSize = 10.sp, fontWeight = FontWeight.Bold, color = colors.textSecondary, style = TabularMonoStyle)
                 Text(
                     text = mc.nextApplyingAspect ?: "None before sign exit",
                     fontSize = 11.sp,
                     fontWeight = FontWeight.SemiBold,
-                    color = TextPrimary,
+                    color = colors.textPrimary,
                     style = TabularMonoStyle,
                     maxLines = 1
                 )
@@ -230,6 +242,7 @@ internal fun ReceptionsAndCuspsSubSection(data: WesternTraditionalData) {
 
 @Composable
 private fun ReceptionsAndPerfectionCard(data: WesternTraditionalData) {
+    val colors = AstroTheme.colors
     val perf = data.perfection
     val hasRows = data.mutualReceptions.isNotEmpty() ||
         perf.translationOfLight.isNotEmpty() ||
@@ -248,19 +261,19 @@ private fun ReceptionsAndPerfectionCard(data: WesternTraditionalData) {
                 columns = cols,
                 striped = idx % 2 == 1,
                 cells = listOf(
-                    TableCellData(mr.receptionType.uppercase(Locale.US), CelestialBlue, FontWeight.Bold),
-                    TableCellData("${bodyCode(mr.planet1)} ↔ ${bodyCode(mr.planet2)} · ${mr.description}", TextPrimary)
+                    TableCellData(mr.receptionType.uppercase(Locale.US), colors.celestialBlue, FontWeight.Bold),
+                    TableCellData("${bodyCode(mr.planet1)} ↔ ${bodyCode(mr.planet2)} · ${mr.description}", colors.textPrimary)
                 )
             )
         }
         perf.translationOfLight.forEach {
-            AstroTableRow(cols, listOf(TableCellData("TRANSLATION", CelestialBlue, FontWeight.Bold), TableCellData(it, TextPrimary)))
+            AstroTableRow(cols, listOf(TableCellData("TRANSLATION", colors.celestialBlue, FontWeight.Bold), TableCellData(it, colors.textPrimary)))
         }
         perf.collectionOfLight.forEach {
-            AstroTableRow(cols, listOf(TableCellData("COLLECTION", CelestialBlue, FontWeight.Bold), TableCellData(it, TextPrimary)))
+            AstroTableRow(cols, listOf(TableCellData("COLLECTION", colors.celestialBlue, FontWeight.Bold), TableCellData(it, colors.textPrimary)))
         }
         perf.besiegement.forEach {
-            AstroTableRow(cols, listOf(TableCellData("BESIEGEMENT", CrimsonAlert, FontWeight.Bold), TableCellData(it, CrimsonAlert)))
+            AstroTableRow(cols, listOf(TableCellData("BESIEGEMENT", colors.crimsonAlert, FontWeight.Bold), TableCellData(it, colors.crimsonAlert)))
         }
     }
 }
@@ -268,6 +281,7 @@ private fun ReceptionsAndPerfectionCard(data: WesternTraditionalData) {
 @Composable
 private fun HouseCuspAlmutensCard(data: WesternTraditionalData) {
     if (data.cuspDignities.isEmpty()) return
+    val colors = AstroTheme.colors
     AstroPanelCard(title = "House Cusp Rulers & Almutens", contentPadding = PaddingValues(0.dp)) {
         val cols = listOf(
             TableColSpec("H", 0.55f, TextAlign.Start, monospace = true),
@@ -284,13 +298,13 @@ private fun HouseCuspAlmutensCard(data: WesternTraditionalData) {
                 columns = cols,
                 striped = idx % 2 == 1,
                 cells = listOf(
-                    TableCellData("H${c.houseNumber}", TextPrimary, FontWeight.Bold),
-                    TableCellData(formatSignAndDeg(c.signIndex, c.signDegree), TextPrimary),
-                    TableCellData(bodyCode(c.domicile), TextSecondary),
-                    TableCellData(c.exaltation?.let { bodyCode(it) } ?: "-", TextSecondary),
-                    TableCellData(bodyCode(c.triplicity), TextSecondary),
-                    TableCellData(bodyCode(c.term), TextSecondary),
-                    TableCellData("${bodyCode(c.almuten)}(${c.almutenScore})", CelestialBlue, FontWeight.Bold)
+                    TableCellData("H${c.houseNumber}", colors.textPrimary, FontWeight.Bold),
+                    TableCellData(formatSignAndDeg(c.signIndex, c.signDegree), colors.textPrimary),
+                    TableCellData(bodyCode(c.domicile), colors.textSecondary),
+                    TableCellData(c.exaltation?.let { bodyCode(it) } ?: "-", colors.textSecondary),
+                    TableCellData(bodyCode(c.triplicity), colors.textSecondary),
+                    TableCellData(bodyCode(c.term), colors.textSecondary),
+                    TableCellData("${bodyCode(c.almuten)}(${c.almutenScore})", colors.celestialBlue, FontWeight.Bold)
                 )
             )
         }
@@ -300,6 +314,7 @@ private fun HouseCuspAlmutensCard(data: WesternTraditionalData) {
 @Composable
 private fun AntisciaTableCard(data: WesternTraditionalData) {
     if (data.antiscia.isEmpty()) return
+    val colors = AstroTheme.colors
     AstroPanelCard(title = "Antiscia & Contra-Antiscia", contentPadding = PaddingValues(0.dp)) {
         val cols = listOf(
             TableColSpec("BODY", 0.9f, TextAlign.Start, monospace = true),
@@ -313,10 +328,10 @@ private fun AntisciaTableCard(data: WesternTraditionalData) {
                 columns = cols,
                 striped = idx % 2 == 1,
                 cells = listOf(
-                    TableCellData(bodyCode(a.bodyName), TextPrimary, FontWeight.Bold),
-                    TableCellData(formatLongitudeSignDeg(a.trueLongitude), TextSecondary),
-                    TableCellData(formatSignAndDeg(a.antiscionSignIndex, a.antiscionDegree), CelestialBlue, FontWeight.SemiBold),
-                    TableCellData(formatLongitudeSignDeg(a.contraAntiscionLongitude), TextSecondary)
+                    TableCellData(bodyCode(a.bodyName), colors.textPrimary, FontWeight.Bold),
+                    TableCellData(formatLongitudeSignDeg(a.trueLongitude), colors.textSecondary),
+                    TableCellData(formatSignAndDeg(a.antiscionSignIndex, a.antiscionDegree), colors.celestialBlue, FontWeight.SemiBold),
+                    TableCellData(formatLongitudeSignDeg(a.contraAntiscionLongitude), colors.textSecondary)
                 )
             )
         }

@@ -32,7 +32,8 @@ pub use returns::{
     PlanetaryReturnRequest, PlanetaryReturnResult, ReturnAspectContact, SolarReturnResult,
 };
 pub use transits::{
-    calculate_transits_with_tz, find_in_orb_transit_days, find_transit_events,
+    calculate_transits_with_options, calculate_transits_with_tz, find_in_orb_transit_days,
+    find_in_orb_transit_days_with_options, find_transit_events, find_transit_events_with_options,
     matches_natal_target, InOrbTransitDay, TransitContact, TransitEventHit,
     TransitPlanetSnapshot, TransitSearchQuery, NATAL_CUSP_NAMES,
 };
@@ -43,10 +44,20 @@ use vedaksha::astro::houses::HouseSystem;
 use crate::celestial::{
     completed_age, CalendarDate, CalendarDateTime, GeoCoordinate, MEAN_OBLIQUITY_J2000_DEG,
 };
+use crate::ephemeris::{EphemerisOptions, NodeMode};
 use crate::timezone::resolve_local_to_utc_with_tz;
 use returns::{calculate_planetary_return_from_natal, NatalReturnContext};
 
 pub(crate) use crate::celestial::ZODIAC_SIGNS;
+
+/// Maximum orb (degrees) for active transit-to-natal contacts.
+pub const TRANSIT_MAX_ORB_DEG: f64 = 2.0;
+
+/// Maximum orb (degrees) for planetary/solar return-to-natal contacts.
+pub const RETURN_ASPECT_MAX_ORB_DEG: f64 = 2.0;
+
+/// Default maximum arc window (degrees) for Primary Directions.
+pub const PRIMARY_DIRECTION_MAX_ARC_DEG: f64 = 100.0;
 
 pub(crate) const MAJOR_PTOLEMAIC_ASPECTS: [(f64, &str); 5] = [
     (0.0, "Conjunction"),
@@ -85,7 +96,10 @@ pub(crate) fn get_body_tropical_lon_and_speed(
     ))
 }
 
-pub(crate) fn body_from_name(name: &str) -> Option<vedaksha::ephem::bodies::Body> {
+pub(crate) fn body_from_name_with_mode(
+    name: &str,
+    node_mode: NodeMode,
+) -> Option<vedaksha::ephem::bodies::Body> {
     match name {
         "Sun" => Some(vedaksha::ephem::bodies::Body::Sun),
         "Moon" => Some(vedaksha::ephem::bodies::Body::Moon),
@@ -94,10 +108,14 @@ pub(crate) fn body_from_name(name: &str) -> Option<vedaksha::ephem::bodies::Body
         "Mars" => Some(vedaksha::ephem::bodies::Body::Mars),
         "Jupiter" => Some(vedaksha::ephem::bodies::Body::Jupiter),
         "Saturn" => Some(vedaksha::ephem::bodies::Body::Saturn),
-        "North Node" | "Rahu" => Some(vedaksha::ephem::bodies::Body::TrueNode),
-        "South Node" | "Ketu" => Some(vedaksha::ephem::bodies::Body::TrueSouthNode),
+        "North Node" | "Rahu" => Some(node_mode.north_body()),
+        "South Node" | "Ketu" => Some(node_mode.south_body()),
         _ => None,
     }
+}
+
+pub(crate) fn body_from_name(name: &str) -> Option<vedaksha::ephem::bodies::Body> {
+    body_from_name_with_mode(name, NodeMode::True)
 }
 
 pub(crate) fn get_body_tropical_lon(body: vedaksha::ephem::bodies::Body, jd: f64) -> Result<f64, String> {
@@ -109,19 +127,24 @@ pub(crate) fn separation_error(lon_tr: f64, lon_nat: f64, target_sep: f64) -> f6
     (sep - target_sep + 540.0).rem_euclid(360.0) - 180.0
 }
 
+#[derive(Debug, Clone, Copy)]
+pub(crate) struct SeparationBracket {
+    pub left_t: f64,
+    pub right_t: f64,
+    pub left_e: f64,
+}
+
 /// Shared bisection root solver for the exact Julian Day when `body` crosses `target_sep` from `ref_lon`.
 pub(crate) fn bisect_body_separation_jd(
     vbody: vedaksha::ephem::bodies::Body,
-    mut left_t: f64,
-    mut right_t: f64,
-    mut left_e: f64,
+    mut bracket: SeparationBracket,
     ref_lon: f64,
     target_sep: f64,
     max_iters: usize,
     tol_deg: f64,
 ) -> f64 {
     for _ in 0..max_iters {
-        let mid_t = (left_t + right_t) * 0.5;
+        let mid_t = (bracket.left_t + bracket.right_t) * 0.5;
         let Ok(mid_lon) = get_body_tropical_lon(vbody, mid_t) else {
             break;
         };
@@ -129,14 +152,14 @@ pub(crate) fn bisect_body_separation_jd(
         if mid_e.abs() < tol_deg {
             return mid_t;
         }
-        if left_e * mid_e <= 0.0 {
-            right_t = mid_t;
+        if bracket.left_e * mid_e <= 0.0 {
+            bracket.right_t = mid_t;
         } else {
-            left_t = mid_t;
-            left_e = mid_e;
+            bracket.left_t = mid_t;
+            bracket.left_e = mid_e;
         }
     }
-    (left_t + right_t) * 0.5
+    (bracket.left_t + bracket.right_t) * 0.5
 }
 
 /// Natal chart context for unified predictive calculations.
@@ -195,7 +218,7 @@ fn compute_all_returns(
         target_year,
         all_natal_points,
         house_system,
-        orb_limit: 2.0,
+        orb_limit: RETURN_ASPECT_MAX_ORB_DEG,
     };
 
     let mut planetary_returns = Vec::new();
@@ -221,7 +244,7 @@ fn compute_all_returns(
                 target_year,
                 return_body_name: "Sun",
                 house_system: Some(house_system),
-                aspect_max_orb: Some(2.0),
+                aspect_max_orb: Some(RETURN_ASPECT_MAX_ORB_DEG),
             })
             .ok()
         });
@@ -229,37 +252,45 @@ fn compute_all_returns(
     (solar_return, planetary_returns)
 }
 
-/// Compute all 6 predictive techniques from structured natal and target contexts.
+fn build_all_natal_points<'a>(natal: &NatalPredictiveContext<'a>) -> Vec<(&'a str, f64)> {
+    let mut pts = Vec::with_capacity(natal.planets.len() + 2);
+    pts.push(("ASC", natal.ascendant));
+    pts.push(("MC", natal.midheaven));
+    for &(name, lon) in natal.planets {
+        if !name.eq_ignore_ascii_case("ASC") && !name.eq_ignore_ascii_case("MC") {
+            pts.push((name, lon));
+        }
+    }
+    pts
+}
+
+/// Compute all 6 predictive techniques using default ephemeris options (`NodeMode::True`, `TrueLahiri`).
 pub fn calculate_predictive_suite(
     natal: &NatalPredictiveContext<'_>,
     target: PredictiveTarget,
 ) -> PredictiveSuite {
+    calculate_predictive_suite_with_options(natal, target, EphemerisOptions::default())
+}
+
+/// Compute all 6 predictive techniques with explicit [`EphemerisOptions`] (propagating `NodeMode` to transits).
+pub fn calculate_predictive_suite_with_options(
+    natal: &NatalPredictiveContext<'_>,
+    target: PredictiveTarget,
+    ephemeris_options: EphemerisOptions,
+) -> PredictiveSuite {
     let birth_utc_jd = resolve_local_to_utc_with_tz(natal.birth_dt, natal.location, natal.timezone_id)
         .map(|tz_res| tz_res.utc_datetime().to_julian_day())
         .unwrap_or_else(|_| natal.birth_dt.date().to_julian_day());
-
-    let mut all_natal_points = Vec::with_capacity(natal.planets.len() + 2);
-    all_natal_points.push(("ASC", natal.ascendant));
-    all_natal_points.push(("MC", natal.midheaven));
-    for &(name, lon) in natal.planets {
-        if !name.eq_ignore_ascii_case("ASC") && !name.eq_ignore_ascii_case("MC") {
-            all_natal_points.push((name, lon));
-        }
-    }
-
+    let all_natal_points = build_all_natal_points(natal);
     let birth_date = natal.birth_dt.date();
-    let profection = calculate_annual_profection(
-        birth_date,
-        target.date,
-        natal.ascendant,
-        natal.planets,
-    );
+    let profection = calculate_annual_profection(birth_date, target.date, natal.ascendant, natal.planets);
     let solar_arc = progressions::calculate_solar_arc_detailed_from_birth_jd(
         birth_date, birth_utc_jd, target.date, natal.planets, &all_natal_points,
     );
     let secondary_progression = calculate_secondary_progressions(
         natal.birth_dt, natal.location, target.date, &all_natal_points, natal.timezone_id,
-    ).ok();
+    )
+    .ok();
 
     let h_sys = target.house_system.unwrap_or(HouseSystem::Regiomontanus);
     let (solar_return, planetary_returns) =
@@ -270,14 +301,15 @@ pub fn calculate_predictive_suite(
     let transit_dt = CalendarDateTime::new(
         target.date.year, target.date.month, target.date.day, target_hour, target_minute, 0.0,
     );
-    let transits = calculate_transits_with_tz(
-        transit_dt, natal.location, &all_natal_points, natal.timezone_id,
-    ).unwrap_or_default();
+    let transits = calculate_transits_with_options(
+        transit_dt, natal.location, &all_natal_points, natal.timezone_id, ephemeris_options,
+    )
+    .unwrap_or_default();
 
     let (age, _) = completed_age(birth_date, target.date);
     let eps = natal.true_obliquity_deg.unwrap_or(MEAN_OBLIQUITY_J2000_DEG);
     let primary_directions = calculate_primary_directions(
-        natal.planets, natal.ascendant, natal.midheaven, natal.location.latitude, eps, age as f64, 100.0,
+        natal.planets, natal.ascendant, natal.midheaven, natal.location.latitude, eps, age as f64, PRIMARY_DIRECTION_MAX_ARC_DEG,
     );
 
     PredictiveSuite {
@@ -298,119 +330,4 @@ pub fn calculate_predictive_suite(
 }
 
 #[cfg(test)]
-mod tests {
-    use super::*;
-
-    const SAMPLE_PLANETS: [(&str, f64); 9] = [
-        ("Sun", 280.0), ("Moon", 45.0), ("Mercury", 270.0), ("Venus", 310.0),
-        ("Mars", 15.0), ("Jupiter", 195.0), ("Saturn", 120.0), ("Rahu", 190.0), ("Ketu", 10.0),
-    ];
-
-    #[test]
-    fn test_predictive_suite() {
-        let natal = NatalPredictiveContext {
-            birth_dt: CalendarDateTime::new(1990, 5, 15, 14, 30, 0.0),
-            location: GeoCoordinate::new(37.5665, 126.9780),
-            timezone_id: Some("Asia/Seoul"),
-            ascendant: 180.0,
-            midheaven: 90.0,
-            planets: &SAMPLE_PLANETS,
-            true_obliquity_deg: Some(23.44),
-        };
-        let target = PredictiveTarget {
-            date: CalendarDate::new(2026, 5, 15),
-            hour: Some(14),
-            minute: Some(30),
-            house_system: Some(HouseSystem::Regiomontanus),
-        };
-        let suite = calculate_predictive_suite(&natal, target);
-
-        assert_eq!(suite.age, 36);
-        assert_eq!(suite.profection.profected_house, 1);
-        assert!(suite.solar_arc.arc_degrees > 30.0);
-        assert!(suite.solar_return.is_some());
-        assert!(!suite.primary_directions.is_empty());
-
-        for c in &suite.solar_arc.contacts {
-            assert!(!c.moving_body.starts_with("Dir "), "Unexpected prefix: {}", c.moving_body);
-            assert!(!c.natal_body.starts_with("Nat "), "Unexpected prefix: {}", c.natal_body);
-        }
-        if let Some(ref sec) = suite.secondary_progression {
-            for c in &sec.contacts {
-                assert!(!c.moving_body.starts_with("Prog "), "Unexpected prefix: {}", c.moving_body);
-                assert!(!c.natal_body.starts_with("Nat "), "Unexpected prefix: {}", c.natal_body);
-            }
-        }
-        let sun_returns: Vec<_> = suite.planetary_returns.iter().filter(|r| r.return_body == "Sun").collect();
-        assert_eq!(sun_returns.len(), 1);
-        assert!((sun_returns[0].exact_jd_ut1 - suite.solar_return.as_ref().unwrap().exact_jd_ut1).abs() < 1e-9);
-    }
-
-    #[test]
-    fn test_annual_profection_birthday_boundary() {
-        let natal_planets = [("Sun", 50.0), ("Moon", 120.0)];
-        let birth = CalendarDate::new(1990, 5, 15);
-        let prof_before = calculate_annual_profection(birth, CalendarDate::new(2026, 5, 14), 15.0, &natal_planets);
-        assert_eq!((prof_before.target_age, prof_before.profected_house), (35, 12));
-        let prof_on = calculate_annual_profection(birth, CalendarDate::new(2026, 5, 15), 15.0, &natal_planets);
-        assert_eq!((prof_on.target_age, prof_on.profected_house), (36, 1));
-    }
-
-    #[test]
-    fn test_true_solar_arc_calculation() {
-        let natal_planets = [("Sun", 54.32), ("Moon", 120.0), ("Venus", 80.0)];
-        let (arc, directed) = calculate_solar_arc(1990, 5, 15, 2026, 5, 15, &natal_planets);
-        assert!(arc > 34.0 && arc < 37.0);
-        let dir_sun = directed.iter().find(|p| p.name == "Sun").unwrap();
-        assert!((dir_sun.directed_longitude - (54.32 + arc).rem_euclid(360.0)).abs() < 1e-4);
-    }
-
-    #[test]
-    fn test_transits_reject_invalid_timezone() {
-        let res = calculate_transits_with_tz(
-            CalendarDateTime::new(2026, 5, 15, 12, 0, 0.0),
-            GeoCoordinate::new(37.5665, 126.9780),
-            &SAMPLE_PLANETS,
-            Some("Invalid/Timezone_Name"),
-        );
-        assert!(res.is_err(), "Invalid timezone must error instead of silently using UTC");
-    }
-
-    #[test]
-    fn test_equatorial_and_ascensional_difference() {
-        let (ra90, dec90) = ecliptic_to_equatorial(90.0, MEAN_OBLIQUITY_J2000_DEG);
-        assert!((ra90 - 90.0).abs() < 1e-5);
-        assert!((dec90 - MEAN_OBLIQUITY_J2000_DEG).abs() < 1e-5);
-        assert!(ascensional_difference(20.0, 0.0).abs() < 1e-5);
-        let ad_seoul = ascensional_difference(MEAN_OBLIQUITY_J2000_DEG, 37.5665);
-        assert!(ad_seoul > 15.0 && ad_seoul < 25.0);
-    }
-
-    #[test]
-    fn test_planetary_return_and_transit_search() {
-        let returns = calculate_planetary_return(&PlanetaryReturnRequest {
-            birth_dt: CalendarDateTime::new(1990, 5, 15, 14, 30, 0.0),
-            location: GeoCoordinate::new(37.5665, 126.9780),
-            timezone_id: Some("Asia/Seoul"),
-            target_year: 2026,
-            return_body_name: "Sun",
-            house_system: None,
-            aspect_max_orb: Some(2.0),
-        })
-        .expect("Solar return calculation should succeed");
-        assert_eq!(returns.len(), 1);
-        assert!(returns[0].natal_aspects.iter().any(|a| a.return_point == "Sun" && a.natal_point == "Sun" && a.orb < 0.01));
-
-        let query = TransitSearchQuery {
-            start_year: 2026, start_month: 1, start_day: 1,
-            end_year: 2026, end_month: 6, end_day: 30,
-            moving_bodies: Some(vec!["Jupiter".to_string(), "Mars".to_string()]),
-            natal_targets: Some(vec!["Sun".to_string(), "MC".to_string()]),
-            aspect_types: Some(vec!["Conjunction".to_string(), "Trine".to_string()]),
-        };
-        let hits = find_transit_events(&query, &[("Sun", 45.0), ("MC", 120.0)]).expect("Search should succeed");
-        assert!(!hits.is_empty());
-        assert!(matches_natal_target("IC", "Cusp 4"));
-        assert!(matches_natal_target("DSC", "Cusp 7"));
-    }
-}
+mod tests;

@@ -7,6 +7,8 @@ use fortune_core::western::predictive::{
     SolarArcBody, SolarArcResult, SolarReturnResult, TransitContact,
 };
 
+use super::types_western::FfiWesternHouseSystem;
+
 #[derive(Debug, Clone, PartialEq, Eq, uniffi::Record)]
 pub struct FfiPredictiveSuiteRequest {
     pub target_year: i32,
@@ -14,7 +16,7 @@ pub struct FfiPredictiveSuiteRequest {
     pub target_day: i32,
     pub target_hour: Option<i32>,
     pub target_minute: Option<i32>,
-    pub house_system: Option<String>,
+    pub house_system: Option<FfiWesternHouseSystem>,
 }
 
 #[derive(Debug, Clone, PartialEq, uniffi::Record)]

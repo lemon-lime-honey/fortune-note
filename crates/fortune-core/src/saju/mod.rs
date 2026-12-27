@@ -26,6 +26,7 @@ pub const HEAVENLY_STEMS: [&str; 10] = ["갑", "을", "병", "정", "무", "기"
 pub const HEAVENLY_STEMS_HANJA: [&str; 10] = ["甲", "乙", "丙", "丁", "戊", "己", "庚", "辛", "壬", "癸"];
 pub const EARTHLY_BRANCHES: [&str; 12] = ["자", "축", "인", "묘", "진", "사", "오", "미", "신", "유", "술", "해"];
 pub const EARTHLY_BRANCHES_HANJA: [&str; 12] = ["子", "丑", "寅", "卯", "辰", "巳", "午", "未", "申", "酉", "戌", "亥"];
+pub const DAEUN_PERIOD_COUNT: u8 = 10;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
 pub struct Pillar {
@@ -128,8 +129,8 @@ fn build_daeun_periods(
     term_diff_days: f64,
     is_forward: bool,
 ) -> (u32, Vec<DaeUnPeriod>) {
-    let daeun_number = (term_diff_days / 3.0).round().clamp(1.0, 10.0) as u32;
-    let periods = (1..=10u8)
+    let daeun_number = (term_diff_days / 3.0).round().clamp(1.0, f64::from(DAEUN_PERIOD_COUNT)) as u32;
+    let periods = (1..=DAEUN_PERIOD_COUNT)
         .map(|i| DaeUnPeriod {
             order: i,
             start_age: daeun_number + ((i - 1) as u32 * 10),
