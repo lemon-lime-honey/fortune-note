@@ -51,25 +51,15 @@ fn body_tropical_lon(ephem: &EphemerisSnapshot, name: &str, default_val: f64) ->
 fn compute_fixed_star_bundle(
     ctx: &TraditionalBuildContext<'_>,
 ) -> (Vec<fixed_stars::FixedStarInfo>, Vec<fixed_stars::FixedStarConjunction>) {
-    let fixed_stars = fixed_stars::calculate_traditional_fixed_stars(
+    fixed_stars::compute_chart_fixed_star_bundle(
         ctx.ephem.jd_tt,
         ctx.latitude,
         ctx.ephem.true_obliquity_deg,
-    );
-    let dsc = (ctx.ascendant + 180.0).rem_euclid(360.0);
-    let ic = (ctx.midheaven + 180.0).rem_euclid(360.0);
-    let mut star_check_bodies = ctx.planet_pos_tuples.to_vec();
-    star_check_bodies.push(("Ascendant", ctx.ascendant));
-    star_check_bodies.push(("Midheaven", ctx.midheaven));
-    star_check_bodies.push(("Descendant", dsc));
-    star_check_bodies.push(("Imum Coeli", ic));
-
-    let conjunctions = fixed_stars::detect_fixed_star_conjunctions(
-        &fixed_stars,
-        &star_check_bodies,
+        ctx.planet_pos_tuples,
+        ctx.ascendant,
+        ctx.midheaven,
         DEFAULT_FIXED_STAR_MAX_ORB,
-    );
-    (fixed_stars, conjunctions)
+    )
 }
 
 fn build_planet_dignities(
@@ -132,19 +122,19 @@ fn build_arabic_parts(
     sun_lon: f64,
     moon_lon: f64,
 ) -> Vec<parts::ArabicPart> {
-    parts::calculate_arabic_parts(
-        ctx.ascendant,
+    parts::calculate_arabic_parts_from_context(&parts::LotCalcContext {
+        ascendant: ctx.ascendant,
         sun_lon,
         moon_lon,
-        body_tropical_lon(ctx.ephem, "Mercury", 0.0),
-        body_tropical_lon(ctx.ephem, "Venus", 0.0),
-        body_tropical_lon(ctx.ephem, "Mars", 0.0),
-        body_tropical_lon(ctx.ephem, "Jupiter", 0.0),
-        body_tropical_lon(ctx.ephem, "Saturn", 0.0),
-        ctx.cusps,
-        ctx.is_day_chart,
-        ctx.is_male,
-    )
+        mercury_lon: body_tropical_lon(ctx.ephem, "Mercury", 0.0),
+        venus_lon: body_tropical_lon(ctx.ephem, "Venus", 0.0),
+        mars_lon: body_tropical_lon(ctx.ephem, "Mars", 0.0),
+        jupiter_lon: body_tropical_lon(ctx.ephem, "Jupiter", 0.0),
+        saturn_lon: body_tropical_lon(ctx.ephem, "Saturn", 0.0),
+        cusps: ctx.cusps,
+        is_day_chart: ctx.is_day_chart,
+        is_male: ctx.is_male,
+    })
 }
 
 /// Assemble the complete William Lilly medieval dataset for quadrant house charts.

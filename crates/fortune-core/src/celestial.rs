@@ -27,6 +27,23 @@ pub const ZODIAC_SIGNS: [&str; 12] = [
     "Libra", "Scorpio", "Sagittarius", "Capricorn", "Aquarius", "Pisces",
 ];
 
+/// Normalize an ecliptic longitude to `(sign_index, sign_degree)` in `0..=11` and `[0.0, 30.0)`.
+#[inline]
+pub fn longitude_to_sign_and_degree(longitude_deg: f64) -> (u8, f64) {
+    let mut norm = longitude_deg.rem_euclid(360.0);
+    if (360.0 - norm) < 1e-12 {
+        norm = 0.0;
+    }
+    let sign_index = ((norm / 30.0).floor() as u8) % 12;
+    let raw_deg = norm - (f64::from(sign_index) * 30.0);
+    let sign_degree = if raw_deg.abs() < 1e-12 {
+        0.0
+    } else {
+        raw_deg.clamp(0.0, 30.0 - 1e-12)
+    };
+    (sign_index, sign_degree)
+}
+
 /// Calendar date (year, month, day).
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
 pub struct CalendarDate {

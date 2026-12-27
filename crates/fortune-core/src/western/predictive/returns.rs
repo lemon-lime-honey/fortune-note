@@ -3,14 +3,18 @@ use vedaksha::astro::houses::{compute_houses, HouseSystem};
 use vedaksha::ephem::julian::calendar_to_jd;
 
 use crate::celestial::{
-    format_jd_utc_seconds, jd_to_calendar, matches_western_body, normalize_western_body_name,
-    CalendarDateTime, GeoCoordinate, DIURNAL_ROTATION_DEG_PER_DAY, TROPICAL_YEAR_DAYS,
+    format_jd_utc_seconds, jd_to_calendar, longitude_to_sign_and_degree, matches_western_body,
+    normalize_western_body_name, CalendarDateTime, GeoCoordinate, DIURNAL_ROTATION_DEG_PER_DAY,
+    TROPICAL_YEAR_DAYS,
 };
 use crate::ephemeris::{compute_ephemeris, find_solar_longitude_moment, EphemerisSnapshot};
 use crate::timezone::resolve_local_to_utc_with_tz;
 use crate::western::aspects::is_aspect_applying;
 use super::progressions::{PredictiveAspect, ProgressedBody};
-use super::{body_from_name, find_aspect_with_target, get_body_tropical_lon, separation_error};
+use super::{
+    bisect_body_separation_jd, body_from_name, find_aspect_with_target, get_body_tropical_lon,
+    separation_error,
+};
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct ReturnAspectContact {
@@ -169,7 +173,7 @@ fn find_return_jds(
         let e1 = separation_error(next_lon, natal_target_lon, 0.0);
 
         if e0.abs() < 12.0 && e1.abs() < 12.0 && (e0 * e1 <= 0.0) && (e0 != e1) {
-            let cand_jd = refine_return_bisection(vbody, cur_t, next_t, prev_lon, natal_target_lon);
+            let cand_jd = bisect_body_separation_jd(vbody, cur_t, next_t, e0, natal_target_lon, 0.0, 16, 1e-5);
             if !exact_jds.iter().any(|&u: &f64| (u - cand_jd).abs() < 0.25) {
                 exact_jds.push(cand_jd);
             }
@@ -178,33 +182,6 @@ fn find_return_jds(
         prev_lon = next_lon;
     }
     Ok(exact_jds)
-}
-
-fn refine_return_bisection(
-    vbody: vedaksha::ephem::bodies::Body,
-    mut left_t: f64,
-    mut right_t: f64,
-    prev_lon: f64,
-    natal_target_lon: f64,
-) -> f64 {
-    for _ in 0..16 {
-        let mid_t = (left_t + right_t) * 0.5;
-        let Ok(mid_lon) = get_body_tropical_lon(vbody, mid_t) else {
-            break;
-        };
-        let mid_e = separation_error(mid_lon, natal_target_lon, 0.0);
-        if mid_e.abs() < 1e-5 {
-            return mid_t;
-        }
-        let left_lon = get_body_tropical_lon(vbody, left_t).unwrap_or(prev_lon);
-        let e_left = separation_error(left_lon, natal_target_lon, 0.0);
-        if e_left * mid_e <= 0.0 {
-            right_t = mid_t;
-        } else {
-            left_t = mid_t;
-        }
-    }
-    left_t
 }
 
 fn compute_internal_return_aspects(ephem: &EphemerisSnapshot, orb_limit: f64) -> Vec<PredictiveAspect> {
@@ -253,7 +230,7 @@ fn build_return_at_jd(
 
     for b in &return_ephem.bodies {
         let lon = b.tropical_longitude;
-        let sign_index = (lon / 30.0).floor() as u8 % 12;
+        let (sign_index, sign_degree) = longitude_to_sign_and_degree(lon);
         if matches_western_body(&b.name, return_body_name) {
             cur_lon = lon;
             cur_spd = b.speed;
@@ -263,7 +240,7 @@ fn build_return_at_jd(
             name: normalize_western_body_name(&b.name),
             progressed_longitude: lon,
             sign_index,
-            sign_degree: lon - (sign_index as f64 * 30.0),
+            sign_degree,
             is_retrograde: b.is_retrograde,
         });
     }

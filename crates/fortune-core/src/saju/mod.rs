@@ -11,7 +11,7 @@ use serde::{Deserialize, Serialize};
 use thiserror::Error;
 use vedaksha::ephem::julian::calendar_to_jd;
 
-use crate::celestial::{ecliptic_to_equatorial, NAIBOD_DAILY_RATE_DEG};
+use crate::celestial::{ecliptic_to_equatorial, NAIBOD_DAILY_RATE_DEG, TROPICAL_YEAR_DAYS};
 use crate::ephemeris::{find_solar_longitude_moment, EphemerisError, EphemerisSnapshot};
 
 #[derive(Error, Debug)]
@@ -133,7 +133,7 @@ fn build_daeun_periods(
         .map(|i| DaeUnPeriod {
             order: i,
             start_age: daeun_number + ((i - 1) as u32 * 10),
-            start_jd: jd + term_diff_days + ((i - 1) as f64 * 10.0 * 365.25),
+            start_jd: jd + term_diff_days + ((i - 1) as f64 * 10.0 * TROPICAL_YEAR_DAYS),
             pillar: calculate_daeun_pillar(month_stem, month_branch, i, is_forward),
         })
         .collect();

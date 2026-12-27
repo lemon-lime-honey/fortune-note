@@ -3,14 +3,14 @@ use vedaksha::ephem::bodies::Body;
 use vedaksha::ephem::julian::calendar_to_jd;
 
 use crate::celestial::{
-    format_jd_utc_seconds, jd_to_calendar, normalize_western_body_name, CalendarDateTime,
-    GeoCoordinate,
+    format_jd_utc_seconds, jd_to_calendar, longitude_to_sign_and_degree,
+    normalize_western_body_name, CalendarDateTime, GeoCoordinate,
 };
 use crate::ephemeris::{compute_ephemeris, EphemerisSnapshot};
 use crate::timezone::resolve_local_to_utc_with_tz;
 use crate::western::aspects::is_aspect_applying;
 use super::{
-    body_from_name, find_aspect_with_target, get_body_tropical_lon,
+    bisect_body_separation_jd, body_from_name, find_aspect_with_target, get_body_tropical_lon,
     get_body_tropical_lon_and_speed, separation_error,
 };
 
@@ -157,14 +157,14 @@ fn build_transit_snapshots(ephem: &EphemerisSnapshot) -> Vec<TransitPlanetSnapsh
         .bodies
         .iter()
         .map(|b| {
-            let sign_idx = ((b.tropical_longitude / 30.0).floor() as u32) % 12;
+            let (s_idx, sign_degree) = longitude_to_sign_and_degree(b.tropical_longitude);
             TransitPlanetSnapshot {
                 name: normalize_western_body_name(&b.name),
                 tropical_longitude: b.tropical_longitude,
                 speed: b.speed,
                 is_retrograde: b.is_retrograde,
-                sign_index: sign_idx,
-                sign_degree: b.tropical_longitude - (sign_idx as f64 * 30.0),
+                sign_index: u32::from(s_idx),
+                sign_degree,
             }
         })
         .collect()
@@ -238,33 +238,6 @@ fn filter_natal_points<'a>(
         .collect()
 }
 
-fn bisect_exact_transit_jd(
-    vbody: Body,
-    mut left_t: f64,
-    mut right_t: f64,
-    mut left_e: f64,
-    nat_lon: f64,
-    target_sep: f64,
-) -> f64 {
-    for _ in 0..12 {
-        let mid_t = (left_t + right_t) * 0.5;
-        let Ok(mid_lon) = get_body_tropical_lon(vbody, mid_t) else {
-            break;
-        };
-        let mid_e = separation_error(mid_lon, nat_lon, target_sep);
-        if mid_e.abs() < 1e-4 {
-            return mid_t;
-        }
-        if left_e * mid_e <= 0.0 {
-            right_t = mid_t;
-        } else {
-            left_t = mid_t;
-            left_e = mid_e;
-        }
-    }
-    (left_t + right_t) * 0.5
-}
-
 type RawTransitHit = (f64, String, String, f64, String, f64);
 
 fn scan_body_transit_hits(
@@ -289,7 +262,9 @@ fn scan_body_transit_hits(
             let e0 = separation_error(prev_lon, spec.natal_lon, spec.target_sep);
             let e1 = separation_error(next_lon, spec.natal_lon, spec.target_sep);
             if e0.abs() < 12.0 && e1.abs() < 12.0 && (e0 * e1 <= 0.0) && (e0 != e1) {
-                let hit_jd = bisect_exact_transit_jd(vbody, cur_t, next_t, e0, spec.natal_lon, spec.target_sep);
+                let hit_jd = bisect_body_separation_jd(
+                    vbody, cur_t, next_t, e0, spec.natal_lon, spec.target_sep, 12, 1e-4,
+                );
                 hits.push((
                     hit_jd,
                     moving_name.to_string(),

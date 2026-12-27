@@ -8,6 +8,7 @@ mod catalog;
 use serde::{Deserialize, Serialize};
 use vedaksha::ephem::stars::mean_ecliptic_of_date;
 
+use crate::celestial::longitude_to_sign_and_degree;
 use catalog::TRADITIONAL_STARS;
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
@@ -57,8 +58,7 @@ pub fn calculate_traditional_fixed_stars(
         .map(|def| {
             let (raw_lon, lat) = mean_ecliptic_of_date(&def.star, jd_tt);
             let lon = raw_lon.rem_euclid(360.0);
-            let sign_index = (lon / 30.0).floor() as u8 % 12;
-            let sign_degree = lon - (sign_index as f64 * 30.0);
+            let (sign_index, sign_degree) = longitude_to_sign_and_degree(lon);
 
             let sin_dec = lat.to_radians().sin() * eps_rad.cos()
                 + lat.to_radians().cos() * eps_rad.sin() * lon.to_radians().sin();
@@ -156,6 +156,29 @@ pub fn detect_fixed_star_conjunctions(
     }
 
     conjunctions
+}
+
+/// Compute all 31 elite fixed stars and conjunctions against `planet_pos_tuples` plus the 4 angles (`ASC, MC, DSC, IC`).
+pub fn compute_chart_fixed_star_bundle(
+    jd_tt: f64,
+    observer_lat: f64,
+    obliquity_deg: f64,
+    planet_pos_tuples: &[(&str, f64)],
+    ascendant: f64,
+    midheaven: f64,
+    max_orb: f64,
+) -> (Vec<FixedStarInfo>, Vec<FixedStarConjunction>) {
+    let stars = calculate_traditional_fixed_stars(jd_tt, observer_lat, obliquity_deg);
+    let dsc = (ascendant + 180.0).rem_euclid(360.0);
+    let ic = (midheaven + 180.0).rem_euclid(360.0);
+    let mut check_bodies = Vec::with_capacity(planet_pos_tuples.len() + 4);
+    check_bodies.extend_from_slice(planet_pos_tuples);
+    check_bodies.push(("Ascendant", ascendant));
+    check_bodies.push(("Midheaven", midheaven));
+    check_bodies.push(("Descendant", dsc));
+    check_bodies.push(("Imum Coeli", ic));
+    let conjunctions = detect_fixed_star_conjunctions(&stars, &check_bodies, max_orb);
+    (stars, conjunctions)
 }
 
 #[cfg(test)]

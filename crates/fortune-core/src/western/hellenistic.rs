@@ -8,6 +8,7 @@
 
 use serde::{Deserialize, Serialize};
 
+use crate::celestial::longitude_to_sign_and_degree;
 use super::aspects::{self, TraditionalAspect};
 use super::dignity::{ClassicalPlanet, DOMICILE_RULERS, EXALTATIONS};
 use super::fixed_stars::{self, FixedStarConjunction};
@@ -80,10 +81,8 @@ pub struct HellenisticInput<'a> {
 }
 
 fn build_angle_points(ascendant: f64, midheaven: f64, cusps: &[f64; 12]) -> HellenisticAnglePoints {
-    let asc_sign = ((ascendant / 30.0).floor() as u8) % 12;
-    let asc_deg = ascendant - (asc_sign as f64 * 30.0);
-    let mc_sign = ((midheaven / 30.0).floor() as u8) % 12;
-    let mc_deg = midheaven - (mc_sign as f64 * 30.0);
+    let (asc_sign, asc_deg) = longitude_to_sign_and_degree(ascendant);
+    let (mc_sign, mc_deg) = longitude_to_sign_and_degree(midheaven);
     let mc_house = super::determine_house(midheaven, cusps);
 
     HellenisticAnglePoints {
@@ -108,8 +107,7 @@ fn build_planet_conditions(
         let Some(cp) = ClassicalPlanet::from_name(name) else {
             continue;
         };
-        let sign_index = ((lon / 30.0).floor() as u8) % 12;
-        let sign_degree = lon - (sign_index as f64 * 30.0);
+        let (sign_index, sign_degree) = longitude_to_sign_and_degree(lon);
         let opp_sign = (sign_index + 6) % 12;
 
         let is_in_domicile = DOMICILE_RULERS[sign_index as usize] == cp;
@@ -170,36 +168,30 @@ pub fn calculate_hellenistic_data(input: &HellenisticInput<'_>) -> HellenisticDa
 
     let sun_lon = find_lon(input.planet_pos_tuples, "Sun");
     let moon_lon = find_lon(input.planet_pos_tuples, "Moon");
-    let lots = parts::calculate_hellenistic_lots(
-        input.ascendant,
+    let lots = parts::calculate_hellenistic_lots_from_context(&parts::LotCalcContext {
+        ascendant: input.ascendant,
         sun_lon,
         moon_lon,
-        find_lon(input.planet_pos_tuples, "Mercury"),
-        find_lon(input.planet_pos_tuples, "Venus"),
-        find_lon(input.planet_pos_tuples, "Mars"),
-        find_lon(input.planet_pos_tuples, "Jupiter"),
-        find_lon(input.planet_pos_tuples, "Saturn"),
-        input.cusps,
-        input.is_day_chart,
-        input.is_male,
-    );
+        mercury_lon: find_lon(input.planet_pos_tuples, "Mercury"),
+        venus_lon: find_lon(input.planet_pos_tuples, "Venus"),
+        mars_lon: find_lon(input.planet_pos_tuples, "Mars"),
+        jupiter_lon: find_lon(input.planet_pos_tuples, "Jupiter"),
+        saturn_lon: find_lon(input.planet_pos_tuples, "Saturn"),
+        cusps: input.cusps,
+        is_day_chart: input.is_day_chart,
+        is_male: input.is_male,
+    });
 
     let aspects = aspects::calculate_traditional_aspects(input.planet_tuples);
-
-    let stars = fixed_stars::calculate_traditional_fixed_stars(
+    let (_, fixed_star_conjunctions) = fixed_stars::compute_chart_fixed_star_bundle(
         input.jd_tt,
         input.observer_lat,
         input.obliquity_deg,
+        input.planet_pos_tuples,
+        input.ascendant,
+        input.midheaven,
+        input.fixed_star_max_orb,
     );
-    let dsc = (input.ascendant + 180.0).rem_euclid(360.0);
-    let ic = (input.midheaven + 180.0).rem_euclid(360.0);
-    let mut check_bodies = input.planet_pos_tuples.to_vec();
-    check_bodies.push(("Ascendant", input.ascendant));
-    check_bodies.push(("Midheaven", input.midheaven));
-    check_bodies.push(("Descendant", dsc));
-    check_bodies.push(("Imum Coeli", ic));
-    let fixed_star_conjunctions =
-        fixed_stars::detect_fixed_star_conjunctions(&stars, &check_bodies, input.fixed_star_max_orb);
 
     let prenatal_syzygy = syzygy::calculate_prenatal_syzygy_with_coords(input.jd_ut1, sun_lon, moon_lon).ok();
 

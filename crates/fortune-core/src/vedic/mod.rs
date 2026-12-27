@@ -21,9 +21,12 @@ use vedaksha::astro::houses::{compute_houses, HouseSystem};
 use vedaksha::math::angle::normalize_degrees;
 use vedaksha::vedic::dasha::vimshottari::DashaPeriod;
 use vedaksha::vedic::graha::Graha;
+use vedaksha::vedic::karaka::KarakaScheme;
 use vedaksha::vedic::nakshatra::Nakshatra;
 
+use crate::celestial::longitude_to_sign_and_degree;
 use crate::ephemeris::EphemerisSnapshot;
+pub use analysis::RASHI_NAMES;
 use dignity::{compute_classical_vedic_combustion, compute_vedic_dignity, parse_graha};
 pub use vargas::{calculate_varga_sign, calculate_varga_sign_and_degree, VargaDivision};
 
@@ -203,8 +206,7 @@ fn build_vedic_planets(
         .iter()
         .map(|b| {
             let sid_lon = normalize_degrees(b.sidereal_longitude);
-            let sign_index = ((sid_lon / 30.0).floor() as u8).min(11);
-            let sign_degree = (sid_lon - (sign_index as f64 * 30.0)).clamp(0.0, 30.0);
+            let (sign_index, sign_degree) = longitude_to_sign_and_degree(sid_lon);
             let house = ((sign_index as i16 - lagna_sign as i16 + 12) % 12 + 1) as u8;
             let nak = Nakshatra::from_longitude(sid_lon);
             let (dignity, combustion) = parse_graha(&b.name).map_or_else(
@@ -244,7 +246,7 @@ pub fn calculate_vedic_with_options(
 ) -> VedicChart {
     let house_result = compute_houses(ephem.ramc, latitude, ephem.true_obliquity_deg, HouseSystem::WholeSign);
     let lagna_sidereal = normalize_degrees(house_result.asc - ephem.true_ayanamsha_deg);
-    let lagna_sign = ((lagna_sidereal / 30.0).floor() as u8).min(11);
+    let (lagna_sign, _) = longitude_to_sign_and_degree(lagna_sidereal);
     let wholesign_bhavas = core::array::from_fn(|h| ((lagna_sign as usize + h) % 12) as f64 * 30.0);
 
     let mut planet_signs: HashMap<Graha, u8> = HashMap::new();
@@ -252,7 +254,8 @@ pub fn calculate_vedic_with_options(
     for b in &ephem.bodies {
         let sid_lon = normalize_degrees(b.sidereal_longitude);
         if let Some(g) = parse_graha(&b.name) {
-            planet_signs.insert(g, ((sid_lon / 30.0).floor() as u8).min(11));
+            let (s_idx, _) = longitude_to_sign_and_degree(sid_lon);
+            planet_signs.insert(g, s_idx);
             planet_lons.insert(g, sid_lon);
         }
     }
@@ -270,7 +273,7 @@ pub fn calculate_vedic_with_options(
         wholesign_bhavas,
         vargas,
         vimshottari_dashas: analysis::compute_vimshottari_dashas(moon_sid, ephem.jd_ut1, options.dasha_year_type),
-        chara_karakas: analysis::compute_chara_karakas(&planets),
+        chara_karakas: analysis::compute_chara_karakas(&planet_lons, KarakaScheme::Seven),
         drishti: analysis::compute_graha_drishti(&planets, lagna_sign),
         arudha_padas: analysis::compute_arudha_padas(lagna_sign, &planet_signs, &planet_lons),
         ashtakavarga: analysis::compute_ashtakavarga(&planet_signs, lagna_sign),

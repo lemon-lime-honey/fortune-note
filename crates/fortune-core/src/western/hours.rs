@@ -4,8 +4,8 @@
 
 use serde::{Deserialize, Serialize};
 
-use crate::celestial::{compute_solar_horizon_state, SolarHorizonState};
-use super::dignity::{ClassicalPlanet, DOMICILE_RULERS};
+use crate::celestial::{compute_solar_horizon_state, longitude_to_sign_and_degree, SolarHorizonState};
+use super::dignity::{dorothean_triplicity_rulers, ClassicalPlanet, DOMICILE_RULERS};
 
 /// Planetary day and hour chronocrators.
 #[derive(Debug, Clone, Serialize, Deserialize)]
@@ -184,8 +184,7 @@ pub fn calculate_planetary_hours(
     };
     let hour_ruler = CHALDEAN_ORDER[hour_idx];
 
-    let asc_sign = (asc_longitude / 30.0).floor() as u8 % 12;
-    let asc_degree = asc_longitude - (asc_sign as f64 * 30.0);
+    let (asc_sign, asc_degree) = longitude_to_sign_and_degree(asc_longitude);
     let asc_ruler = DOMICILE_RULERS[asc_sign as usize];
 
     let (is_radical, radicality_reason) = evaluate_radicality(asc_ruler, hour_ruler, asc_sign);
@@ -213,14 +212,9 @@ fn are_same_nature(p1: ClassicalPlanet, p2: ClassicalPlanet) -> bool {
 }
 
 fn are_same_triplicity(p1: ClassicalPlanet, p2: ClassicalPlanet, sign: u8) -> bool {
-    let triplicity = sign % 4;
-    let in_triplicity = |p: ClassicalPlanet, trip: u8| match trip {
-        0 => matches!(p, ClassicalPlanet::Sun | ClassicalPlanet::Jupiter | ClassicalPlanet::Saturn),
-        1 => matches!(p, ClassicalPlanet::Venus | ClassicalPlanet::Moon | ClassicalPlanet::Mars),
-        2 => matches!(p, ClassicalPlanet::Saturn | ClassicalPlanet::Mercury | ClassicalPlanet::Jupiter),
-        _ => matches!(p, ClassicalPlanet::Mars | ClassicalPlanet::Moon | ClassicalPlanet::Venus),
-    };
-    in_triplicity(p1, triplicity) && in_triplicity(p2, triplicity)
+    let (day_r, night_r, part_r) = dorothean_triplicity_rulers(sign);
+    let in_trip = |p: ClassicalPlanet| p == day_r || p == night_r || p == part_r;
+    in_trip(p1) && in_trip(p2)
 }
 
 #[cfg(test)]

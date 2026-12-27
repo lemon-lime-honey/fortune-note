@@ -9,6 +9,7 @@ use vedaksha::vedic::ashtakavarga::{
 };
 use vedaksha::vedic::dasha::vimshottari::compute_vimshottari;
 use vedaksha::vedic::graha::Graha;
+use vedaksha::vedic::karaka::{compute_karakas, Karaka, KarakaInput, KarakaScheme};
 use vedaksha::vedic::nakshatra::Nakshatra;
 use vedaksha::vedic::panchanga::{compute_karana, compute_panchanga_yoga};
 
@@ -20,7 +21,8 @@ use super::{
     VedicDrishtiInfo, VedicKarakaInfo, VedicPanchanga, VedicPlanet,
 };
 
-const RASHI_NAMES: [&str; 12] = [
+/// Canonical 12 sidereal Rashi display names (`Mesha (Aries)` .. `Meena (Pisces)`).
+pub const RASHI_NAMES: [&str; 12] = [
     "Mesha (Aries)", "Vrishabha (Taurus)", "Mithuna (Gemini)", "Karka (Cancer)",
     "Simha (Leo)", "Kanya (Virgo)", "Tula (Libra)", "Vrishchika (Scorpio)",
     "Dhanu (Sagittarius)", "Makara (Capricorn)", "Kumbha (Aquarius)", "Meena (Pisces)",
@@ -32,10 +34,18 @@ const TITHI_NAMES: [&str; 15] = [
     "Ekadashi", "Dwadashi", "Trayodashi", "Chaturdashi", "Purnima / Amavasya",
 ];
 
-const SEVEN_KARAKA_LABELS: [&str; 7] = [
-    "Atmakaraka (AK)", "Amatyakaraka (AmK)", "Bhratrikaraka (BK)", "Matrikaraka (MK)",
-    "Putrakaraka (PK)", "Gnatikaraka (GK)", "Darakaraka (DK)",
-];
+fn karaka_display_label(karaka: Karaka) -> &'static str {
+    match karaka {
+        Karaka::Atmakaraka => "Atmakaraka (AK)",
+        Karaka::Amatyakaraka => "Amatyakaraka (AmK)",
+        Karaka::Bhratrikaraka => "Bhratrikaraka (BK)",
+        Karaka::Matrikaraka => "Matrikaraka (MK)",
+        Karaka::Pitrikaraka => "Pitrikaraka (PiK)",
+        Karaka::Putrakaraka => "Putrakaraka (PK)",
+        Karaka::Gnatikaraka => "Gnatikaraka (GK)",
+        Karaka::Darakaraka => "Darakaraka (DK)",
+    }
+}
 
 const ARUDHA_META: [(&str, &str); 12] = [
     ("AL", "Arudha Lagna"), ("A2", "Dhana Pada"), ("A3", "Vikrama Pada"),
@@ -79,20 +89,27 @@ pub(crate) fn compute_vimshottari_dashas(
     }
 }
 
-pub(crate) fn compute_chara_karakas(planets: &[VedicPlanet]) -> Vec<VedicKarakaInfo> {
-    let mut candidates: Vec<(&str, f64)> = planets
-        .iter()
-        .filter(|p| p.name != "Rahu" && p.name != "Ketu")
-        .map(|p| (p.name.as_str(), p.sign_degree))
-        .collect();
-    candidates.sort_by(|a, b| b.1.partial_cmp(&a.1).unwrap_or(std::cmp::Ordering::Equal));
-    candidates
+pub(crate) fn compute_chara_karakas(
+    planet_lons: &HashMap<Graha, f64>,
+    scheme: KarakaScheme,
+) -> Vec<VedicKarakaInfo> {
+    let input = KarakaInput {
+        sun: planet_lons.get(&Graha::Sun).copied().unwrap_or(0.0),
+        moon: planet_lons.get(&Graha::Moon).copied().unwrap_or(0.0),
+        mars: planet_lons.get(&Graha::Mars).copied().unwrap_or(0.0),
+        mercury: planet_lons.get(&Graha::Mercury).copied().unwrap_or(0.0),
+        jupiter: planet_lons.get(&Graha::Jupiter).copied().unwrap_or(0.0),
+        venus: planet_lons.get(&Graha::Venus).copied().unwrap_or(0.0),
+        saturn: planet_lons.get(&Graha::Saturn).copied().unwrap_or(0.0),
+        rahu: Some(planet_lons.get(&Graha::Rahu).copied().unwrap_or(0.0)),
+        scheme,
+    };
+    compute_karakas(&input)
         .into_iter()
-        .zip(SEVEN_KARAKA_LABELS.iter())
-        .map(|((p_name, deg), &label)| VedicKarakaInfo {
-            karaka: label.to_string(),
-            planet: p_name.to_string(),
-            effective_degree: deg,
+        .map(|a| VedicKarakaInfo {
+            karaka: karaka_display_label(a.karaka).to_string(),
+            planet: format!("{:?}", a.planet),
+            effective_degree: a.degrees_in_sign,
         })
         .collect()
 }

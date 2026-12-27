@@ -3,7 +3,8 @@
 //! Based on Christian Astrology (1647) and classical Arabic/Hellenistic sources.
 
 use serde::{Deserialize, Serialize};
-use super::dignity::DOMICILE_RULERS;
+use crate::celestial::longitude_to_sign_and_degree;
+use super::dignity::{ClassicalPlanet, DOMICILE_RULERS};
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct ArabicPart {
@@ -17,16 +18,114 @@ pub struct ArabicPart {
     pub formula: String,
 }
 
-fn planet_short_code(planet: super::dignity::ClassicalPlanet) -> &'static str {
-    match planet {
-        super::dignity::ClassicalPlanet::Sun => "SUN",
-        super::dignity::ClassicalPlanet::Moon => "MON",
-        super::dignity::ClassicalPlanet::Mercury => "MER",
-        super::dignity::ClassicalPlanet::Venus => "VEN",
-        super::dignity::ClassicalPlanet::Mars => "MAR",
-        super::dignity::ClassicalPlanet::Jupiter => "JUP",
-        super::dignity::ClassicalPlanet::Saturn => "SAT",
+/// Bundled planetary and house context for Medieval Arabic Parts and Hellenistic Lots.
+#[derive(Debug, Clone, Copy)]
+pub struct LotCalcContext<'a> {
+    pub ascendant: f64,
+    pub sun_lon: f64,
+    pub moon_lon: f64,
+    pub mercury_lon: f64,
+    pub venus_lon: f64,
+    pub mars_lon: f64,
+    pub jupiter_lon: f64,
+    pub saturn_lon: f64,
+    pub cusps: &'a [f64; 12],
+    pub is_day_chart: bool,
+    pub is_male: bool,
+}
+
+impl LotCalcContext<'_> {
+    fn planet_longitude(&self, planet: ClassicalPlanet) -> f64 {
+        match planet {
+            ClassicalPlanet::Sun => self.sun_lon,
+            ClassicalPlanet::Moon => self.moon_lon,
+            ClassicalPlanet::Mercury => self.mercury_lon,
+            ClassicalPlanet::Venus => self.venus_lon,
+            ClassicalPlanet::Mars => self.mars_lon,
+            ClassicalPlanet::Jupiter => self.jupiter_lon,
+            ClassicalPlanet::Saturn => self.saturn_lon,
+        }
     }
+}
+
+fn planet_short_code(planet: ClassicalPlanet) -> &'static str {
+    match planet {
+        ClassicalPlanet::Sun => "SUN",
+        ClassicalPlanet::Moon => "MON",
+        ClassicalPlanet::Mercury => "MER",
+        ClassicalPlanet::Venus => "VEN",
+        ClassicalPlanet::Mars => "MAR",
+        ClassicalPlanet::Jupiter => "JUP",
+        ClassicalPlanet::Saturn => "SAT",
+    }
+}
+
+fn sect_reversible_lot(
+    ctx: &LotCalcContext<'_>,
+    name: &str,
+    day_add: f64,
+    day_sub: f64,
+    day_formula: &str,
+    night_formula: &str,
+) -> (f64, ArabicPart) {
+    let (lon, formula) = if ctx.is_day_chart {
+        ((ctx.ascendant + day_add - day_sub).rem_euclid(360.0), day_formula)
+    } else {
+        ((ctx.ascendant + day_sub - day_add).rem_euclid(360.0), night_formula)
+    };
+    (lon, create_part(name, lon, ctx.cusps, formula))
+}
+
+fn fortune_and_spirit(ctx: &LotCalcContext<'_>) -> ((f64, ArabicPart), (f64, ArabicPart)) {
+    let fortune = sect_reversible_lot(
+        ctx,
+        "Part of Fortune",
+        ctx.moon_lon,
+        ctx.sun_lon,
+        "ASC + MON - SUN",
+        "ASC + SUN - MON",
+    );
+    let spirit = sect_reversible_lot(
+        ctx,
+        "Part of Spirit",
+        ctx.sun_lon,
+        ctx.moon_lon,
+        "ASC + SUN - MON",
+        "ASC + MON - SUN",
+    );
+    (fortune, spirit)
+}
+
+fn build_substance_part(ctx: &LotCalcContext<'_>, house2_point: f64, point_code: &str) -> ArabicPart {
+    let (sign_idx, _) = longitude_to_sign_and_degree(house2_point);
+    let ruler_planet = DOMICILE_RULERS[sign_idx as usize];
+    let ruler_lon = ctx.planet_longitude(ruler_planet);
+    let lon = (ctx.ascendant + house2_point - ruler_lon).rem_euclid(360.0);
+    let formula = format!("ASC + {} - {}", point_code, planet_short_code(ruler_planet));
+    create_part("Part of Substance", lon, ctx.cusps, &formula)
+}
+
+/// Compute William Lilly / Arabic Parts from a bundled [`LotCalcContext`].
+pub fn calculate_arabic_parts_from_context(ctx: &LotCalcContext<'_>) -> Vec<ArabicPart> {
+    let mut parts = Vec::with_capacity(10);
+    let ((fortune_lon, fortune_part), (spirit_lon, spirit_part)) = fortune_and_spirit(ctx);
+    parts.push(fortune_part);
+    parts.push(spirit_part);
+    parts.push(sect_reversible_lot(ctx, "Lot of Eros", ctx.venus_lon, spirit_lon, "ASC + VEN - POS", "ASC + POS - VEN").1);
+    parts.push(sect_reversible_lot(ctx, "Lot of Victory", ctx.jupiter_lon, spirit_lon, "ASC + JUP - POS", "ASC + POS - JUP").1);
+    parts.push(sect_reversible_lot(ctx, "Lot of Necessity", fortune_lon, ctx.mercury_lon, "ASC + POF - MER", "ASC + MER - POF").1);
+    parts.push(sect_reversible_lot(ctx, "Lot of Courage", fortune_lon, ctx.mars_lon, "ASC + POF - MAR", "ASC + MAR - POF").1);
+    parts.push(sect_reversible_lot(ctx, "Lot of Nemesis", fortune_lon, ctx.saturn_lon, "ASC + POF - SAT", "ASC + SAT - POF").1);
+    parts.push(build_substance_part(ctx, ctx.cusps[1], "C2"));
+
+    let (marriage_lon, marriage_formula) = if ctx.is_male {
+        ((ctx.ascendant + ctx.venus_lon - ctx.saturn_lon).rem_euclid(360.0), "ASC + VEN - SAT")
+    } else {
+        ((ctx.ascendant + ctx.saturn_lon - ctx.venus_lon).rem_euclid(360.0), "ASC + SAT - VEN")
+    };
+    parts.push(create_part("Part of Marriage", marriage_lon, ctx.cusps, marriage_formula));
+    parts.push(sect_reversible_lot(ctx, "Part of Sickness", ctx.mars_lon, ctx.saturn_lon, "ASC + MAR - SAT", "ASC + SAT - MAR").1);
+    parts
 }
 
 pub fn calculate_arabic_parts(
@@ -42,122 +141,66 @@ pub fn calculate_arabic_parts(
     is_day_chart: bool,
     is_male: bool,
 ) -> Vec<ArabicPart> {
-    let mut parts = Vec::new();
-
-    // 1. Part of Fortune (Lot of Fortune - Moon's Lot)
-    let (fortune_lon, fortune_formula) = if is_day_chart {
-        ((ascendant + moon_lon - sun_lon).rem_euclid(360.0), "ASC + MON - SUN")
-    } else {
-        ((ascendant + sun_lon - moon_lon).rem_euclid(360.0), "ASC + SUN - MON")
-    };
-    parts.push(create_part("Part of Fortune", fortune_lon, cusps, fortune_formula));
-
-    // 2. Part of Spirit (Lot of Daimon - Sun's Lot)
-    let (spirit_lon, spirit_formula) = if is_day_chart {
-        ((ascendant + sun_lon - moon_lon).rem_euclid(360.0), "ASC + SUN - MON")
-    } else {
-        ((ascendant + moon_lon - sun_lon).rem_euclid(360.0), "ASC + MON - SUN")
-    };
-    parts.push(create_part("Part of Spirit", spirit_lon, cusps, spirit_formula));
-
-    // 3. Lot of Eros (Venus's Lot - Love, Passion, Desire)
-    // Paulus / Valens: Day: ASC + Venus - Spirit, Night: ASC + Spirit - Venus
-    let (eros_lon, eros_formula) = if is_day_chart {
-        ((ascendant + venus_lon - spirit_lon).rem_euclid(360.0), "ASC + VEN - POS")
-    } else {
-        ((ascendant + spirit_lon - venus_lon).rem_euclid(360.0), "ASC + POS - VEN")
-    };
-    parts.push(create_part("Lot of Eros", eros_lon, cusps, eros_formula));
-
-    // 4. Lot of Victory (Jupiter's Lot - Triumph, Success, Justice)
-    // Paulus / Valens: Day: ASC + Jupiter - Spirit, Night: ASC + Spirit - Jupiter
-    let (victory_lon, victory_formula) = if is_day_chart {
-        ((ascendant + jupiter_lon - spirit_lon).rem_euclid(360.0), "ASC + JUP - POS")
-    } else {
-        ((ascendant + spirit_lon - jupiter_lon).rem_euclid(360.0), "ASC + POS - JUP")
-    };
-    parts.push(create_part("Lot of Victory", victory_lon, cusps, victory_formula));
-
-    // 5. Lot of Necessity (Mercury's Lot - Constraints, Fate, Obligations)
-    // Paulus / Valens: Day: ASC + Fortune - Mercury, Night: ASC + Mercury - Fortune
-    let (necessity_lon, necessity_formula) = if is_day_chart {
-        ((ascendant + fortune_lon - mercury_lon).rem_euclid(360.0), "ASC + POF - MER")
-    } else {
-        ((ascendant + mercury_lon - fortune_lon).rem_euclid(360.0), "ASC + MER - POF")
-    };
-    parts.push(create_part("Lot of Necessity", necessity_lon, cusps, necessity_formula));
-
-    // 6. Lot of Courage (Mars's Lot - Boldness, Bravery, War)
-    // Paulus / Valens: Day: ASC + Fortune - Mars, Night: ASC + Mars - Fortune
-    let (courage_lon, courage_formula) = if is_day_chart {
-        ((ascendant + fortune_lon - mars_lon).rem_euclid(360.0), "ASC + POF - MAR")
-    } else {
-        ((ascendant + mars_lon - fortune_lon).rem_euclid(360.0), "ASC + MAR - POF")
-    };
-    parts.push(create_part("Lot of Courage", courage_lon, cusps, courage_formula));
-
-    // 7. Lot of Nemesis (Saturn's Lot - Retribution, Hidden Pitfalls)
-    // Paulus / Valens: Day: ASC + Fortune - Saturn, Night: ASC + Saturn - Fortune
-    let (nemesis_lon, nemesis_formula) = if is_day_chart {
-        ((ascendant + fortune_lon - saturn_lon).rem_euclid(360.0), "ASC + POF - SAT")
-    } else {
-        ((ascendant + saturn_lon - fortune_lon).rem_euclid(360.0), "ASC + SAT - POF")
-    };
-    parts.push(create_part("Lot of Nemesis", nemesis_lon, cusps, nemesis_formula));
-
-    // 8. Part of Substance / Wealth (2nd House cusp ruler derivative: ASC + Cusp2 - Ruler(Cusp2))
-    let cusp2 = cusps[1];
-    let cusp2_sign = (cusp2 / 30.0).floor() as usize % 12;
-    let ruler_cusp2_planet = DOMICILE_RULERS[cusp2_sign];
-    let ruler_cusp2_lon = match ruler_cusp2_planet {
-        super::dignity::ClassicalPlanet::Sun => sun_lon,
-        super::dignity::ClassicalPlanet::Moon => moon_lon,
-        super::dignity::ClassicalPlanet::Mercury => mercury_lon,
-        super::dignity::ClassicalPlanet::Venus => venus_lon,
-        super::dignity::ClassicalPlanet::Mars => mars_lon,
-        super::dignity::ClassicalPlanet::Jupiter => jupiter_lon,
-        super::dignity::ClassicalPlanet::Saturn => saturn_lon,
-    };
-    let substance_lon = (ascendant + cusp2 - ruler_cusp2_lon).rem_euclid(360.0);
-    let substance_formula = format!("ASC + C2 - {}", planet_short_code(ruler_cusp2_planet));
-    parts.push(create_part("Part of Substance", substance_lon, cusps, &substance_formula));
-
-    // 9. Part of Marriage
-    let (marriage_lon, marriage_formula) = if is_male {
-        ((ascendant + venus_lon - saturn_lon).rem_euclid(360.0), "ASC + VEN - SAT")
-    } else {
-        ((ascendant + saturn_lon - venus_lon).rem_euclid(360.0), "ASC + SAT - VEN")
-    };
-    parts.push(create_part("Part of Marriage", marriage_lon, cusps, marriage_formula));
-
-    // 10. Part of Sickness (Day: ASC + Mars - Saturn, Night: ASC + Saturn - Mars)
-    let (sickness_lon, sickness_formula) = if is_day_chart {
-        ((ascendant + mars_lon - saturn_lon).rem_euclid(360.0), "ASC + MAR - SAT")
-    } else {
-        ((ascendant + saturn_lon - mars_lon).rem_euclid(360.0), "ASC + SAT - MAR")
-    };
-    parts.push(create_part("Part of Sickness", sickness_lon, cusps, sickness_formula));
-
-    parts
+    calculate_arabic_parts_from_context(&LotCalcContext {
+        ascendant,
+        sun_lon,
+        moon_lon,
+        mercury_lon,
+        venus_lon,
+        mars_lon,
+        jupiter_lon,
+        saturn_lon,
+        cusps,
+        is_day_chart,
+        is_male,
+    })
 }
 
 /// Calculate authentic Hellenistic Lots for Whole Sign charts according to Vettius Valens
-/// (Anthologies Book II Ch. 18–38 & Book IV).
-///
-/// Implements the complete Valens Lot suite:
-/// 1. Lot of Fortune (`ASC + Moon - Sun` Day / `ASC + Sun - Moon` Night)
-/// 2. Lot of Spirit / Daimon (`ASC + Sun - Moon` Day / `ASC + Moon - Sun` Night)
-/// 3. Lot of Eros (`ASC + Spirit - Fortune` Day / `ASC + Fortune - Spirit` Night)
-/// 4. Lot of Necessity (`ASC + Fortune - Spirit` Day / `ASC + Spirit - Fortune` Night)
-/// 5. Lot of Courage / Deceit (`ASC + Mars - Sun` Day / `ASC + Sun - Mars` Night)
-/// 6. Lot of Victory (11th Whole Sign place from Lot of Fortune: `Fortune + 300°`)
-/// 7. Lot of Nemesis (`ASC + Fortune - Saturn` Day / `ASC + Saturn - Fortune` Night)
-/// 8. Part of Substance (`ASC + 2H Whole Sign Cusp - Ruler of 2nd Sign`, unreversed)
-/// 9. Lot of Marriage (Men) (`ASC + Venus - Sun`, unreversed per Valens II.38)
-/// 10. Lot of Marriage (Women) (`ASC + Mars - Moon`, unreversed per Valens II.38)
-/// 11. Lot of Marriage (General) (`ASC + Venus - Jupiter` Day / `ASC + Jupiter - Venus` Night per Valens II.37)
-/// 12. Lot of Basis (`ASC + min_arc(Fortune, Spirit)` where short arc < 180° is always projected from ASC)
-/// 13. Lot of Exaltation (`ASC + 19° Aries - Sun` Day / `ASC + 3° Taurus - Moon` Night)
+/// (Anthologies Book II Ch. 18–38 & Book IV) from a bundled [`LotCalcContext`].
+pub fn calculate_hellenistic_lots_from_context(ctx: &LotCalcContext<'_>) -> Vec<ArabicPart> {
+    let mut lots = Vec::with_capacity(13);
+    let ((fortune_lon, fortune_part), (spirit_lon, spirit_part)) = fortune_and_spirit(ctx);
+    lots.push(fortune_part);
+    lots.push(spirit_part);
+    lots.push(sect_reversible_lot(ctx, "Lot of Eros", spirit_lon, fortune_lon, "ASC + POS - POF", "ASC + POF - POS").1);
+    lots.push(sect_reversible_lot(ctx, "Lot of Necessity", fortune_lon, spirit_lon, "ASC + POF - POS", "ASC + POS - POF").1);
+    lots.push(sect_reversible_lot(ctx, "Lot of Courage", ctx.mars_lon, ctx.sun_lon, "ASC + MAR - SUN", "ASC + SUN - MAR").1);
+
+    let victory_lon = (fortune_lon + 300.0).rem_euclid(360.0);
+    lots.push(create_part("Lot of Victory", victory_lon, ctx.cusps, "POF + 300° (11th from Fortune)"));
+    lots.push(sect_reversible_lot(ctx, "Lot of Nemesis", fortune_lon, ctx.saturn_lon, "ASC + POF - SAT", "ASC + SAT - POF").1);
+
+    let second_house_point = (ctx.ascendant + 30.0).rem_euclid(360.0);
+    lots.push(build_substance_part(ctx, second_house_point, "H2"));
+
+    let marriage_men_lon = (ctx.ascendant + ctx.venus_lon - ctx.sun_lon).rem_euclid(360.0);
+    lots.push(create_part("Lot of Marriage (Men)", marriage_men_lon, ctx.cusps, "ASC + VEN - SUN"));
+
+    let marriage_women_lon = (ctx.ascendant + ctx.mars_lon - ctx.moon_lon).rem_euclid(360.0);
+    lots.push(create_part("Lot of Marriage (Women)", marriage_women_lon, ctx.cusps, "ASC + MAR - MON"));
+
+    lots.push(sect_reversible_lot(ctx, "Part of Marriage", ctx.venus_lon, ctx.jupiter_lon, "ASC + VEN - JUP", "ASC + JUP - VEN").1);
+
+    let arc_f_to_s = (spirit_lon - fortune_lon).rem_euclid(360.0);
+    let (basis_lon, basis_formula) = if arc_f_to_s <= 180.0 {
+        ((ctx.ascendant + arc_f_to_s).rem_euclid(360.0), "ASC + POS - POF (<180°)")
+    } else {
+        let arc_s_to_f = (fortune_lon - spirit_lon).rem_euclid(360.0);
+        ((ctx.ascendant + arc_s_to_f).rem_euclid(360.0), "ASC + POF - POS (<180°)")
+    };
+    lots.push(create_part("Lot of Basis", basis_lon, ctx.cusps, basis_formula));
+
+    let (exalt_lon, exalt_formula) = if ctx.is_day_chart {
+        ((ctx.ascendant + 19.0 - ctx.sun_lon).rem_euclid(360.0), "ASC + 19°Ari - SUN")
+    } else {
+        ((ctx.ascendant + 33.0 - ctx.moon_lon).rem_euclid(360.0), "ASC + 3°Tau - MON")
+    };
+    lots.push(create_part("Lot of Exaltation", exalt_lon, ctx.cusps, exalt_formula));
+
+    lots
+}
+
 pub fn calculate_hellenistic_lots(
     ascendant: f64,
     sun_lon: f64,
@@ -169,124 +212,26 @@ pub fn calculate_hellenistic_lots(
     saturn_lon: f64,
     cusps: &[f64; 12],
     is_day_chart: bool,
-    _is_male: bool,
+    is_male: bool,
 ) -> Vec<ArabicPart> {
-    let mut lots = Vec::with_capacity(13);
-
-    // 1. Lot of Fortune
-    let (fortune_lon, fortune_formula) = if is_day_chart {
-        ((ascendant + moon_lon - sun_lon).rem_euclid(360.0), "ASC + MON - SUN")
-    } else {
-        ((ascendant + sun_lon - moon_lon).rem_euclid(360.0), "ASC + SUN - MON")
-    };
-    lots.push(create_part("Part of Fortune", fortune_lon, cusps, fortune_formula));
-
-    // 2. Lot of Spirit (Daimon)
-    // Valens syzygy exception: when Sun and Moon are in the same sign (or exact opposition) causing
-    // Fortune and Spirit to fall in the same sign, Spirit is still recorded at its mathematical degree
-    // while Valens notes the next sign can act as the secondary action place.
-    let (spirit_lon, spirit_formula) = if is_day_chart {
-        ((ascendant + sun_lon - moon_lon).rem_euclid(360.0), "ASC + SUN - MON")
-    } else {
-        ((ascendant + moon_lon - sun_lon).rem_euclid(360.0), "ASC + MON - SUN")
-    };
-    lots.push(create_part("Part of Spirit", spirit_lon, cusps, spirit_formula));
-
-    // 3. Lot of Eros (Valens Book II & IV: Day: ASC + Spirit - Fortune, Night: ASC + Fortune - Spirit)
-    let (eros_lon, eros_formula) = if is_day_chart {
-        ((ascendant + spirit_lon - fortune_lon).rem_euclid(360.0), "ASC + POS - POF")
-    } else {
-        ((ascendant + fortune_lon - spirit_lon).rem_euclid(360.0), "ASC + POF - POS")
-    };
-    lots.push(create_part("Lot of Eros", eros_lon, cusps, eros_formula));
-
-    // 4. Lot of Necessity (Valens Book II & IV: Day: ASC + Fortune - Spirit, Night: ASC + Spirit - Fortune)
-    let (necessity_lon, necessity_formula) = if is_day_chart {
-        ((ascendant + fortune_lon - spirit_lon).rem_euclid(360.0), "ASC + POF - POS")
-    } else {
-        ((ascendant + spirit_lon - fortune_lon).rem_euclid(360.0), "ASC + POS - POF")
-    };
-    lots.push(create_part("Lot of Necessity", necessity_lon, cusps, necessity_formula));
-
-    // 5. Lot of Courage / Deceit (Valens: Day: ASC + Mars - Sun, Night: ASC + Sun - Mars)
-    let (courage_lon, courage_formula) = if is_day_chart {
-        ((ascendant + mars_lon - sun_lon).rem_euclid(360.0), "ASC + MAR - SUN")
-    } else {
-        ((ascendant + sun_lon - mars_lon).rem_euclid(360.0), "ASC + SUN - MAR")
-    };
-    lots.push(create_part("Lot of Courage", courage_lon, cusps, courage_formula));
-
-    // 6. Lot of Victory (Valens: 11th Whole Sign place of Accomplishment from Lot of Fortune)
-    let victory_lon = (fortune_lon + 300.0).rem_euclid(360.0);
-    lots.push(create_part("Lot of Victory", victory_lon, cusps, "POF + 300° (11th from Fortune)"));
-
-    // 7. Lot of Nemesis (Day: ASC + Fortune - Saturn, Night: ASC + Saturn - Fortune)
-    let (nemesis_lon, nemesis_formula) = if is_day_chart {
-        ((ascendant + fortune_lon - saturn_lon).rem_euclid(360.0), "ASC + POF - SAT")
-    } else {
-        ((ascendant + saturn_lon - fortune_lon).rem_euclid(360.0), "ASC + SAT - POF")
-    };
-    lots.push(create_part("Lot of Nemesis", nemesis_lon, cusps, nemesis_formula));
-
-    // 8. Part of Substance (Valens Whole Sign 2nd House Lot)
-    let asc_sign = ((ascendant.rem_euclid(360.0) / 30.0).floor() as usize) % 12;
-    let second_sign = (asc_sign + 1) % 12;
-    let ruler_second_planet = DOMICILE_RULERS[second_sign];
-    let ruler_second_lon = match ruler_second_planet {
-        super::dignity::ClassicalPlanet::Sun => sun_lon,
-        super::dignity::ClassicalPlanet::Moon => moon_lon,
-        super::dignity::ClassicalPlanet::Mercury => mercury_lon,
-        super::dignity::ClassicalPlanet::Venus => venus_lon,
-        super::dignity::ClassicalPlanet::Mars => mars_lon,
-        super::dignity::ClassicalPlanet::Jupiter => jupiter_lon,
-        super::dignity::ClassicalPlanet::Saturn => saturn_lon,
-    };
-    let second_house_point = (ascendant + 30.0).rem_euclid(360.0);
-    let ws_substance_lon = (ascendant + second_house_point - ruler_second_lon).rem_euclid(360.0);
-    let ws_formula = format!("ASC + H2 - {}", planet_short_code(ruler_second_planet));
-    lots.push(create_part("Part of Substance", ws_substance_lon, cusps, &ws_formula));
-
-    // 9. Lot of Marriage (Men) — Valens II.38: ASC + Venus - Sun (Day & Night)
-    let marriage_men_lon = (ascendant + venus_lon - sun_lon).rem_euclid(360.0);
-    lots.push(create_part("Lot of Marriage (Men)", marriage_men_lon, cusps, "ASC + VEN - SUN"));
-
-    // 10. Lot of Marriage (Women) — Valens II.38: ASC + Mars - Moon (Day & Night)
-    let marriage_women_lon = (ascendant + mars_lon - moon_lon).rem_euclid(360.0);
-    lots.push(create_part("Lot of Marriage (Women)", marriage_women_lon, cusps, "ASC + MAR - MON"));
-
-    // 11. Lot of Marriage (General) — Valens II.37: Day: ASC + Venus - Jupiter, Night: ASC + Jupiter - Venus
-    let (marriage_gen_lon, marriage_gen_formula) = if is_day_chart {
-        ((ascendant + venus_lon - jupiter_lon).rem_euclid(360.0), "ASC + VEN - JUP")
-    } else {
-        ((ascendant + jupiter_lon - venus_lon).rem_euclid(360.0), "ASC + JUP - VEN")
-    };
-    lots.push(create_part("Part of Marriage", marriage_gen_lon, cusps, marriage_gen_formula));
-
-    // 12. Lot of Basis (Valens: always projects the short arc < 180° between Fortune and Spirit from ASC)
-    let arc_f_to_s = (spirit_lon - fortune_lon).rem_euclid(360.0);
-    let (basis_lon, basis_formula) = if arc_f_to_s <= 180.0 {
-        ((ascendant + arc_f_to_s).rem_euclid(360.0), "ASC + POS - POF (<180°)")
-    } else {
-        let arc_s_to_f = (fortune_lon - spirit_lon).rem_euclid(360.0);
-        ((ascendant + arc_s_to_f).rem_euclid(360.0), "ASC + POF - POS (<180°)")
-    };
-    lots.push(create_part("Lot of Basis", basis_lon, cusps, basis_formula));
-
-    // 13. Lot of Exaltation (Valens: Day: ASC + 19° Aries - Sun, Night: ASC + 3° Taurus - Moon)
-    let (exalt_lon, exalt_formula) = if is_day_chart {
-        ((ascendant + 19.0 - sun_lon).rem_euclid(360.0), "ASC + 19°Ari - SUN")
-    } else {
-        ((ascendant + 33.0 - moon_lon).rem_euclid(360.0), "ASC + 3°Tau - MON")
-    };
-    lots.push(create_part("Lot of Exaltation", exalt_lon, cusps, exalt_formula));
-
-    lots
+    calculate_hellenistic_lots_from_context(&LotCalcContext {
+        ascendant,
+        sun_lon,
+        moon_lon,
+        mercury_lon,
+        venus_lon,
+        mars_lon,
+        jupiter_lon,
+        saturn_lon,
+        cusps,
+        is_day_chart,
+        is_male,
+    })
 }
 
 fn create_part(name: &str, lon: f64, cusps: &[f64; 12], formula: &str) -> ArabicPart {
     let norm_lon = lon.rem_euclid(360.0);
-    let sign_index = (norm_lon / 30.0).floor() as u8 % 12;
-    let sign_degree = (norm_lon - (sign_index as f64 * 30.0)).clamp(0.0, 29.999999999);
+    let (sign_index, sign_degree) = longitude_to_sign_and_degree(norm_lon);
     let ruler = DOMICILE_RULERS[sign_index as usize].name().to_string();
     let house_number = super::determine_house(norm_lon, cusps);
 

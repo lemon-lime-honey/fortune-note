@@ -10,7 +10,9 @@
 
 use serde::{Deserialize, Serialize};
 use super::aspects::{calculate_traditional_aspects, evaluate_aspect_kinematics};
-use super::dignity::{ClassicalPlanet, EssentialDignities, evaluate_essential_dignities};
+use super::dignity::{
+    evaluate_bodily_besiegement, evaluate_essential_dignities, ClassicalPlanet, EssentialDignities,
+};
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 pub struct MutualReception {
@@ -126,31 +128,6 @@ pub struct PerfectionReport {
     pub translation_of_light: Vec<String>,
     pub collection_of_light: Vec<String>,
     pub besiegement: Vec<String>,
-}
-
-/// Check if two angles are within a directed short arc between a and b.
-fn is_between_angles(test: f64, a: f64, b: f64) -> bool {
-    let diff = (b - a).rem_euclid(360.0);
-    if diff <= 180.0 {
-        // Short arc is from a to b
-        let dist = (test - a).rem_euclid(360.0);
-        dist > 0.001 && dist < diff - 0.001
-    } else {
-        // Short arc is from b to a
-        let rev_diff = (a - b).rem_euclid(360.0);
-        let dist = (test - b).rem_euclid(360.0);
-        dist > 0.001 && dist < rev_diff - 0.001
-    }
-}
-
-/// Angular distance on a circle (0.0 .. 180.0).
-fn angular_distance(a: f64, b: f64) -> f64 {
-    let diff = (a - b).abs() % 360.0;
-    if diff > 180.0 {
-        360.0 - diff
-    } else {
-        diff
-    }
 }
 
 /// Analyze traditional perfection mechanisms (Translation, Collection, Besiegement).
@@ -285,35 +262,18 @@ pub fn analyze_perfection_mechanisms(
         }
     }
 
-    // 3. Bodily Besiegement (Lilly CA p. 113)
-    // Target planet is between Mars and Saturn within combined moiety orbs.
+    // 3. Bodily Besiegement (Lilly CA p. 113) — shared moiety-based evaluator in `dignity`.
     let mars = planets.iter().find(|(n, _, _)| *n == "Mars");
     let saturn = planets.iter().find(|(n, _, _)| *n == "Saturn");
 
     if let (Some(&(_, m_lon, _)), Some(&(_, s_lon, _))) = (mars, saturn) {
-        let mars_saturn_dist = angular_distance(m_lon, s_lon);
-        // Bodily besiegement requires Mars and Saturn to be reasonably close (within ~17°)
-        let max_besiegement_span = ClassicalPlanet::Mars.moiety() + ClassicalPlanet::Saturn.moiety(); // 4.0 + 4.5 = 8.5° orbs each, span <= 17°
-
-        if mars_saturn_dist <= max_besiegement_span * 2.0 {
-            for &(p_name, p_lon, _) in planets {
-                if p_name == "Mars" || p_name == "Saturn" {
-                    continue;
-                }
-                if is_between_angles(p_lon, m_lon, s_lon) {
-                    let dist_m = angular_distance(p_lon, m_lon);
-                    let dist_s = angular_distance(p_lon, s_lon);
-
-                    let p_moiety = ClassicalPlanet::from_name(p_name).map_or(4.0, |cp| cp.moiety());
-                    if dist_m <= ClassicalPlanet::Mars.moiety() + p_moiety
-                        && dist_s <= ClassicalPlanet::Saturn.moiety() + p_moiety
-                    {
-                        besiegement.push(format!(
-                            "{} is besieged between Mars ({:.1}°) and Saturn ({:.1}°) [Dist to Mars: {:.1}°, Dist to Saturn: {:.1}°]",
-                            p_name, m_lon, s_lon, dist_m, dist_s
-                        ));
-                    }
-                }
+        for &(p_name, p_lon, _) in planets {
+            let Some(cp) = ClassicalPlanet::from_name(p_name) else { continue };
+            if let Some((dist_m, dist_s)) = evaluate_bodily_besiegement(cp, p_lon, m_lon, s_lon) {
+                besiegement.push(format!(
+                    "{} is besieged between Mars ({:.1}°) and Saturn ({:.1}°) [Dist to Mars: {:.1}°, Dist to Saturn: {:.1}°]",
+                    p_name, m_lon, s_lon, dist_m, dist_s
+                ));
             }
         }
     }

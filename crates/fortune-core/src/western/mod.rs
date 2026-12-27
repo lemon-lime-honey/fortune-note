@@ -9,6 +9,7 @@
 use serde::{Deserialize, Serialize};
 pub use vedaksha::astro::houses::{compute_houses, HouseSystem};
 
+use crate::celestial::longitude_to_sign_and_degree;
 use crate::ephemeris::EphemerisSnapshot;
 
 pub mod almuten;
@@ -173,8 +174,7 @@ fn collect_planets_and_nodes(
 
     for b in &ephem.bodies {
         let lon = b.tropical_longitude;
-        let sign_index = (lon / 30.0).floor() as u8 % 12;
-        let sign_degree = lon - (sign_index as f64 * 30.0);
+        let (sign_index, sign_degree) = longitude_to_sign_and_degree(lon);
         let house_number = determine_house(lon, cusps);
 
         match b.name.as_str() {

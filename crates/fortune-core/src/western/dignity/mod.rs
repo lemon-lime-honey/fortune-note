@@ -3,6 +3,7 @@
 mod tables;
 
 use serde::{Deserialize, Serialize};
+use crate::celestial::longitude_to_sign_and_degree;
 use super::fixed_stars::FixedStarConjunction;
 
 pub use tables::{
@@ -213,15 +214,57 @@ fn score_partile_aspects(
     }
 }
 
+/// Evaluate bodily besiegement of `planet` (`norm_lon`) between Mars (`m_lon`) and Saturn (`s_lon`)
+/// using William Lilly's combined moiety orbs (`Mars.moiety + planet.moiety`, `Saturn.moiety + planet.moiety`).
+/// Returns `Some((dist_to_mars, dist_to_saturn))` when `planet` lies strictly inside the short arc
+/// between Mars and Saturn and within combined moiety distance of both infortunes.
+pub fn evaluate_bodily_besiegement(
+    planet: ClassicalPlanet,
+    planet_lon: f64,
+    mars_lon: f64,
+    saturn_lon: f64,
+) -> Option<(f64, f64)> {
+    if matches!(planet, ClassicalPlanet::Mars | ClassicalPlanet::Saturn) {
+        return None;
+    }
+    let angular_dist = |a: f64, b: f64| {
+        let d = (a - b).abs().rem_euclid(360.0);
+        if d > 180.0 { 360.0 - d } else { d }
+    };
+    let max_span = (ClassicalPlanet::Mars.moiety() + ClassicalPlanet::Saturn.moiety()) * 2.0;
+    if angular_dist(mars_lon, saturn_lon) > max_span {
+        return None;
+    }
+    let arc_ms = (saturn_lon - mars_lon).rem_euclid(360.0);
+    let is_between = if arc_ms <= 180.0 {
+        let d = (planet_lon - mars_lon).rem_euclid(360.0);
+        d > 0.001 && d < arc_ms - 0.001
+    } else {
+        let rev_arc = (mars_lon - saturn_lon).rem_euclid(360.0);
+        let d = (planet_lon - saturn_lon).rem_euclid(360.0);
+        d > 0.001 && d < rev_arc - 0.001
+    };
+    if !is_between {
+        return None;
+    }
+    let dist_m = angular_dist(planet_lon, mars_lon);
+    let dist_s = angular_dist(planet_lon, saturn_lon);
+    let p_moiety = planet.moiety();
+    if dist_m <= ClassicalPlanet::Mars.moiety() + p_moiety
+        && dist_s <= ClassicalPlanet::Saturn.moiety() + p_moiety
+    {
+        Some((dist_m, dist_s))
+    } else {
+        None
+    }
+}
+
 fn score_besiegement(
     planet: ClassicalPlanet,
     norm_lon: f64,
     other_planets: &[(&str, f64)],
     acc: &mut ScoreAcc,
 ) {
-    if matches!(planet, ClassicalPlanet::Mars | ClassicalPlanet::Saturn) {
-        return;
-    }
     let find_body = |target: ClassicalPlanet| {
         other_planets
             .iter()
@@ -231,20 +274,7 @@ fn score_besiegement(
     let (Some(m_lon), Some(s_lon)) = (find_body(ClassicalPlanet::Mars), find_body(ClassicalPlanet::Saturn)) else {
         return;
     };
-    let diff_ms = (m_lon - s_lon).abs();
-    let span_ms = if diff_ms > 180.0 { 360.0 - diff_ms } else { diff_ms };
-    if span_ms > 17.0 {
-        return;
-    }
-    let arc = (s_lon - m_lon).rem_euclid(360.0);
-    let is_between = if arc <= 180.0 {
-        let d = (norm_lon - m_lon).rem_euclid(360.0);
-        d > 0.001 && d < arc - 0.001
-    } else {
-        let d = (norm_lon - s_lon).rem_euclid(360.0);
-        d > 0.001 && d < (m_lon - s_lon).rem_euclid(360.0) - 0.001
-    };
-    if is_between {
+    if evaluate_bodily_besiegement(planet, norm_lon, m_lon, s_lon).is_some() {
         acc.add(-5, "Besieged by Mars and Saturn (-5)");
     }
 }
@@ -252,8 +282,7 @@ fn score_besiegement(
 /// Calculate complete William Lilly essential and accidental dignity scores (CA p. 115).
 pub fn calculate_planet_dignity_with_context(input: &PlanetDignityInput<'_>) -> PlanetDignityReport {
     let norm_lon = input.longitude.rem_euclid(360.0);
-    let sign_index = (norm_lon / 30.0).floor() as u8 % 12;
-    let sign_degree = norm_lon - (sign_index as f64 * 30.0);
+    let (sign_index, sign_degree) = longitude_to_sign_and_degree(norm_lon);
     let opp_sign = (sign_index + 6) % 12;
     let d = evaluate_essential_dignities(norm_lon, input.is_day_chart);
 

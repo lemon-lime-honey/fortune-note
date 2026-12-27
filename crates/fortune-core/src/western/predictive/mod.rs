@@ -109,6 +109,36 @@ pub(crate) fn separation_error(lon_tr: f64, lon_nat: f64, target_sep: f64) -> f6
     (sep - target_sep + 540.0).rem_euclid(360.0) - 180.0
 }
 
+/// Shared bisection root solver for the exact Julian Day when `body` crosses `target_sep` from `ref_lon`.
+pub(crate) fn bisect_body_separation_jd(
+    vbody: vedaksha::ephem::bodies::Body,
+    mut left_t: f64,
+    mut right_t: f64,
+    mut left_e: f64,
+    ref_lon: f64,
+    target_sep: f64,
+    max_iters: usize,
+    tol_deg: f64,
+) -> f64 {
+    for _ in 0..max_iters {
+        let mid_t = (left_t + right_t) * 0.5;
+        let Ok(mid_lon) = get_body_tropical_lon(vbody, mid_t) else {
+            break;
+        };
+        let mid_e = separation_error(mid_lon, ref_lon, target_sep);
+        if mid_e.abs() < tol_deg {
+            return mid_t;
+        }
+        if left_e * mid_e <= 0.0 {
+            right_t = mid_t;
+        } else {
+            left_t = mid_t;
+            left_e = mid_e;
+        }
+    }
+    (left_t + right_t) * 0.5
+}
+
 /// Natal chart context for unified predictive calculations.
 pub struct NatalPredictiveContext<'a> {
     pub birth_dt: CalendarDateTime,
