@@ -131,21 +131,12 @@ fn main() {
         WesternHouseSystem::Regiomontanus
     };
 
-    let input = FortuneCalculationInput {
-        year,
-        month,
-        day,
-        hour,
-        minute,
-        second: 0.0,
-        latitude,
-        longitude,
+    let mut input = FortuneCalculationInput::new(
+        fortune_core::CalendarDateTime::new(year, month, day, hour, minute, 0.0),
+        fortune_core::GeoCoordinate::new(latitude, longitude),
         gender,
-        western_house_system: Some(house_system),
-        timezone_id: None,
-        is_horary: false,
-        saju_options: Default::default(),
-    };
+    );
+    input.western_house_system = Some(house_system);
 
     let output = match calculate_fortune_western(input) {
         Ok(out) => out,

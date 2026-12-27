@@ -99,21 +99,12 @@ fn main() {
     };
 
     // 1. Calculate natal chart
-    let input = FortuneCalculationInput {
-        year: birth_year,
-        month: birth_month,
-        day: birth_day,
-        hour: birth_hour,
-        minute: birth_minute,
-        second: 0.0,
-        latitude: lat,
-        longitude: lon,
-        gender: Gender::Male,
-        western_house_system: Some(WesternHouseSystem::Regiomontanus),
-        timezone_id: None,
-        is_horary: false,
-        saju_options: Default::default(),
-    };
+    let mut input = FortuneCalculationInput::new(
+        fortune_core::CalendarDateTime::new(birth_year, birth_month, birth_day, birth_hour, birth_minute, 0.0),
+        fortune_core::GeoCoordinate::new(lat, lon),
+        Gender::Male,
+    );
+    input.western_house_system = Some(WesternHouseSystem::Regiomontanus);
 
     let western = calculate_fortune_western(input).expect("Natal calculation failed");
 

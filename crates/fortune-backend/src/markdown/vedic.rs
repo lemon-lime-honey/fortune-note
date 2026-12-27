@@ -91,7 +91,7 @@ pub(crate) fn append_vedic_details(out: &mut String, chart: &FortuneCalculationO
     out.push_str("- D1 Rasi Placements:\n");
     for p in &chart.vedic.planets {
         let rx = if p.is_retrograde { " [Rx]" } else { "" };
-        let comb = if p.combustion != "None" && !p.combustion.is_empty() { format!(" [{}]", p.combustion) } else { String::new() };
+        let comb = if p.combustion.is_combust() { format!(" [{}]", p.combustion) } else { String::new() };
         out.push_str(&format!(
             "  * {}: {:.2}° (H{}, {} {:.2}°, {} Pada {}, Dignity: {}){}{}\n",
             p.name, p.sidereal_longitude, p.house, RASHI_NAMES[p.sign_index as usize % 12],

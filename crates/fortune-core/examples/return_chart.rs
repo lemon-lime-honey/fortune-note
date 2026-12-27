@@ -95,21 +95,12 @@ fn main() {
         _ => WesternHouseSystem::Regiomontanus,
     };
 
-    let natal_input = FortuneCalculationInput {
-        year: birth_year,
-        month: birth_month,
-        day: birth_day,
-        hour: birth_hour,
-        minute: birth_minute,
-        second: 0.0,
-        gender: Gender::Male,
-        latitude: lat,
-        longitude: lon,
-        western_house_system: Some(house_sys_enum),
-        timezone_id: None,
-        is_horary: false,
-        saju_options: Default::default(),
-    };
+    let mut natal_input = FortuneCalculationInput::new(
+        CalendarDateTime::new(birth_year, birth_month, birth_day, birth_hour, birth_minute, 0.0),
+        GeoCoordinate::new(lat, lon),
+        Gender::Male,
+    );
+    natal_input.western_house_system = Some(house_sys_enum);
 
     let natal_chart = calculate_fortune_western(natal_input)
         .expect("Natal chart calculation failed");

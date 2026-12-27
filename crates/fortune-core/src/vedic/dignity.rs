@@ -2,8 +2,95 @@
 //! and Jaimini co-lordship strength evaluation.
 
 use std::collections::HashMap;
+use serde::{Deserialize, Serialize};
 use vedaksha::math::angle::normalize_degrees;
 use vedaksha::vedic::graha::Graha;
+
+/// Classical Parashari planetary dignity state (BPHS Ch. 3, Panchadha Maitri).
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Default, Serialize, Deserialize)]
+pub enum VedicDignity {
+    Exalted,
+    Moolatrikona,
+    #[serde(rename = "Own Sign", alias = "OwnSign")]
+    OwnSign,
+    #[serde(rename = "Great Friend", alias = "GreatFriend")]
+    GreatFriend,
+    Friend,
+    #[default]
+    Neutral,
+    Enemy,
+    #[serde(rename = "Great Enemy", alias = "GreatEnemy")]
+    GreatEnemy,
+    Debilitated,
+}
+
+impl VedicDignity {
+    pub const fn as_str(self) -> &'static str {
+        match self {
+            Self::Exalted => "Exalted",
+            Self::Moolatrikona => "Moolatrikona",
+            Self::OwnSign => "Own Sign",
+            Self::GreatFriend => "Great Friend",
+            Self::Friend => "Friend",
+            Self::Neutral => "Neutral",
+            Self::Enemy => "Enemy",
+            Self::GreatEnemy => "Great Enemy",
+            Self::Debilitated => "Debilitated",
+        }
+    }
+
+    pub const fn rank(self) -> i8 {
+        match self {
+            Self::Exalted => 5,
+            Self::Moolatrikona => 4,
+            Self::OwnSign => 3,
+            Self::GreatFriend => 2,
+            Self::Friend => 1,
+            Self::Neutral => 0,
+            Self::Enemy => -1,
+            Self::GreatEnemy => -2,
+            Self::Debilitated => -3,
+        }
+    }
+}
+
+impl core::fmt::Display for VedicDignity {
+    fn fmt(&self, f: &mut core::fmt::Formatter<'_>) -> core::fmt::Result {
+        f.write_str(self.as_str())
+    }
+}
+
+/// Classical Vedic combustion (Moudhya) state per BPHS & Saravali Ch. 36.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Default, Serialize, Deserialize)]
+pub enum CombustionState {
+    #[default]
+    None,
+    Combust,
+    DeeplyCombust,
+    #[serde(rename = "Combust (Unimpaired per Saravali)", alias = "CombustUnimpaired")]
+    CombustUnimpaired,
+}
+
+impl CombustionState {
+    pub const fn as_str(self) -> &'static str {
+        match self {
+            Self::None => "None",
+            Self::Combust => "Combust",
+            Self::DeeplyCombust => "DeeplyCombust",
+            Self::CombustUnimpaired => "Combust (Unimpaired per Saravali)",
+        }
+    }
+
+    pub const fn is_combust(self) -> bool {
+        !matches!(self, Self::None)
+    }
+}
+
+impl core::fmt::Display for CombustionState {
+    fn fmt(&self, f: &mut core::fmt::Formatter<'_>) -> core::fmt::Result {
+        f.write_str(self.as_str())
+    }
+}
 
 pub(crate) fn parse_graha(name: &str) -> Option<Graha> {
     match name {
@@ -89,19 +176,19 @@ pub(crate) fn compute_vedic_dignity(
     sign_index: u8,
     sign_degree: f64,
     planet_signs: &HashMap<Graha, u8>,
-) -> String {
+) -> VedicDignity {
     let rule = essential_rule(graha);
     if sign_index == rule.exalt_sign && sign_degree < rule.exalt_max_deg {
-        return "Exalted".to_string();
+        return VedicDignity::Exalted;
     }
     if rule.debil_signs.contains(&sign_index) {
-        return "Debilitated".to_string();
+        return VedicDignity::Debilitated;
     }
     if rule.moola_sign == Some(sign_index) && sign_degree < rule.moola_max_deg {
-        return "Moolatrikona".to_string();
+        return VedicDignity::Moolatrikona;
     }
     if rule.own_signs.contains(&sign_index) {
-        return "Own Sign".to_string();
+        return VedicDignity::OwnSign;
     }
 
     let disp = sign_lord(sign_index);
@@ -111,13 +198,12 @@ pub(crate) fn compute_vedic_dignity(
     let tatkalika: i8 = if matches!(house_dist, 2 | 3 | 4 | 10 | 11 | 12) { 1 } else { -1 };
 
     match naisargika + tatkalika {
-        2 => "Great Friend",
-        1 => "Friend",
-        0 => "Neutral",
-        -1 => "Enemy",
-        _ => "Great Enemy",
+        2 => VedicDignity::GreatFriend,
+        1 => VedicDignity::Friend,
+        0 => VedicDignity::Neutral,
+        -1 => VedicDignity::Enemy,
+        _ => VedicDignity::GreatEnemy,
     }
-    .to_string()
 }
 
 /// Classical Vedic combustion (Moudhya) evaluation per BPHS & Saravali Ch. 36.
@@ -126,9 +212,9 @@ pub(crate) fn compute_classical_vedic_combustion(
     sid_lon: f64,
     sun_sid_lon: f64,
     is_retrograde: bool,
-) -> String {
+) -> CombustionState {
     if matches!(graha, Graha::Sun | Graha::Rahu | Graha::Ketu) {
-        return "None".to_string();
+        return CombustionState::None;
     }
     let diff = (normalize_degrees(sid_lon) - normalize_degrees(sun_sid_lon)).abs();
     let sep = if diff > 180.0 { 360.0 - diff } else { diff };
@@ -145,29 +231,14 @@ pub(crate) fn compute_classical_vedic_combustion(
 
     if sep <= max_orb {
         if matches!(graha, Graha::Venus | Graha::Saturn) {
-            "Combust (Unimpaired per Saravali)".to_string()
+            CombustionState::CombustUnimpaired
         } else if sep <= 1.0 {
-            "DeeplyCombust".to_string()
+            CombustionState::DeeplyCombust
         } else {
-            "Combust".to_string()
+            CombustionState::Combust
         }
     } else {
-        "None".to_string()
-    }
-}
-
-fn dignity_rank(label: &str) -> i8 {
-    match label {
-        "Exalted" => 5,
-        "Moolatrikona" => 4,
-        "Own Sign" => 3,
-        "Great Friend" => 2,
-        "Friend" => 1,
-        "Neutral" => 0,
-        "Enemy" => -1,
-        "Great Enemy" => -2,
-        "Debilitated" => -3,
-        _ => 0,
+        CombustionState::None
     }
 }
 
@@ -206,8 +277,8 @@ pub(crate) fn arudha_sign_lord(
 
     let deg_a = normalize_degrees(planet_lons.get(&lord_a).copied().unwrap_or(0.0)) % 30.0;
     let deg_b = normalize_degrees(planet_lons.get(&lord_b).copied().unwrap_or(0.0)) % 30.0;
-    let dig_a = dignity_rank(&compute_vedic_dignity(lord_a, sign_a, deg_a, planet_signs));
-    let dig_b = dignity_rank(&compute_vedic_dignity(lord_b, sign_b, deg_b, planet_signs));
+    let dig_a = compute_vedic_dignity(lord_a, sign_a, deg_a, planet_signs).rank();
+    let dig_b = compute_vedic_dignity(lord_b, sign_b, deg_b, planet_signs).rank();
     if dig_a != dig_b {
         return if dig_a > dig_b { lord_a } else { lord_b };
     }

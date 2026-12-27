@@ -26,6 +26,72 @@ pub enum EphemerisError {
     SolarConvergenceFailed(f64),
 }
 
+/// Lunar node calculation mode (`True` osculating node vs `Mean` node).
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Default, Serialize, Deserialize)]
+pub enum NodeMode {
+    #[default]
+    True,
+    Mean,
+}
+
+impl NodeMode {
+    pub const fn north_body(self) -> Body {
+        match self {
+            Self::True => Body::TrueNode,
+            Self::Mean => Body::MeanNode,
+        }
+    }
+
+    pub const fn south_body(self) -> Body {
+        match self {
+            Self::True => Body::TrueSouthNode,
+            Self::Mean => Body::MeanSouthNode,
+        }
+    }
+}
+
+/// Sidereal ayanamsha system selection (`TrueLahiri` official Indian Chitra Paksha default).
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Default, Serialize, Deserialize)]
+pub enum SiderealAyanamsha {
+    #[default]
+    TrueLahiri,
+    FaganBradley,
+    Krishnamurti,
+    Raman,
+    Yukteshwar,
+}
+
+impl SiderealAyanamsha {
+    pub const fn to_vedaksha(self) -> Ayanamsha {
+        match self {
+            Self::TrueLahiri => Ayanamsha::IndianOfficial,
+            Self::FaganBradley => Ayanamsha::FaganBradley,
+            Self::Krishnamurti => Ayanamsha::Krishnamurti,
+            Self::Raman => Ayanamsha::Raman,
+            Self::Yukteshwar => Ayanamsha::Yukteshwar,
+        }
+    }
+
+    pub const fn display_name(self) -> &'static str {
+        match self {
+            Self::TrueLahiri => "True Lahiri (Chitra Paksha)",
+            Self::FaganBradley => "Fagan-Bradley",
+            Self::Krishnamurti => "Krishnamurti (KP)",
+            Self::Raman => "B.V. Raman",
+            Self::Yukteshwar => "Sri Yukteshwar",
+        }
+    }
+}
+
+/// Configurable astronomical ephemeris options (lunar node mode and sidereal ayanamsha).
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Default, Serialize, Deserialize)]
+pub struct EphemerisOptions {
+    #[serde(default)]
+    pub node_mode: NodeMode,
+    #[serde(default)]
+    pub ayanamsha: SiderealAyanamsha,
+}
+
 /// Planetary body observation data.
 #[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct CelestialBody {
@@ -45,6 +111,10 @@ pub struct EphemerisSnapshot {
     pub ramc: f64,
     pub true_obliquity_deg: f64,
     pub true_ayanamsha_deg: f64,
+    #[serde(default)]
+    pub ayanamsha: SiderealAyanamsha,
+    #[serde(default)]
+    pub node_mode: NodeMode,
     pub bodies: Vec<CelestialBody>,
 }
 
@@ -54,7 +124,7 @@ impl EphemerisSnapshot {
     }
 }
 
-const TARGET_BODIES: [(&str, Body); 9] = [
+const PLANET_BODIES: [(&str, Body); 7] = [
     ("Sun", Body::Sun),
     ("Moon", Body::Moon),
     ("Mercury", Body::Mercury),
@@ -62,14 +132,21 @@ const TARGET_BODIES: [(&str, Body); 9] = [
     ("Mars", Body::Mars),
     ("Jupiter", Body::Jupiter),
     ("Saturn", Body::Saturn),
-    ("Rahu", Body::TrueNode),
-    ("Ketu", Body::TrueSouthNode),
 ];
 
-/// Compute astronomical snapshot for a given UTC calendar date/time and observer coordinates.
+/// Compute astronomical snapshot with default options (`TrueLahiri` + `NodeMode::True`).
 pub fn compute_ephemeris(
     utc: CalendarDateTime,
     loc: GeoCoordinate,
+) -> Result<EphemerisSnapshot, EphemerisError> {
+    compute_ephemeris_with_options(utc, loc, EphemerisOptions::default())
+}
+
+/// Compute astronomical snapshot with explicit node mode and ayanamsha options.
+pub fn compute_ephemeris_with_options(
+    utc: CalendarDateTime,
+    loc: GeoCoordinate,
+    options: EphemerisOptions,
 ) -> Result<EphemerisSnapshot, EphemerisError> {
     let _ = loc.latitude; // Reserved for topocentric corrections if needed
     let jd_ut1 = utc.to_julian_day();
@@ -80,12 +157,23 @@ pub fn compute_ephemeris(
     let true_obliquity_deg = eps_true.to_degrees();
 
     let ramc = local_sidereal_time(jd_ut1, loc.longitude.to_radians(), dpsi, eps_true).to_degrees();
-    let true_ayanamsha_deg = true_ayanamsha_value(Ayanamsha::IndianOfficial, jd_ut1);
+    let true_ayanamsha_deg = true_ayanamsha_value(options.ayanamsha.to_vedaksha(), jd_ut1);
 
     let provider = AnalyticalProvider;
-    let mut bodies = Vec::with_capacity(TARGET_BODIES.len());
+    let target_bodies: [(&str, Body); 9] = [
+        PLANET_BODIES[0],
+        PLANET_BODIES[1],
+        PLANET_BODIES[2],
+        PLANET_BODIES[3],
+        PLANET_BODIES[4],
+        PLANET_BODIES[5],
+        PLANET_BODIES[6],
+        ("Rahu", options.node_mode.north_body()),
+        ("Ketu", options.node_mode.south_body()),
+    ];
+    let mut bodies = Vec::with_capacity(target_bodies.len());
 
-    for (name, body) in TARGET_BODIES {
+    for (name, body) in target_bodies {
         let pos = apparent_position(&provider, body, jd_ut1).map_err(|e| {
             EphemerisError::BodyCalculationFailed(name.to_string(), format!("{:?}", e))
         })?;
@@ -110,6 +198,8 @@ pub fn compute_ephemeris(
         ramc,
         true_obliquity_deg,
         true_ayanamsha_deg,
+        ayanamsha: options.ayanamsha,
+        node_mode: options.node_mode,
         bodies,
     })
 }

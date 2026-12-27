@@ -29,7 +29,7 @@ pub mod traditional;
 pub use hellenistic::{HellenisticAnglePoints, HellenisticData, HellenisticInput, HellenisticPlanetCondition};
 pub use traditional::WesternTraditionalData;
 
-/// Supported Western house division systems (strictly Hellenistic Whole Sign vs Medieval Regiomontanus).
+/// Supported Western house division systems.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Default, Serialize, Deserialize)]
 pub enum WesternHouseSystem {
     #[default]
@@ -57,6 +57,39 @@ impl WesternHouseSystem {
         match self {
             Self::WholeSign => "Whole Sign",
             Self::Regiomontanus => "Regiomontanus",
+        }
+    }
+
+    /// Default historical tradition paired with this house system when no override is supplied.
+    pub const fn default_tradition(self) -> WesternTradition {
+        match self {
+            Self::WholeSign => WesternTradition::Hellenistic,
+            Self::Regiomontanus => WesternTradition::Medieval,
+        }
+    }
+}
+
+/// Classical Western astrological doctrinal tradition (strictly mutually exclusive).
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Default, Serialize, Deserialize)]
+pub enum WesternTradition {
+    #[default]
+    Medieval,
+    Hellenistic,
+}
+
+impl WesternTradition {
+    pub fn from_str_name(name: &str) -> Option<Self> {
+        match name.trim().to_lowercase().as_str() {
+            "hellenistic" | "valens" | "헬레니즘" => Some(Self::Hellenistic),
+            "medieval" | "lilly" | "traditional" | "중세" => Some(Self::Medieval),
+            _ => None,
+        }
+    }
+
+    pub const fn display_name(self) -> &'static str {
+        match self {
+            Self::Medieval => "Medieval (William Lilly)",
+            Self::Hellenistic => "Hellenistic (Vettius Valens)",
         }
     }
 }
@@ -107,6 +140,8 @@ pub struct WesternChart {
     pub midheaven: f64,
     pub house_cusps: [f64; 12],
     pub house_system: WesternHouseSystem,
+    #[serde(default)]
+    pub tradition: WesternTradition,
     pub planets: Vec<WesternPlanet>,
     pub nodes: Vec<WesternNode>,
     pub aspects: Vec<WesternAspect>,
@@ -237,25 +272,27 @@ fn compute_major_aspects(planets: &[WesternPlanet]) -> Vec<WesternAspect> {
 
 fn build_domain_analysis(
     ctx: &traditional::TraditionalBuildContext<'_>,
+    tradition: WesternTradition,
 ) -> (Option<WesternTraditionalData>, Option<HellenisticData>) {
-    if ctx.system == WesternHouseSystem::WholeSign {
-        let h_input = HellenisticInput {
-            planet_tuples: ctx.planet_tuples,
-            planet_pos_tuples: ctx.planet_pos_tuples,
-            ascendant: ctx.ascendant,
-            midheaven: ctx.midheaven,
-            cusps: ctx.cusps,
-            is_day_chart: ctx.is_day_chart,
-            is_male: ctx.is_male,
-            jd_ut1: ctx.ephem.jd_ut1,
-            jd_tt: ctx.ephem.jd_tt,
-            observer_lat: ctx.latitude,
-            obliquity_deg: ctx.ephem.true_obliquity_deg,
-            fixed_star_max_orb: DEFAULT_FIXED_STAR_MAX_ORB,
-        };
-        (None, Some(hellenistic::calculate_hellenistic_data(&h_input)))
-    } else {
-        (Some(traditional::build_traditional_data(ctx)), None)
+    match tradition {
+        WesternTradition::Hellenistic => {
+            let h_input = HellenisticInput {
+                planet_tuples: ctx.planet_tuples,
+                planet_pos_tuples: ctx.planet_pos_tuples,
+                ascendant: ctx.ascendant,
+                midheaven: ctx.midheaven,
+                cusps: ctx.cusps,
+                is_day_chart: ctx.is_day_chart,
+                is_male: ctx.is_male,
+                jd_ut1: ctx.ephem.jd_ut1,
+                jd_tt: ctx.ephem.jd_tt,
+                observer_lat: ctx.latitude,
+                obliquity_deg: ctx.ephem.true_obliquity_deg,
+                fixed_star_max_orb: DEFAULT_FIXED_STAR_MAX_ORB,
+            };
+            (None, Some(hellenistic::calculate_hellenistic_data(&h_input)))
+        }
+        WesternTradition::Medieval => (Some(traditional::build_traditional_data(ctx)), None),
     }
 }
 
@@ -274,6 +311,26 @@ pub fn calculate_western_with_mode(
     ephem: &EphemerisSnapshot,
     latitude: f64,
     system: WesternHouseSystem,
+    is_male: bool,
+    is_horary: bool,
+) -> WesternChart {
+    calculate_western_with_options(
+        ephem,
+        latitude,
+        system,
+        system.default_tradition(),
+        is_male,
+        is_horary,
+    )
+}
+
+/// Calculate Western astrology chart with decoupled house division system and astrological tradition.
+/// Strictly preserves mutual exclusivity: `Hellenistic` populates only `hellenistic`, `Medieval` populates only `traditional`.
+pub fn calculate_western_with_options(
+    ephem: &EphemerisSnapshot,
+    latitude: f64,
+    system: WesternHouseSystem,
+    tradition: WesternTradition,
     is_male: bool,
     is_horary: bool,
 ) -> WesternChart {
@@ -312,13 +369,14 @@ pub fn calculate_western_with_mode(
         is_male,
         is_horary,
     };
-    let (traditional, hellenistic) = build_domain_analysis(&ctx);
+    let (traditional, hellenistic) = build_domain_analysis(&ctx, tradition);
 
     WesternChart {
         ascendant,
         midheaven,
         house_cusps: cusps,
         house_system: system,
+        tradition,
         planets,
         nodes,
         aspects,

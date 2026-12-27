@@ -155,21 +155,11 @@ fn main() {
     // Natal charts exclude seconds (fixed at 0.0)
     let second = 0.0;
 
-    let input = FortuneCalculationInput {
-        year,
-        month,
-        day,
-        hour,
-        minute,
-        second,
-        latitude,
-        longitude,
+    let input = FortuneCalculationInput::new(
+        fortune_core::CalendarDateTime::new(year, month, day, hour, minute, second),
+        fortune_core::GeoCoordinate::new(latitude, longitude),
         gender,
-        western_house_system: None,
-        timezone_id: None,
-        is_horary: false,
-        saju_options: Default::default(),
-    };
+    );
 
     let output = match calculate_fortune(input) {
         Ok(out) => out,

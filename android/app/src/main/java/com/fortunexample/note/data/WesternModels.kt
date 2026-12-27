@@ -379,6 +379,7 @@ data class PrimaryDirectionContactData(
     val promittor: String,
     val significator: String,
     val aspect_type: String,
+    val is_converse: Boolean = false,
     val direction_arc_deg: Double,
     val realization_age: Double
 )

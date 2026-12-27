@@ -298,7 +298,8 @@ internal fun PrimaryDirectionsTabContent(data: PredictiveSuiteData) {
                         appendLine("No Primary Directions hits in current window.")
                     } else {
                         data.primary_directions.forEach { pd ->
-                            appendLine(String.format(Locale.US, "- %s %s %s (Arc %.2f°, Age %.1fY)", pd.promittor, pd.aspect_type, pd.significator, pd.direction_arc_deg, pd.realization_age))
+                            val aspLabel = if (pd.is_converse) "${pd.aspect_type} (Converse)" else pd.aspect_type
+                            appendLine(String.format(Locale.US, "- %s %s %s (Arc %.2f°, Age %.1fY)", pd.promittor, aspLabel, pd.significator, pd.direction_arc_deg, pd.realization_age))
                         }
                     }
                 }.trimEnd()
@@ -325,7 +326,7 @@ internal fun PrimaryDirectionsTabContent(data: PredictiveSuiteData) {
                 striped = idx % 2 == 1,
                 cells = listOf(
                     TableCellData(bodyCode(pd.promittor), TextPrimary, FontWeight.Bold),
-                    TableCellData(aspectShortCode(pd.aspect_type), aspectSemanticColor(pd.aspect_type), FontWeight.Bold),
+                    TableCellData(aspectShortCode(pd.aspect_type, pd.is_converse), aspectSemanticColor(pd.aspect_type), FontWeight.Bold),
                     TableCellData(bodyCode(pd.significator), TextPrimary, FontWeight.SemiBold),
                     TableCellData(String.format(Locale.US, "%05.2f°", pd.direction_arc_deg), TextSecondary),
                     TableCellData(String.format(Locale.US, "%.1fY", pd.realization_age), CelestialBlue, FontWeight.Bold)

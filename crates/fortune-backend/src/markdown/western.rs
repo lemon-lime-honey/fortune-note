@@ -318,7 +318,14 @@ fn append_transits_and_directions(out: &mut String, suite: &PredictiveSuite) {
     if !suite.primary_directions.is_empty() {
         out.push_str("\n### Primary Directions (Naibod Key)\n");
         for pd in &suite.primary_directions {
-            out.push_str(&format!("- {} {} {} (Arc: {:.2}°, Age: {:.1})\n", pd.promittor, pd.aspect_type, pd.significator, pd.direction_arc_deg, pd.realization_age));
+            out.push_str(&format!(
+                "- {} {} {} (Arc: {:.2}°, Age: {:.1})\n",
+                pd.promittor,
+                pd.display_aspect_label(),
+                pd.significator,
+                pd.direction_arc_deg,
+                pd.realization_age
+            ));
         }
     }
 }

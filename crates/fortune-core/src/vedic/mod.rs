@@ -27,6 +27,7 @@ use vedaksha::vedic::nakshatra::Nakshatra;
 use crate::celestial::longitude_to_sign_and_degree;
 use crate::ephemeris::EphemerisSnapshot;
 pub use analysis::RASHI_NAMES;
+pub use dignity::{CombustionState, VedicDignity};
 use dignity::{compute_classical_vedic_combustion, compute_vedic_dignity, parse_graha};
 pub use vargas::{calculate_varga_sign, calculate_varga_sign_and_degree, VargaDivision};
 
@@ -38,11 +39,30 @@ pub enum DashaYearType {
     Savana360,
 }
 
+/// Jaimini Chara Karaka planet-count scheme (`Seven` classical Parashari default vs `Eight` with Rahu).
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Default, Serialize, Deserialize)]
+pub enum VedicKarakaScheme {
+    #[default]
+    Seven,
+    Eight,
+}
+
+impl VedicKarakaScheme {
+    pub(crate) const fn to_vedaksha(self) -> KarakaScheme {
+        match self {
+            Self::Seven => KarakaScheme::Seven,
+            Self::Eight => KarakaScheme::Eight,
+        }
+    }
+}
+
 /// Configuration options for Vedic chart calculation.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Default, Serialize, Deserialize)]
 pub struct VedicOptions {
     #[serde(default)]
     pub dasha_year_type: DashaYearType,
+    #[serde(default)]
+    pub karaka_scheme: VedicKarakaScheme,
 }
 
 /// Planet placement in the sidereal framework.
@@ -60,9 +80,9 @@ pub struct VedicPlanet {
     #[serde(default)]
     pub house: u8,
     #[serde(default)]
-    pub dignity: String,
+    pub dignity: VedicDignity,
     #[serde(default)]
-    pub combustion: String,
+    pub combustion: CombustionState,
 }
 
 /// Single planet placement within a divisional chart.
@@ -210,7 +230,7 @@ fn build_vedic_planets(
             let house = ((sign_index as i16 - lagna_sign as i16 + 12) % 12 + 1) as u8;
             let nak = Nakshatra::from_longitude(sid_lon);
             let (dignity, combustion) = parse_graha(&b.name).map_or_else(
-                || ("Neutral".to_string(), "None".to_string()),
+                || (VedicDignity::Neutral, CombustionState::None),
                 |g| (
                     compute_vedic_dignity(g, sign_index, sign_degree, planet_signs),
                     compute_classical_vedic_combustion(g, sid_lon, sun_sidereal_lon, b.is_retrograde),
@@ -273,13 +293,13 @@ pub fn calculate_vedic_with_options(
         wholesign_bhavas,
         vargas,
         vimshottari_dashas: analysis::compute_vimshottari_dashas(moon_sid, ephem.jd_ut1, options.dasha_year_type),
-        chara_karakas: analysis::compute_chara_karakas(&planet_lons, KarakaScheme::Seven),
+        chara_karakas: analysis::compute_chara_karakas(&planet_lons, options.karaka_scheme.to_vedaksha()),
         drishti: analysis::compute_graha_drishti(&planets, lagna_sign),
         arudha_padas: analysis::compute_arudha_padas(lagna_sign, &planet_signs, &planet_lons),
         ashtakavarga: analysis::compute_ashtakavarga(&planet_signs, lagna_sign),
         panchanga: analysis::compute_panchanga(ephem, latitude, sun_trop, sun_sid, moon_sid),
         planets,
-        ayanamsha_name: default_ayanamsha_name(),
+        ayanamsha_name: ephem.ayanamsha.display_name().to_string(),
         ayanamsha_deg: ephem.true_ayanamsha_deg,
     }
 }

@@ -31,21 +31,21 @@ where
             .and_then(|qid| self.get_profile(qid).ok().flatten())
             .map_or(Gender::Male, |p| parse_gender(&p.gender));
 
-        let input = FortuneCalculationInput {
-            year: item.query_year,
-            month: item.query_month,
-            day: item.query_day,
-            hour: item.query_hour,
-            minute: item.query_minute,
-            second: item.query_second,
-            latitude: item.latitude,
-            longitude: item.longitude,
+        let mut input = FortuneCalculationInput::new(
+            CalendarDateTime::new(
+                item.query_year,
+                item.query_month,
+                item.query_day,
+                item.query_hour,
+                item.query_minute,
+                item.query_second,
+            ),
+            GeoCoordinate::new(item.latitude, item.longitude),
             gender,
-            western_house_system,
-            timezone_id: Some(item.timezone_id.clone()),
-            is_horary: true,
-            saju_options: Default::default(),
-        };
+        );
+        input.western_house_system = western_house_system;
+        input.timezone_id = Some(item.timezone_id.clone());
+        input.is_horary = true;
         let chart = calculate_fortune(input).map_err(FortuneBackendError::CalculationError)?;
         Ok((item, chart))
     }
@@ -78,21 +78,11 @@ where
         loc: GeoCoordinate,
         is_male: bool,
     ) -> Result<FortuneCalculationOutput, FortuneBackendError> {
-        let input = FortuneCalculationInput {
-            year: dt.year,
-            month: dt.month,
-            day: dt.day,
-            hour: dt.hour,
-            minute: dt.minute,
-            second: dt.second,
-            latitude: loc.latitude,
-            longitude: loc.longitude,
-            gender: if is_male { Gender::Male } else { Gender::Female },
-            western_house_system: None,
-            timezone_id: None,
-            is_horary: false,
-            saju_options: Default::default(),
-        };
+        let input = FortuneCalculationInput::new(
+            dt,
+            loc,
+            if is_male { Gender::Male } else { Gender::Female },
+        );
         calculate_fortune(input).map_err(FortuneBackendError::CalculationError)
     }
 }

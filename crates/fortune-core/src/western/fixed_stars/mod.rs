@@ -11,6 +11,50 @@ use vedaksha::ephem::stars::mean_ecliptic_of_date;
 use crate::celestial::longitude_to_sign_and_degree;
 use catalog::TRADITIONAL_STARS;
 
+/// Language-neutral astrological qualification outcome for a fixed-star conjunction.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Default, Serialize, Deserialize)]
+pub enum StarQualificationStatus {
+    #[default]
+    QualifiedZodiacal,
+    QualifiedMidLatitudeFirstMagOrKey,
+    QualifiedMidLatitudeSecondMag,
+    QualifiedHighLatitudeFirstMag,
+    BelowHorizon,
+    OrbExceededZodiacal,
+    OrbExceededMidLatitudeFirstMag,
+    OrbExceededMidLatitudeSecondMag,
+    OrbExceededHighLatitudeFirstMag,
+    ExcludedHighLatitudeFaint,
+}
+
+impl StarQualificationStatus {
+    pub const fn is_qualified(self) -> bool {
+        matches!(
+            self,
+            Self::QualifiedZodiacal
+                | Self::QualifiedMidLatitudeFirstMagOrKey
+                | Self::QualifiedMidLatitudeSecondMag
+                | Self::QualifiedHighLatitudeFirstMag
+        )
+    }
+
+    /// Canonical English summary suitable for core / markdown diagnostics.
+    pub const fn english_label(self) -> &'static str {
+        match self {
+            Self::QualifiedZodiacal => "Qualified (Zodiacal band <= 1.5°)",
+            Self::QualifiedMidLatitudeFirstMagOrKey => "Qualified (Mid-latitude 1st-mag / Algol <= 1.2°)",
+            Self::QualifiedMidLatitudeSecondMag => "Qualified (Mid-latitude 2nd-mag <= 1.0°)",
+            Self::QualifiedHighLatitudeFirstMag => "Qualified (High-latitude 1st-mag <= 1.0°)",
+            Self::BelowHorizon => "Below horizon (never rises at latitude)",
+            Self::OrbExceededZodiacal => "Orb exceeded (zodiacal limit 1.5°)",
+            Self::OrbExceededMidLatitudeFirstMag => "Orb exceeded (mid-latitude limit 1.2°)",
+            Self::OrbExceededMidLatitudeSecondMag => "Orb exceeded (mid-latitude 2nd-mag limit 1.0°)",
+            Self::OrbExceededHighLatitudeFirstMag => "Orb exceeded (high-latitude 1st-mag limit 1.0°)",
+            Self::ExcludedHighLatitudeFaint => "Excluded ecliptic projection (high-latitude 2nd-mag+)",
+        }
+    }
+}
+
 #[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct FixedStarInfo {
     pub name: String,
@@ -40,6 +84,8 @@ pub struct FixedStarConjunction {
     pub is_visible: bool,
     pub max_altitude: f64,
     pub is_qualified: bool,
+    #[serde(default)]
+    pub qualification_status: StarQualificationStatus,
     pub qualification_reason: String,
     pub nature: String,
     pub meaning: String,
@@ -83,9 +129,9 @@ pub fn calculate_traditional_fixed_stars(
         .collect()
 }
 
-fn evaluate_star_qualification(star: &FixedStarInfo, orb: f64) -> (bool, &'static str) {
+fn evaluate_star_qualification(star: &FixedStarInfo, orb: f64) -> StarQualificationStatus {
     if !star.is_visible {
-        return (false, "지평선 미출몰 (관측 불가)");
+        return StarQualificationStatus::BelowHorizon;
     }
     let abs_lat = star.latitude.abs();
     let is_first_mag = star.magnitude <= 1.5;
@@ -93,30 +139,30 @@ fn evaluate_star_qualification(star: &FixedStarInfo, orb: f64) -> (bool, &'stati
 
     if abs_lat <= 10.0 {
         if orb <= 1.5 {
-            (true, "유효 (황도대 결합)")
+            StarQualificationStatus::QualifiedZodiacal
         } else {
-            (false, "허용오차 초과 (황도대 기준 1.5°)")
+            StarQualificationStatus::OrbExceededZodiacal
         }
     } else if abs_lat <= 30.0 {
         if is_first_mag || is_algol {
             if orb <= 1.2 {
-                (true, "유효 (중황위 1등성/핵심성)")
+                StarQualificationStatus::QualifiedMidLatitudeFirstMagOrKey
             } else {
-                (false, "허용오차 초과 (중황위 기준 1.2°)")
+                StarQualificationStatus::OrbExceededMidLatitudeFirstMag
             }
         } else if orb <= 1.0 {
-            (true, "유효 (중황위 2등성)")
+            StarQualificationStatus::QualifiedMidLatitudeSecondMag
         } else {
-            (false, "허용오차 초과 (중황위 2등성 기준 1.0°)")
+            StarQualificationStatus::OrbExceededMidLatitudeSecondMag
         }
     } else if is_first_mag {
         if orb <= 1.0 {
-            (true, "유효 (고황위 1등성 제한 인정)")
+            StarQualificationStatus::QualifiedHighLatitudeFirstMag
         } else {
-            (false, "허용오차 초과 (고황위 1등성 기준 1.0°)")
+            StarQualificationStatus::OrbExceededHighLatitudeFirstMag
         }
     } else {
-        (false, "단순 투영 배제 (고황위 2등성 이하)")
+        StarQualificationStatus::ExcludedHighLatitudeFaint
     }
 }
 
@@ -134,7 +180,7 @@ pub fn detect_fixed_star_conjunctions(
             let orb = if diff > 180.0 { 360.0 - diff } else { diff };
 
             if orb <= max_orb {
-                let (is_qualified, reason) = evaluate_star_qualification(star, orb);
+                let status = evaluate_star_qualification(star, orb);
                 conjunctions.push(FixedStarConjunction {
                     star_name: star.name.clone(),
                     korean_name: star.korean_name.clone(),
@@ -146,8 +192,9 @@ pub fn detect_fixed_star_conjunctions(
                     orb,
                     is_visible: star.is_visible,
                     max_altitude: star.max_altitude,
-                    is_qualified,
-                    qualification_reason: reason.to_string(),
+                    is_qualified: status.is_qualified(),
+                    qualification_status: status,
+                    qualification_reason: status.english_label().to_string(),
                     nature: star.nature.clone(),
                     meaning: star.meaning.clone(),
                 });
@@ -215,30 +262,30 @@ mod tests {
         let conj = detect_fixed_star_conjunctions(&stars, &[("Imum Coeli", alkaid.longitude + 0.3)], 1.5);
         let alkaid_c = conj.iter().find(|c| c.star_name == "Alkaid").unwrap();
         assert!(!alkaid_c.is_qualified);
-        assert_eq!(alkaid_c.qualification_reason, "단순 투영 배제 (고황위 2등성 이하)");
+        assert_eq!(alkaid_c.qualification_status, StarQualificationStatus::ExcludedHighLatitudeFaint);
 
         let canopus = stars.iter().find(|s| s.name == "Canopus").unwrap();
         let canopus_c = detect_fixed_star_conjunctions(&stars, &[("Ascendant", canopus.longitude + 0.2)], 1.5)
             .into_iter().find(|c| c.star_name == "Canopus").unwrap();
         assert!(!canopus_c.is_qualified);
-        assert_eq!(canopus_c.qualification_reason, "지평선 미출몰 (관측 불가)");
+        assert_eq!(canopus_c.qualification_status, StarQualificationStatus::BelowHorizon);
 
         let regulus = stars.iter().find(|s| s.name == "Regulus").unwrap();
         let reg_ok = detect_fixed_star_conjunctions(&stars, &[("Midheaven", regulus.longitude + 0.8)], 2.0)
             .into_iter().find(|c| c.star_name == "Regulus").unwrap();
         assert!(reg_ok.is_qualified);
-        assert_eq!(reg_ok.qualification_reason, "유효 (황도대 결합)");
+        assert_eq!(reg_ok.qualification_status, StarQualificationStatus::QualifiedZodiacal);
 
         // Regression: zodiacal stars with 1.5° < orb <= 2.0° must be disqualified, not qualified.
         let reg_wide = detect_fixed_star_conjunctions(&stars, &[("Midheaven", regulus.longitude + 1.8)], 2.0)
             .into_iter().find(|c| c.star_name == "Regulus").unwrap();
         assert!(!reg_wide.is_qualified);
-        assert_eq!(reg_wide.qualification_reason, "허용오차 초과 (황도대 기준 1.5°)");
+        assert_eq!(reg_wide.qualification_status, StarQualificationStatus::OrbExceededZodiacal);
 
         let sirius = stars.iter().find(|s| s.name == "Sirius").unwrap();
         let sirius_c = detect_fixed_star_conjunctions(&stars, &[("Ascendant", sirius.longitude + 0.5)], 1.5)
             .into_iter().find(|c| c.star_name == "Sirius").unwrap();
         assert!(sirius_c.is_qualified);
-        assert_eq!(sirius_c.qualification_reason, "유효 (고황위 1등성 제한 인정)");
+        assert_eq!(sirius_c.qualification_status, StarQualificationStatus::QualifiedHighLatitudeFirstMag);
     }
 }

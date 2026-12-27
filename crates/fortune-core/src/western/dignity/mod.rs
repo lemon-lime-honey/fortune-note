@@ -382,7 +382,8 @@ mod tests {
             star_name: "Algol".into(), korean_name: "알골".into(), body_name: "Mars".into(),
             star_longitude: 56.0, star_latitude: 22.4, star_magnitude: 2.12, body_longitude: 56.2,
             orb: 0.2, is_visible: false, max_altitude: -5.0, is_qualified: false,
-            qualification_reason: "지평선 미출몰 (관측 불가)".into(),
+            qualification_status: super::super::fixed_stars::StarQualificationStatus::BelowHorizon,
+            qualification_reason: "Below horizon (never rises at latitude)".into(),
             nature: "Saturn / Mars".into(), meaning: "Danger".into(),
         }];
         let mut inp = sample_input(ClassicalPlanet::Mars, 56.2, 0.7, 200.0);

@@ -146,8 +146,8 @@ fn test_varga_calculations_accuracy() {
 #[test]
 fn test_panchanga_vara_and_dignities() {
     let empty_signs = HashMap::new();
-    assert_eq!(compute_vedic_dignity(Graha::Ketu, 8, 10.0, &empty_signs), "Exalted");
-    assert_eq!(compute_vedic_dignity(Graha::Ketu, 7, 10.0, &empty_signs), "Own Sign");
+    assert_eq!(compute_vedic_dignity(Graha::Ketu, 8, 10.0, &empty_signs), VedicDignity::Exalted);
+    assert_eq!(compute_vedic_dignity(Graha::Ketu, 7, 10.0, &empty_signs), VedicDignity::OwnSign);
 
     let mut signs = HashMap::new();
     signs.insert(Graha::Mars, 0);
@@ -157,10 +157,10 @@ fn test_panchanga_vara_and_dignities() {
     lons.insert(Graha::Ketu, 60.0);
     assert_eq!(arudha_sign_lord(7, &signs, &lons), Graha::Mars);
 
-    assert_eq!(compute_classical_vedic_combustion(Graha::Mars, 20.0, 10.0, true), "None");
-    assert_eq!(compute_classical_vedic_combustion(Graha::Mars, 20.0, 10.0, false), "Combust");
-    assert_eq!(compute_classical_vedic_combustion(Graha::Venus, 15.0, 10.0, false), "Combust (Unimpaired per Saravali)");
-    assert_eq!(compute_classical_vedic_combustion(Graha::Saturn, 22.0, 10.0, false), "Combust (Unimpaired per Saravali)");
+    assert_eq!(compute_classical_vedic_combustion(Graha::Mars, 20.0, 10.0, true), CombustionState::None);
+    assert_eq!(compute_classical_vedic_combustion(Graha::Mars, 20.0, 10.0, false), CombustionState::Combust);
+    assert_eq!(compute_classical_vedic_combustion(Graha::Venus, 15.0, 10.0, false), CombustionState::CombustUnimpaired);
+    assert_eq!(compute_classical_vedic_combustion(Graha::Saturn, 22.0, 10.0, false), CombustionState::CombustUnimpaired);
 
     let seoul = GeoCoordinate::new(37.5665, 126.9780);
     let ephem_predawn = compute_ephemeris(CalendarDateTime::new(2024, 3, 19, 19, 0, 0.0), seoul).unwrap();
@@ -174,8 +174,12 @@ fn test_panchanga_vara_and_dignities() {
     let savana = calculate_vedic_with_options(
         &ephem_morning,
         seoul.latitude,
-        VedicOptions { dasha_year_type: DashaYearType::Savana360 },
+        VedicOptions {
+            dasha_year_type: DashaYearType::Savana360,
+            karaka_scheme: VedicKarakaScheme::Eight,
+        },
     );
+    assert_eq!(savana.chara_karakas.len(), 8);
     let solar_span = morning.vimshottari_dashas[1].end_jd - morning.vimshottari_dashas[1].start_jd;
     let savana_span = savana.vimshottari_dashas[1].end_jd - savana.vimshottari_dashas[1].start_jd;
     assert!(((savana_span / solar_span) - (360.0 / 365.2425)).abs() < 1e-6);

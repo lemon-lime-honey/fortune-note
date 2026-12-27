@@ -34,21 +34,21 @@ pub(crate) fn parse_gender(gender: &str) -> Gender {
 }
 
 fn profile_to_input(profile: &Profile, house_system_name: Option<&str>) -> FortuneCalculationInput {
-    FortuneCalculationInput {
-        year: profile.birth_year,
-        month: profile.birth_month,
-        day: profile.birth_day,
-        hour: profile.birth_hour,
-        minute: profile.birth_minute,
-        second: profile.birth_second,
-        latitude: profile.latitude,
-        longitude: profile.longitude,
-        gender: parse_gender(&profile.gender),
-        western_house_system: house_system_name.and_then(WesternHouseSystem::from_str_name),
-        timezone_id: Some(profile.timezone_id.clone()),
-        is_horary: false,
-        saju_options: Default::default(),
-    }
+    let mut input = FortuneCalculationInput::new(
+        fortune_core::CalendarDateTime::new(
+            profile.birth_year,
+            profile.birth_month,
+            profile.birth_day,
+            profile.birth_hour,
+            profile.birth_minute,
+            profile.birth_second,
+        ),
+        fortune_core::GeoCoordinate::new(profile.latitude, profile.longitude),
+        parse_gender(&profile.gender),
+    );
+    input.western_house_system = house_system_name.and_then(WesternHouseSystem::from_str_name);
+    input.timezone_id = Some(profile.timezone_id.clone());
+    input
 }
 
 impl<P, H> FortuneBackendService<P, H>

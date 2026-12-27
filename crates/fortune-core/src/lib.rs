@@ -18,8 +18,11 @@ pub mod western;
 
 use serde::{Deserialize, Serialize};
 
-pub use celestial::{CalendarDate, CalendarDateTime, GeoCoordinate};
-pub use ephemeris::{compute_ephemeris, CelestialBody, EphemerisSnapshot};
+pub use celestial::{longitude_to_sign_and_degree, CalendarDate, CalendarDateTime, GeoCoordinate};
+pub use ephemeris::{
+    compute_ephemeris, compute_ephemeris_with_options, CelestialBody, EphemerisOptions,
+    EphemerisSnapshot, NodeMode, SiderealAyanamsha,
+};
 pub use saju::{
     calculate_saju, calculate_saju_with_options, DaeUnPeriod, Gender, Pillar, SajuChart,
     SajuOptions, ZiHourMode,
@@ -30,13 +33,16 @@ pub use timezone::{
 };
 pub use vedic::{
     calculate_varga_sign, calculate_varga_sign_and_degree, calculate_vedic,
-    calculate_vedic_with_options, BhinnaAshtakavargaRow, DashaPeriodInfo, DashaYearType,
-    VargaChart, VargaDivision, VargaPlacement, VedicArudhaPada, VedicAshtakavarga, VedicChart,
-    VedicDrishtiInfo, VedicKarakaInfo, VedicOptions, VedicPanchanga, VedicPlanet,
+    calculate_vedic_with_options, BhinnaAshtakavargaRow, CombustionState, DashaPeriodInfo,
+    DashaYearType, VargaChart, VargaDivision, VargaPlacement, VedicArudhaPada, VedicAshtakavarga,
+    VedicChart, VedicDignity, VedicDrishtiInfo, VedicKarakaInfo, VedicKarakaScheme, VedicOptions,
+    VedicPanchanga, VedicPlanet,
 };
+pub use western::fixed_stars::StarQualificationStatus;
 pub use western::{
-    calculate_western, calculate_western_with_mode, WesternAspect, WesternChart,
-    WesternHouseSystem, WesternNode, WesternPlanet, WesternTraditionalData,
+    calculate_western, calculate_western_with_mode, calculate_western_with_options, WesternAspect,
+    WesternChart, WesternHouseSystem, WesternNode, WesternPlanet, WesternTradition,
+    WesternTraditionalData,
 };
 
 /// Unified input structure for fortune calculation.
@@ -54,14 +60,45 @@ pub struct FortuneCalculationInput {
     #[serde(default)]
     pub western_house_system: Option<WesternHouseSystem>,
     #[serde(default)]
+    pub western_tradition: Option<WesternTradition>,
+    #[serde(default)]
     pub timezone_id: Option<String>,
     #[serde(default)]
     pub is_horary: bool,
     #[serde(default)]
     pub saju_options: SajuOptions,
+    #[serde(default)]
+    pub vedic_options: VedicOptions,
+    #[serde(default)]
+    pub ephemeris_options: EphemerisOptions,
 }
 
 impl FortuneCalculationInput {
+    pub fn new(
+        dt: CalendarDateTime,
+        loc: GeoCoordinate,
+        gender: Gender,
+    ) -> Self {
+        Self {
+            year: dt.year,
+            month: dt.month,
+            day: dt.day,
+            hour: dt.hour,
+            minute: dt.minute,
+            second: dt.second,
+            latitude: loc.latitude,
+            longitude: loc.longitude,
+            gender,
+            western_house_system: None,
+            western_tradition: None,
+            timezone_id: None,
+            is_horary: false,
+            saju_options: SajuOptions::default(),
+            vedic_options: VedicOptions::default(),
+            ephemeris_options: EphemerisOptions::default(),
+        }
+    }
+
     pub fn local_datetime(&self) -> CalendarDateTime {
         CalendarDateTime::new(self.year, self.month, self.day, self.hour, self.minute, self.second)
     }
@@ -123,7 +160,7 @@ pub fn resolve_fortune_context(
     let tz_res = resolve_local_to_utc_with_tz(dt, loc, input.timezone_id.as_deref())
         .map_err(|e| format!("Timezone resolution error: {}", e))?;
 
-    let ephem = compute_ephemeris(tz_res.utc_datetime(), loc)
+    let ephem = compute_ephemeris_with_options(tz_res.utc_datetime(), loc, input.ephemeris_options)
         .map_err(|e| format!("Ephemeris error: {}", e))?;
 
     Ok((tz_res, ephem))
@@ -141,10 +178,13 @@ fn compute_western_for_input(
     ephem: &EphemerisSnapshot,
     input: &FortuneCalculationInput,
 ) -> WesternChart {
-    calculate_western_with_mode(
+    let system = input.western_house_system.unwrap_or_default();
+    let tradition = input.western_tradition.unwrap_or_else(|| system.default_tradition());
+    calculate_western_with_options(
         ephem,
         input.latitude,
-        input.western_house_system.unwrap_or_default(),
+        system,
+        tradition,
         input.gender == Gender::Male,
         input.is_horary,
     )
@@ -182,7 +222,7 @@ pub fn calculate_fortune_vedic(
     input: FortuneCalculationInput,
 ) -> Result<VedicCalculationOutput, String> {
     let (tz_res, ephem) = resolve_fortune_context(&input)?;
-    let vedic = calculate_vedic(&ephem, input.latitude);
+    let vedic = calculate_vedic_with_options(&ephem, input.latitude, input.vedic_options);
     Ok(VedicCalculationOutput {
         timezone_id: tz_res.timezone_id,
         utc_offset_hours: tz_res.utc_offset_hours,
@@ -196,7 +236,7 @@ pub fn calculate_fortune(
 ) -> Result<FortuneCalculationOutput, String> {
     let (tz_res, ephem) = resolve_fortune_context(&input)?;
     let western = compute_western_for_input(&ephem, &input);
-    let vedic = calculate_vedic(&ephem, input.latitude);
+    let vedic = calculate_vedic_with_options(&ephem, input.latitude, input.vedic_options);
     let saju = compute_saju_for_input(&ephem, &input)?;
 
     Ok(FortuneCalculationOutput {
@@ -224,21 +264,13 @@ mod tests {
     use super::*;
 
     fn sample_seoul_input(timezone_id: Option<&str>) -> FortuneCalculationInput {
-        FortuneCalculationInput {
-            year: 1995,
-            month: 10,
-            day: 25,
-            hour: 14,
-            minute: 30,
-            second: 0.0,
-            latitude: 37.5665,
-            longitude: 126.9780,
-            gender: Gender::Male,
-            western_house_system: None,
-            timezone_id: timezone_id.map(str::to_string),
-            is_horary: false,
-            saju_options: Default::default(),
-        }
+        let mut input = FortuneCalculationInput::new(
+            CalendarDateTime::new(1995, 10, 25, 14, 30, 0.0),
+            GeoCoordinate::new(37.5665, 126.9780),
+            Gender::Male,
+        );
+        input.timezone_id = timezone_id.map(str::to_string);
+        input
     }
 
     #[test]
@@ -302,5 +334,43 @@ mod tests {
             .western.traditional.expect("traditional data should be present");
         assert!(!horary_trad.planetary_hours.radicality_reason.is_empty());
         assert!(!horary_trad.planetary_hours.considerations.is_empty());
+    }
+
+    #[test]
+    fn test_decoupled_western_tradition_and_node_ayanamsha_options() {
+        let mut input = sample_seoul_input(Some("Asia/Seoul"));
+        input.western_house_system = Some(WesternHouseSystem::WholeSign);
+        input.western_tradition = Some(WesternTradition::Medieval);
+        let ws_medieval = calculate_fortune_western(input.clone()).expect("WholeSign + Medieval should succeed");
+        assert_eq!(ws_medieval.western.house_system, WesternHouseSystem::WholeSign);
+        assert_eq!(ws_medieval.western.tradition, WesternTradition::Medieval);
+        assert!(ws_medieval.western.traditional.is_some());
+        assert!(ws_medieval.western.hellenistic.is_none());
+
+        input.western_house_system = Some(WesternHouseSystem::Regiomontanus);
+        input.western_tradition = Some(WesternTradition::Hellenistic);
+        let regio_hell = calculate_fortune_western(input.clone()).expect("Regiomontanus + Hellenistic should succeed");
+        assert_eq!(regio_hell.western.house_system, WesternHouseSystem::Regiomontanus);
+        assert_eq!(regio_hell.western.tradition, WesternTradition::Hellenistic);
+        assert!(regio_hell.western.traditional.is_none());
+        assert!(regio_hell.western.hellenistic.is_some());
+
+        let true_ephem = resolve_fortune_context(&input).expect("true node ephem").1;
+        input.ephemeris_options = EphemerisOptions {
+            node_mode: NodeMode::Mean,
+            ayanamsha: SiderealAyanamsha::FaganBradley,
+        };
+        let mean_out = calculate_fortune_vedic(input).expect("mean node + fagan-bradley vedic");
+        assert_eq!(mean_out.vedic.ayanamsha_name, "Fagan-Bradley");
+        assert!((mean_out.vedic.ayanamsha_deg - true_ephem.true_ayanamsha_deg).abs() > 0.5);
+        let true_rahu = true_ephem.get_body("Rahu").unwrap().tropical_longitude;
+        let mean_ephem = compute_ephemeris_with_options(
+            CalendarDateTime::new(1995, 10, 25, 5, 30, 0.0),
+            GeoCoordinate::new(37.5665, 126.9780),
+            EphemerisOptions { node_mode: NodeMode::Mean, ayanamsha: SiderealAyanamsha::TrueLahiri },
+        )
+        .unwrap();
+        let mean_rahu = mean_ephem.get_body("Rahu").unwrap().tropical_longitude;
+        assert!((true_rahu - mean_rahu).abs() > 1e-4);
     }
 }

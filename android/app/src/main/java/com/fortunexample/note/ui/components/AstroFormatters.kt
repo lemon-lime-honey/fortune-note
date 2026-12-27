@@ -116,18 +116,18 @@ private val ASPECT_SHORT_CODES = mapOf(
     "opposition" to "OPP", "opp" to "OPP"
 )
 
-fun aspectCode(aspectType: String): String {
+fun aspectCode(aspectType: String, isConverse: Boolean = false): String {
     val parsed = parseAspectLabel(aspectType)
     val code = ASPECT_FULL_CODES[parsed.baseLower]
         ?: parsed.baseLower.take(7).uppercase(Locale.US)
-    return if (parsed.isConverse) "$code (C)" else code
+    return if (isConverse || parsed.isConverse) "$code (C)" else code
 }
 
-fun aspectShortCode(aspectType: String): String {
+fun aspectShortCode(aspectType: String, isConverse: Boolean = false): String {
     val parsed = parseAspectLabel(aspectType)
     val code = ASPECT_SHORT_CODES[parsed.baseLower]
         ?: parsed.baseLower.take(3).uppercase(Locale.US)
-    return if (parsed.isConverse) "$code (C)" else code
+    return if (isConverse || parsed.isConverse) "$code (C)" else code
 }
 
 fun isHardAspect(aspectType: String): Boolean {

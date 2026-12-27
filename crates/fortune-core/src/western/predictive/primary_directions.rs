@@ -23,8 +23,20 @@ pub struct PrimaryDirectionContact {
     pub promittor: String,
     pub significator: String,
     pub aspect_type: String,
+    #[serde(default)]
+    pub is_converse: bool,
     pub direction_arc_deg: f64,
     pub realization_age: f64,
+}
+
+impl PrimaryDirectionContact {
+    pub fn display_aspect_label(&self) -> String {
+        if self.is_converse {
+            format!("{} (Converse)", self.aspect_type)
+        } else {
+            self.aspect_type.clone()
+        }
+    }
 }
 
 #[derive(Clone, Copy)]
@@ -38,7 +50,8 @@ fn push_contact_if_in_range(
     out: &mut Vec<PrimaryDirectionContact>,
     promittor: &str,
     significator: &str,
-    aspect_type: String,
+    aspect_type: &str,
+    is_converse: bool,
     arc: f64,
     max_arc: f64,
 ) {
@@ -46,7 +59,8 @@ fn push_contact_if_in_range(
         out.push(PrimaryDirectionContact {
             promittor: promittor.to_string(),
             significator: significator.to_string(),
-            aspect_type,
+            aspect_type: aspect_type.to_string(),
+            is_converse,
             direction_arc_deg: arc,
             realization_age: arc / NAIBOD_DAILY_RATE_DEG,
         });
@@ -61,11 +75,10 @@ fn collect_ray_directions(
     oa_asp: f64,
     win: DirectionWindow,
 ) {
-    let conv_label = format!("{} (Converse)", asp_name);
-    push_contact_if_in_range(out, prom_name, "MC", asp_name.to_string(), (ra_asp - win.ramc).rem_euclid(360.0), win.max_arc);
-    push_contact_if_in_range(out, prom_name, "MC", conv_label.clone(), (win.ramc - ra_asp).rem_euclid(360.0), win.max_arc);
-    push_contact_if_in_range(out, prom_name, "ASC", asp_name.to_string(), (oa_asp - win.oa_asc).rem_euclid(360.0), win.max_arc);
-    push_contact_if_in_range(out, prom_name, "ASC", conv_label, (win.oa_asc - oa_asp).rem_euclid(360.0), win.max_arc);
+    push_contact_if_in_range(out, prom_name, "MC", asp_name, false, (ra_asp - win.ramc).rem_euclid(360.0), win.max_arc);
+    push_contact_if_in_range(out, prom_name, "MC", asp_name, true, (win.ramc - ra_asp).rem_euclid(360.0), win.max_arc);
+    push_contact_if_in_range(out, prom_name, "ASC", asp_name, false, (oa_asp - win.oa_asc).rem_euclid(360.0), win.max_arc);
+    push_contact_if_in_range(out, prom_name, "ASC", asp_name, true, (win.oa_asc - oa_asp).rem_euclid(360.0), win.max_arc);
 }
 
 fn deduplicate_and_window(
@@ -82,6 +95,7 @@ fn deduplicate_and_window(
             u.promittor == d.promittor
                 && u.significator == d.significator
                 && u.aspect_type == d.aspect_type
+                && u.is_converse == d.is_converse
                 && (u.direction_arc_deg - d.direction_arc_deg).abs() < 0.01
         });
         if !is_dup {
