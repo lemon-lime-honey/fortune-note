@@ -84,9 +84,9 @@ fun WesternTraditionalSection(
 internal fun PrenatalSyzygyCard(san: PrenatalSyzygyData) {
     AstroPanelCard(title = "Prenatal Syzygy (SAN)") {
         val tiles = listOf(
-            MetricTileItem("TYPE", san.syzygy_type.uppercase(Locale.US)),
-            MetricTileItem("DEGREE", formatSignAndDeg(san.sign_index, san.sign_degree)),
-            MetricTileItem("UTC DATE", san.exact_datetime_utc.take(16))
+            MetricTileItem("TYPE", san.syzygyType.uppercase(Locale.US)),
+            MetricTileItem("DEGREE", formatSignAndDeg(san.signIndex, san.signDegree)),
+            MetricTileItem("UTC DATE", san.exactDatetimeUtc.take(16))
         )
         CompactMetricGrid(items = tiles, columns = 3)
     }
@@ -109,7 +109,7 @@ internal fun ArabicLotsTableCard(
                     buildString {
                         appendLine("[$label]")
                         lots.forEach { lot ->
-                            appendLine("${lot.name}: ${formatSignAndDeg(lot.sign_index, lot.sign_degree)} (H${lot.house_number}, $rulerColumnHeader: ${bodyCode(lot.ruler)})")
+                            appendLine("${lot.name}: ${formatSignAndDeg(lot.signIndex, lot.signDegree)} (H${lot.houseNumber}, $rulerColumnHeader: ${bodyCode(lot.ruler)})")
                         }
                     }.trimEnd()
                 }
@@ -130,8 +130,8 @@ internal fun ArabicLotsTableCard(
                 striped = idx % 2 == 1,
                 cells = listOf(
                     TableCellData(part.name, TextPrimary, FontWeight.SemiBold),
-                    TableCellData(formatSignAndDeg(part.sign_index, part.sign_degree), TextPrimary),
-                    TableCellData("${part.house_number}", TextSecondary),
+                    TableCellData(formatSignAndDeg(part.signIndex, part.signDegree), TextPrimary),
+                    TableCellData("${part.houseNumber}", TextSecondary),
                     TableCellData(bodyCode(part.ruler), CelestialBlue, FontWeight.Bold),
                     TableCellData(part.formula.ifBlank { "-" }, TextSecondary)
                 )
@@ -163,21 +163,21 @@ internal fun FixedStarConjunctionsCard(conjunctions: List<FixedStarConjunctionDa
             )
             AstroTableHeader(cols)
             conjunctions.forEachIndexed { idx, fsc ->
-                val key = "${fsc.star_name}_${fsc.body_name}"
+                val key = "${fsc.starName}_${fsc.bodyName}"
                 val isExp = expandedStar == key
                 AstroTableRow(
                     columns = cols,
                     striped = idx % 2 == 1,
                     onClick = { expandedStar = if (isExp) null else key },
                     cells = listOf(
-                        TableCellData(fsc.star_name, TextPrimary, FontWeight.Bold),
-                        TableCellData(bodyCode(fsc.body_name), CelestialBlue, FontWeight.Bold),
+                        TableCellData(fsc.starName, TextPrimary, FontWeight.Bold),
+                        TableCellData(bodyCode(fsc.bodyName), CelestialBlue, FontWeight.Bold),
                         TableCellData(formatOrb(fsc.orb), TextPrimary),
                         TableCellData(fsc.nature, TextSecondary),
                         TableCellData(
-                            text = if (fsc.is_qualified) "QUAL" else "FILT",
-                            color = if (fsc.is_qualified) CelestialBlue else TextSecondary,
-                            badgeColor = if (fsc.is_qualified) CelestialBlue else null
+                            text = if (fsc.isQualified) "QUAL" else "FILT",
+                            color = if (fsc.isQualified) CelestialBlue else TextSecondary,
+                            badgeColor = if (fsc.isQualified) CelestialBlue else null
                         )
                     )
                 )
@@ -199,7 +199,7 @@ private fun FixedStarDetailDrawer(fsc: FixedStarConjunctionData) {
         verticalArrangement = Arrangement.spacedBy(2.dp)
     ) {
         Text(
-            text = "Mag ${fsc.star_magnitude} · Lat ${String.format(Locale.US, "%+.1f°", fsc.star_latitude)} · Max Alt ${String.format(Locale.US, "%+.1f°", fsc.max_altitude)}",
+            text = "Mag ${fsc.starMagnitude} · Lat ${String.format(Locale.US, "%+.1f°", fsc.starLatitude)} · Max Alt ${String.format(Locale.US, "%+.1f°", fsc.maxAltitude)}",
             fontSize = 10.sp,
             color = TextSecondary,
             style = TabularMonoStyle

@@ -33,9 +33,9 @@ data class FortuneHomeUiState(
             return horaryList.filter { item ->
                 item.title.contains(q, ignoreCase = true) ||
                     item.category.contains(q, ignoreCase = true) ||
-                    item.question_text.contains(q, ignoreCase = true) ||
-                    item.result_notes.contains(q, ignoreCase = true) ||
-                    (item.querent_profile_id?.let { nameById[it]?.contains(q, ignoreCase = true) } == true)
+                    item.questionText.contains(q, ignoreCase = true) ||
+                    item.resultNotes.contains(q, ignoreCase = true) ||
+                    (item.querentProfileId?.let { nameById[it]?.contains(q, ignoreCase = true) } == true)
             }
         }
 }
@@ -140,23 +140,23 @@ class FortuneViewModel(
     fun loadHoraryDetail(id: String) {
         viewModelScope.launch {
             _horaryDetailState.value = HoraryDetailUiState(isLoading = true)
-            val chartResult = repository.horary.calculateChart(id)
-            chartResult.onFailure { err ->
-                _horaryDetailState.value = HoraryDetailUiState(
-                    isLoading = false,
-                    errorMessage = err.message ?: "호라리 차트 계산에 실패했습니다."
-                )
-                return@launch
-            }
-            val westernMd = repository.horary.exportWesternMarkdown(id).getOrNull()
-            val prashnaMd = repository.horary.exportPrashnaMarkdown(id).getOrNull()
-            _horaryDetailState.value = HoraryDetailUiState(
-                chart = chartResult.getOrNull(),
-                westernMarkdown = westernMd,
-                prashnaMarkdown = prashnaMd,
-                isLoading = false,
-                errorMessage = null
-            )
+            repository.horary.calculateDetailBundle(id)
+                .onSuccess { bundle ->
+                    _horaryDetailState.value = HoraryDetailUiState(
+                        western = bundle.western,
+                        vedic = bundle.vedic,
+                        westernMarkdown = bundle.westernMarkdown,
+                        prashnaMarkdown = bundle.prashnaMarkdown,
+                        isLoading = false,
+                        errorMessage = null
+                    )
+                }
+                .onFailure { err ->
+                    _horaryDetailState.value = HoraryDetailUiState(
+                        isLoading = false,
+                        errorMessage = err.message ?: "호라리 차트 계산에 실패했습니다."
+                    )
+                }
         }
     }
 

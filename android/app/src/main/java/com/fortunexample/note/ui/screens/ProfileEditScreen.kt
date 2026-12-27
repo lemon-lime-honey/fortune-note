@@ -40,14 +40,15 @@ private fun buildProfileRequest(
                 CreateProfileRequest(
                     name = trimmedName,
                     gender = if (isMale) "male" else "female",
-                    birth_year = dt.year,
-                    birth_month = dt.month,
-                    birth_day = dt.day,
-                    birth_hour = dt.hour,
-                    birth_minute = dt.minute,
-                    birth_second = dt.second,
+                    birthYear = dt.year,
+                    birthMonth = dt.month,
+                    birthDay = dt.day,
+                    birthHour = dt.hour,
+                    birthMinute = dt.minute,
+                    birthSecond = dt.second,
                     latitude = coords.first,
                     longitude = coords.second,
+                    timezoneId = null,
                     notes = notes.trim()
                 )
             )
@@ -63,12 +64,12 @@ fun ProfileEditScreen(
 ) {
     var name by remember(initialProfile) { mutableStateOf(initialProfile?.name ?: "") }
     var isMale by remember(initialProfile) { mutableStateOf(initialProfile?.gender != "female") }
-    var yearStr by remember(initialProfile) { mutableStateOf(initialProfile?.birth_year?.toString() ?: DEFAULT_BIRTH_YEAR) }
-    var monthStr by remember(initialProfile) { mutableStateOf(initialProfile?.birth_month?.toString() ?: DEFAULT_BIRTH_MONTH) }
-    var dayStr by remember(initialProfile) { mutableStateOf(initialProfile?.birth_day?.toString() ?: DEFAULT_BIRTH_DAY) }
-    var hourStr by remember(initialProfile) { mutableStateOf(initialProfile?.birth_hour?.toString() ?: DEFAULT_BIRTH_HOUR) }
-    var minuteStr by remember(initialProfile) { mutableStateOf(initialProfile?.birth_minute?.toString() ?: DEFAULT_BIRTH_MINUTE) }
-    var secondStr by remember(initialProfile) { mutableStateOf(initialProfile?.birth_second?.toInt()?.toString() ?: DEFAULT_BIRTH_SECOND) }
+    var yearStr by remember(initialProfile) { mutableStateOf(initialProfile?.birthYear?.toString() ?: DEFAULT_BIRTH_YEAR) }
+    var monthStr by remember(initialProfile) { mutableStateOf(initialProfile?.birthMonth?.toString() ?: DEFAULT_BIRTH_MONTH) }
+    var dayStr by remember(initialProfile) { mutableStateOf(initialProfile?.birthDay?.toString() ?: DEFAULT_BIRTH_DAY) }
+    var hourStr by remember(initialProfile) { mutableStateOf(initialProfile?.birthHour?.toString() ?: DEFAULT_BIRTH_HOUR) }
+    var minuteStr by remember(initialProfile) { mutableStateOf(initialProfile?.birthMinute?.toString() ?: DEFAULT_BIRTH_MINUTE) }
+    var secondStr by remember(initialProfile) { mutableStateOf(initialProfile?.birthSecond?.toInt()?.toString() ?: DEFAULT_BIRTH_SECOND) }
     var latitude by remember(initialProfile) { mutableDoubleStateOf(initialProfile?.latitude ?: DEFAULT_LATITUDE) }
     var longitude by remember(initialProfile) { mutableDoubleStateOf(initialProfile?.longitude ?: DEFAULT_LONGITUDE) }
     var isCoordinateInputValid by remember { mutableStateOf(true) }

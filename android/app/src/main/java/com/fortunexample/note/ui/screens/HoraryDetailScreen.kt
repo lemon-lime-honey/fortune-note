@@ -22,14 +22,16 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import com.fortunexample.note.data.FortuneChartOutput
 import com.fortunexample.note.data.HoraryDto
+import com.fortunexample.note.data.VedicChartData
+import com.fortunexample.note.data.WesternChartData
 import com.fortunexample.note.ui.components.*
 import com.fortunexample.note.ui.theme.*
 import java.util.Locale
 
 data class HoraryDetailUiState(
-    val chart: FortuneChartOutput? = null,
+    val western: WesternChartData? = null,
+    val vedic: VedicChartData? = null,
     val westernMarkdown: String? = null,
     val prashnaMarkdown: String? = null,
     val isLoading: Boolean = true,
@@ -98,9 +100,10 @@ fun HoraryDetailScreen(
                 state.errorMessage != null -> Box(modifier = Modifier.padding(14.dp)) {
                     DomainErrorCard(message = state.errorMessage, onRetry = onRetry)
                 }
-                state.chart != null -> HoraryChartBody(
+                state.western != null && state.vedic != null -> HoraryChartBody(
                     horary = horary,
-                    chart = state.chart,
+                    western = state.western,
+                    vedic = state.vedic,
                     selectedTab = selectedTab,
                     selectedWesternSubTab = selectedWesternSubTab,
                     onSelectWesternSubTab = { selectedWesternSubTab = it },
@@ -133,8 +136,8 @@ private fun HoraryDetailTopBar(
                     text = String.format(
                         Locale.US,
                         "%04d-%02d-%02d %02d:%02d:%02d · %s",
-                        horary.query_year, horary.query_month, horary.query_day,
-                        horary.query_hour, horary.query_minute, horary.query_second.toInt(),
+                        horary.queryYear, horary.queryMonth, horary.queryDay,
+                        horary.queryHour, horary.queryMinute, horary.querySecond.toInt(),
                         horary.category.uppercase(Locale.US)
                     ),
                     fontSize = 11.sp,
@@ -172,7 +175,8 @@ private fun HoraryDetailTopBar(
 @Composable
 private fun HoraryChartBody(
     horary: HoraryDto,
-    chart: FortuneChartOutput,
+    western: WesternChartData,
+    vedic: VedicChartData,
     selectedTab: Int,
     selectedWesternSubTab: Int,
     onSelectWesternSubTab: (Int) -> Unit,
@@ -187,17 +191,17 @@ private fun HoraryChartBody(
         verticalArrangement = Arrangement.spacedBy(10.dp)
     ) {
         AstroPanelCard(title = "Query Statement", headerAction = { AstroStatusBadge(horary.category, CelestialBlue) }) {
-            Text(horary.question_text, color = TextPrimary, fontSize = 14.sp, fontWeight = FontWeight.SemiBold)
-            if (horary.result_notes.isNotBlank()) {
+            Text(horary.questionText, color = TextPrimary, fontSize = 14.sp, fontWeight = FontWeight.SemiBold)
+            if (horary.resultNotes.isNotBlank()) {
                 Spacer(modifier = Modifier.height(6.dp))
-                Text(horary.result_notes, color = TextSecondary, fontSize = 12.sp)
+                Text(horary.resultNotes, color = TextSecondary, fontSize = 12.sp)
             }
         }
 
         if (selectedTab == 0) {
-            HoraryWesternTab(chart.western, selectedWesternSubTab, onSelectWesternSubTab)
+            HoraryWesternTab(western, selectedWesternSubTab, onSelectWesternSubTab)
         } else {
-            HoraryPrashnaTab(chart.vedic, selectedPrashnaSubTab, onSelectPrashnaSubTab)
+            HoraryPrashnaTab(vedic, selectedPrashnaSubTab, onSelectPrashnaSubTab)
         }
     }
 }
@@ -241,11 +245,11 @@ private fun HoraryPrashnaTab(
         0 -> VedicPlacementsTableCard(
             v = v,
             title = "Prashna Sidereal Placements",
-            subtitle = "Prashna Lagna: ${vedicRasiCode(v.lagna_sign)} ${formatDegMin(v.lagna_sidereal % 30.0)}"
+            subtitle = "Prashna Lagna: ${vedicRasiCode(v.lagnaSign)} ${formatDegMin(v.lagnaSidereal % 30.0)}"
         )
         1 -> Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
             VedicPanchangaCard(v.panchanga, title = "Prashna Panchanga")
-            VedicArudhaPadasCard(v.arudha_padas, title = "Prashna Arudha Padas")
+            VedicArudhaPadasCard(v.arudhaPadas, title = "Prashna Arudha Padas")
         }
         2 -> VedicDrishtiCard(v.drishti, title = "Prashna Graha Drishti", targetColumnHeader = "TARGET")
     }

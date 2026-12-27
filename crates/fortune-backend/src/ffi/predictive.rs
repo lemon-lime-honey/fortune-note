@@ -1,59 +1,26 @@
-//! UniFFI predictive calculation and backup export/import entrypoints.
+//! UniFFI predictive calculation (typed Records) and v1 JSON backup export/import entrypoints.
 
 use fortune_core::{CalendarDate, CalendarDateTime, GeoCoordinate};
-use serde::Deserialize;
 
 use crate::service::PredictiveSuiteRequest;
-use super::{from_json, to_json, FortuneBackendFfiError, FortuneClient};
+use super::{
+    parse_calendar_date, validation_err, FfiAnnualProfection, FfiBodyPositionInput,
+    FfiCalendarDate, FfiDirectCalcRequest, FfiFortuneCalculationOutput, FfiImportSummary,
+    FfiPredictiveSuite, FfiPredictiveSuiteRequest, FfiProfectionRequest, FfiSolarArcRequest,
+    FfiSolarArcResult, FortuneBackendFfiError, FortuneClient,
+};
 
-#[derive(Deserialize)]
-struct PredictiveSuiteJsonRequest {
-    target_year: i32,
-    target_month: u32,
-    target_day: u32,
-    #[serde(default)]
-    target_hour: Option<u32>,
-    #[serde(default)]
-    target_minute: Option<u32>,
-    #[serde(default)]
-    house_system: Option<String>,
-}
+type ParsedDatesAndPlanets<'a> = (CalendarDate, CalendarDate, Vec<(&'a str, f64)>);
 
-#[derive(Deserialize)]
-struct DirectCalcRequest {
-    year: i32,
-    month: u32,
-    day: u32,
-    hour: u32,
-    minute: u32,
-    #[serde(default)]
-    second: f64,
-    latitude: f64,
-    longitude: f64,
-    is_male: bool,
-}
-
-#[derive(Deserialize)]
-struct ProfectionRequest {
-    birth_year: i32,
-    birth_month: u32,
-    birth_day: u32,
-    target_year: i32,
-    target_month: u32,
-    target_day: u32,
-    natal_ascendant: f64,
-    natal_planets: Vec<(String, f64)>,
-}
-
-#[derive(Deserialize)]
-struct SolarArcRequest {
-    birth_year: i32,
-    birth_month: u32,
-    birth_day: u32,
-    target_year: i32,
-    target_month: u32,
-    target_day: u32,
-    natal_planets: Vec<(String, f64)>,
+fn parse_dates_and_planets(
+    birth: FfiCalendarDate,
+    target: FfiCalendarDate,
+    planets: &[FfiBodyPositionInput],
+) -> Result<ParsedDatesAndPlanets<'_>, FortuneBackendFfiError> {
+    let b = parse_calendar_date(birth.year, birth.month, birth.day)?;
+    let t = parse_calendar_date(target.year, target.month, target.day)?;
+    let tuples = planets.iter().map(|p| (p.name.as_str(), p.longitude)).collect();
+    Ok((b, t, tuples))
 }
 
 #[uniffi::export]
@@ -61,63 +28,88 @@ impl FortuneClient {
     pub fn calculate_profile_predictive_suite(
         &self,
         id: String,
-        request_json: String,
-    ) -> Result<String, FortuneBackendFfiError> {
-        let req: PredictiveSuiteJsonRequest = from_json(&request_json, "predictive suite request")?;
+        request: FfiPredictiveSuiteRequest,
+    ) -> Result<FfiPredictiveSuite, FortuneBackendFfiError> {
+        let date = parse_calendar_date(request.target_year, request.target_month, request.target_day)?;
+        let target_hour = request
+            .target_hour
+            .map(|h| u32::try_from(h).map_err(|_| validation_err("target_hour must be non-negative")))
+            .transpose()?;
+        let target_minute = request
+            .target_minute
+            .map(|m| u32::try_from(m).map_err(|_| validation_err("target_minute must be non-negative")))
+            .transpose()?;
         let suite = self.service.calculate_profile_predictive_suite(&PredictiveSuiteRequest {
             profile_id: &id,
-            target_year: req.target_year,
-            target_month: req.target_month,
-            target_day: req.target_day,
-            target_hour: req.target_hour,
-            target_minute: req.target_minute,
-            house_system_name: req.house_system.as_deref(),
+            target_year: date.year,
+            target_month: date.month,
+            target_day: date.day,
+            target_hour,
+            target_minute,
+            house_system_name: request.house_system.as_deref(),
         })?;
-        to_json(&suite, "predictive suite")
+        Ok(suite.into())
     }
 
-    pub fn calculate_annual_profection(&self, request_json: String) -> Result<String, FortuneBackendFfiError> {
-        let req: ProfectionRequest = from_json(&request_json, "annual profection request")?;
-        let tuples: Vec<(&str, f64)> = req.natal_planets.iter().map(|(n, l)| (n.as_str(), *l)).collect();
-        let res = self.service.calculate_annual_profection(
-            CalendarDate::new(req.birth_year, req.birth_month, req.birth_day),
-            CalendarDate::new(req.target_year, req.target_month, req.target_day),
-            req.natal_ascendant,
-            &tuples,
-        );
-        to_json(&res, "annual profection")
+    pub fn calculate_annual_profection(
+        &self,
+        request: FfiProfectionRequest,
+    ) -> Result<FfiAnnualProfection, FortuneBackendFfiError> {
+        let (birth, target, tuples) =
+            parse_dates_and_planets(request.birth_date, request.target_date, &request.natal_planets)?;
+        Ok(self
+            .service
+            .calculate_annual_profection(birth, target, request.natal_ascendant, &tuples)
+            .into())
     }
 
-    pub fn calculate_solar_arc(&self, request_json: String) -> Result<String, FortuneBackendFfiError> {
-        let req: SolarArcRequest = from_json(&request_json, "solar arc request")?;
-        let tuples: Vec<(&str, f64)> = req.natal_planets.iter().map(|(n, l)| (n.as_str(), *l)).collect();
-        let (arc, directed) = self.service.calculate_solar_arc(
-            CalendarDate::new(req.birth_year, req.birth_month, req.birth_day),
-            CalendarDate::new(req.target_year, req.target_month, req.target_day),
-            &tuples,
-        );
-        to_json(&serde_json::json!({ "solar_arc_degrees": arc, "directed_planets": directed }), "solar arc")
+    pub fn calculate_solar_arc(
+        &self,
+        request: FfiSolarArcRequest,
+    ) -> Result<FfiSolarArcResult, FortuneBackendFfiError> {
+        let (birth, target, tuples) =
+            parse_dates_and_planets(request.birth_date, request.target_date, &request.natal_planets)?;
+        let (arc_degrees, directed) = self.service.calculate_solar_arc(birth, target, &tuples);
+        Ok(FfiSolarArcResult {
+            arc_degrees,
+            directed_planets: directed.into_iter().map(Into::into).collect(),
+            contacts: Vec::new(),
+        })
     }
 
-    pub fn calculate_direct(&self, request_json: String) -> Result<String, FortuneBackendFfiError> {
-        let req: DirectCalcRequest = from_json(&request_json, "direct calculation request")?;
+    pub fn calculate_direct(
+        &self,
+        request: FfiDirectCalcRequest,
+    ) -> Result<FfiFortuneCalculationOutput, FortuneBackendFfiError> {
+        if request.month < 1 || request.day < 1 || request.hour < 0 || request.minute < 0 {
+            return Err(validation_err("Direct calculation date/time components out of range"));
+        }
         let chart = self.service.calculate_direct(
-            CalendarDateTime::new(req.year, req.month, req.day, req.hour, req.minute, req.second),
-            GeoCoordinate::new(req.latitude, req.longitude),
-            req.is_male,
+            CalendarDateTime::new(
+                request.year,
+                request.month as u32,
+                request.day as u32,
+                request.hour as u32,
+                request.minute as u32,
+                request.second,
+            ),
+            GeoCoordinate::new(request.latitude, request.longitude),
+            request.is_male,
         )?;
-        to_json(&chart, "chart")
+        Ok(chart.into())
     }
 
+    /// Export full user backup strictly in v1 JSON format (`"app": "fortune-note"`, `version: 1`) for `.json` file export.
     pub fn export_backup_json(&self) -> Result<String, FortuneBackendFfiError> {
         Ok(self.service.export_backup_json()?)
     }
 
+    /// Import full user backup strictly from v1 JSON format, returning a typed [`FfiImportSummary`].
     pub fn import_backup_json(
         &self,
         json_str: String,
         replace_existing: bool,
-    ) -> Result<String, FortuneBackendFfiError> {
-        to_json(&self.service.import_backup_json(&json_str, replace_existing)?, "import summary")
+    ) -> Result<FfiImportSummary, FortuneBackendFfiError> {
+        Ok(self.service.import_backup_json(&json_str, replace_existing)?.into())
     }
 }

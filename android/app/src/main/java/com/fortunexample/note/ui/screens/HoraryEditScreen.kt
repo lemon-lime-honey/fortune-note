@@ -57,17 +57,18 @@ private fun buildHoraryRequest(draft: HoraryFormDraft): Result<CreateHoraryReque
                 CreateHoraryRequest(
                     title = trimmedTitle,
                     category = draft.category.trim(),
-                    question_text = draft.questionText.trim(),
-                    query_year = dt.year,
-                    query_month = dt.month,
-                    query_day = dt.day,
-                    query_hour = dt.hour,
-                    query_minute = dt.minute,
-                    query_second = dt.second,
+                    questionText = draft.questionText.trim(),
+                    queryYear = dt.year,
+                    queryMonth = dt.month,
+                    queryDay = dt.day,
+                    queryHour = dt.hour,
+                    queryMinute = dt.minute,
+                    querySecond = dt.second,
                     latitude = draft.latitude,
                     longitude = draft.longitude,
-                    querent_profile_id = draft.querentProfileId,
-                    result_notes = draft.resultNotes.trim()
+                    timezoneId = null,
+                    querentProfileId = draft.querentProfileId,
+                    resultNotes = draft.resultNotes.trim()
                 )
             )
         }
@@ -86,18 +87,18 @@ fun HoraryEditScreen(
 
     var title by remember(initialHorary) { mutableStateOf(initialHorary?.title ?: "") }
     var category by remember(initialHorary) { mutableStateOf(initialHorary?.category ?: DEFAULT_HORARY_CATEGORY) }
-    var questionText by remember(initialHorary) { mutableStateOf(initialHorary?.question_text ?: "") }
-    var querentProfileId by remember(initialHorary) { mutableStateOf(initialHorary?.querent_profile_id) }
-    var resultNotes by remember(initialHorary) { mutableStateOf(initialHorary?.result_notes ?: "") }
+    var questionText by remember(initialHorary) { mutableStateOf(initialHorary?.questionText ?: "") }
+    var querentProfileId by remember(initialHorary) { mutableStateOf(initialHorary?.querentProfileId) }
+    var resultNotes by remember(initialHorary) { mutableStateOf(initialHorary?.resultNotes ?: "") }
     var validationError by remember { mutableStateOf<String?>(null) }
 
     val initCal = remember(initialHorary) { Calendar.getInstance() }
-    var yearStr by remember(initialHorary) { mutableStateOf(initialHorary?.query_year?.toString() ?: initCal.get(Calendar.YEAR).toString()) }
-    var monthStr by remember(initialHorary) { mutableStateOf(initialHorary?.query_month?.toString() ?: (initCal.get(Calendar.MONTH) + 1).toString()) }
-    var dayStr by remember(initialHorary) { mutableStateOf(initialHorary?.query_day?.toString() ?: initCal.get(Calendar.DAY_OF_MONTH).toString()) }
-    var hourStr by remember(initialHorary) { mutableStateOf(initialHorary?.query_hour?.toString() ?: initCal.get(Calendar.HOUR_OF_DAY).toString()) }
-    var minuteStr by remember(initialHorary) { mutableStateOf(initialHorary?.query_minute?.toString() ?: initCal.get(Calendar.MINUTE).toString()) }
-    var secondStr by remember(initialHorary) { mutableStateOf(initialHorary?.query_second?.toInt()?.toString() ?: initCal.get(Calendar.SECOND).toString()) }
+    var yearStr by remember(initialHorary) { mutableStateOf(initialHorary?.queryYear?.toString() ?: initCal.get(Calendar.YEAR).toString()) }
+    var monthStr by remember(initialHorary) { mutableStateOf(initialHorary?.queryMonth?.toString() ?: (initCal.get(Calendar.MONTH) + 1).toString()) }
+    var dayStr by remember(initialHorary) { mutableStateOf(initialHorary?.queryDay?.toString() ?: initCal.get(Calendar.DAY_OF_MONTH).toString()) }
+    var hourStr by remember(initialHorary) { mutableStateOf(initialHorary?.queryHour?.toString() ?: initCal.get(Calendar.HOUR_OF_DAY).toString()) }
+    var minuteStr by remember(initialHorary) { mutableStateOf(initialHorary?.queryMinute?.toString() ?: initCal.get(Calendar.MINUTE).toString()) }
+    var secondStr by remember(initialHorary) { mutableStateOf(initialHorary?.querySecond?.toInt()?.toString() ?: initCal.get(Calendar.SECOND).toString()) }
     var latitude by remember(initialHorary) { mutableDoubleStateOf(initialHorary?.latitude ?: DEFAULT_LATITUDE) }
     var longitude by remember(initialHorary) { mutableDoubleStateOf(initialHorary?.longitude ?: DEFAULT_LONGITUDE) }
     var isCoordinateInputValid by remember { mutableStateOf(true) }
@@ -278,7 +279,7 @@ private fun QuerentProfileDropdown(
                 onClick = { onSelectProfile(null); expanded = false }
             )
             profiles.forEach { prof ->
-                val dateLabel = String.format(Locale.US, "%04d-%02d-%02d", prof.birth_year, prof.birth_month, prof.birth_day)
+                val dateLabel = String.format(Locale.US, "%04d-%02d-%02d", prof.birthYear, prof.birthMonth, prof.birthDay)
                 DropdownMenuItem(
                     text = { Text("${prof.name} ($dateLabel)") },
                     onClick = { onSelectProfile(prof.id); expanded = false }

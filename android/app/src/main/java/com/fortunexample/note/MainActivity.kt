@@ -154,7 +154,7 @@ private fun HoraryDetailRoute(
     val horary = homeState.horaryList.find { it.id == id } ?: return
     val detailState by vm.horaryDetailState.collectAsState()
 
-    LaunchedEffect(id, horary.updated_at) {
+    LaunchedEffect(id, horary.updatedAt) {
         vm.loadHoraryDetail(id)
     }
 

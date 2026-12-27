@@ -82,20 +82,6 @@ fun vedicGrahaCode(name: String): String {
     return VEDIC_GRAHA_CODES[clean.lowercase(Locale.US)] ?: bodyCode(clean)
 }
 
-private data class ParsedAspect(val baseLower: String, val isConverse: Boolean)
-
-private fun parseAspectLabel(aspectType: String): ParsedAspect {
-    val trimmed = aspectType.trim()
-    val lower = trimmed.lowercase(Locale.US)
-    val isConverse = lower.endsWith("(converse)") || lower.endsWith("(c)")
-    val base = if (isConverse) {
-        lower.removeSuffix("(converse)").removeSuffix("(c)").trim()
-    } else {
-        lower
-    }
-    return ParsedAspect(base, isConverse)
-}
-
 private val ASPECT_FULL_CODES = mapOf(
     "conjunction" to "CNJ 0°", "conj" to "CNJ 0°",
     "sextile" to "SXT 60°", "sext" to "SXT 60°",
@@ -117,17 +103,15 @@ private val ASPECT_SHORT_CODES = mapOf(
 )
 
 fun aspectCode(aspectType: String, isConverse: Boolean = false): String {
-    val parsed = parseAspectLabel(aspectType)
-    val code = ASPECT_FULL_CODES[parsed.baseLower]
-        ?: parsed.baseLower.take(7).uppercase(Locale.US)
-    return if (isConverse || parsed.isConverse) "$code (C)" else code
+    val baseLower = aspectType.trim().lowercase(Locale.US)
+    val code = ASPECT_FULL_CODES[baseLower] ?: baseLower.take(7).uppercase(Locale.US)
+    return if (isConverse) "$code (C)" else code
 }
 
 fun aspectShortCode(aspectType: String, isConverse: Boolean = false): String {
-    val parsed = parseAspectLabel(aspectType)
-    val code = ASPECT_SHORT_CODES[parsed.baseLower]
-        ?: parsed.baseLower.take(3).uppercase(Locale.US)
-    return if (isConverse || parsed.isConverse) "$code (C)" else code
+    val baseLower = aspectType.trim().lowercase(Locale.US)
+    val code = ASPECT_SHORT_CODES[baseLower] ?: baseLower.take(3).uppercase(Locale.US)
+    return if (isConverse) "$code (C)" else code
 }
 
 fun isHardAspect(aspectType: String): Boolean {
@@ -203,7 +187,7 @@ fun formatVedicGrahaStatus(planet: VedicPlanetData): VedicGrahaStatusDisplay {
             add(VEDIC_DIGNITY_CODES[planet.dignity] ?: planet.dignity.take(4).trim().uppercase(Locale.US))
         }
         if (combustionTag != null) add(combustionTag)
-        if (planet.is_retrograde && planet.name != "Rahu" && planet.name != "Ketu") add("RX")
+        if (planet.isRetrograde && planet.name != "Rahu" && planet.name != "Ketu") add("RX")
     }.joinToString("·").ifEmpty { "NORM" }
 
     val color = when {

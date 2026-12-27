@@ -43,9 +43,9 @@ fun WesternPredictiveSection(
     var selectedTechTab by remember { mutableIntStateOf(0) }
     val techTabs = listOf("Profections", "Solar Arc", "Progressions", "Returns", "Transits", "Directions")
     val resolvedAge = predictiveData?.age ?: computeCompletedAge(
-        birthYear = profile.birth_year,
-        birthMonth = profile.birth_month,
-        birthDay = profile.birth_day,
+        birthYear = profile.birthYear,
+        birthMonth = profile.birthMonth,
+        birthDay = profile.birthDay,
         targetYear = control.targetYear,
         targetMonth = control.targetMonth,
         targetDay = control.targetDay
@@ -161,29 +161,29 @@ private fun PredictiveYearControlBar(
 private fun ProfectionTabContent(data: PredictiveSuiteData) {
     val prof = data.profection
     AstroPanelCard(
-        title = "Annual Profection (${data.target_year})",
+        title = "Annual Profection (${data.targetYear})",
         headerAction = {
             SectionCopyButton("Annual Profection") {
-                val occ = if (prof.active_natal_planets.isEmpty()) "None" else prof.active_natal_planets.joinToString(", ")
+                val occ = if (prof.activeNatalPlanets.isEmpty()) "None" else prof.activeNatalPlanets.joinToString(", ")
                 buildString {
-                    appendLine("[Annual Profection ${data.target_year}]")
-                    appendLine("- Target Age: ${prof.target_age}")
-                    appendLine("- Profected House: House ${prof.profected_house} (${prof.profected_sign_name})")
-                    appendLine("- Lord of the Year (Time Lord): ${prof.lord_of_the_year}")
-                    appendLine("- Natal Occupants in House ${prof.profected_house}: $occ")
+                    appendLine("[Annual Profection ${data.targetYear}]")
+                    appendLine("- Target Age: ${prof.targetAge}")
+                    appendLine("- Profected House: House ${prof.profectedHouse} (${prof.profectedSignName})")
+                    appendLine("- Lord of the Year (Time Lord): ${prof.lordOfTheYear}")
+                    appendLine("- Natal Occupants in House ${prof.profectedHouse}: $occ")
                 }.trimEnd()
             }
         }
     ) {
         CompactMetricGrid(
             items = listOf(
-                MetricTileItem("TARGET AGE", "${prof.target_age} YRS", "${prof.target_year}"),
-                MetricTileItem("PROFECTED HOUSE", "H${prof.profected_house}", signCode(prof.profected_sign_index), CelestialBlue),
-                MetricTileItem("TIME LORD", bodyCode(prof.lord_of_the_year), prof.lord_of_the_year, CelestialBlue),
+                MetricTileItem("TARGET AGE", "${prof.targetAge} YRS", "${prof.targetYear}"),
+                MetricTileItem("PROFECTED HOUSE", "H${prof.profectedHouse}", signCode(prof.profectedSignIndex), CelestialBlue),
+                MetricTileItem("TIME LORD", bodyCode(prof.lordOfTheYear), prof.lordOfTheYear, CelestialBlue),
                 MetricTileItem(
                     tag = "NATAL OCCUPANTS",
-                    primary = if (prof.active_natal_planets.isEmpty()) "NONE" else prof.active_natal_planets.joinToString(" ") { bodyCode(it) },
-                    secondary = "IN H${prof.profected_house}"
+                    primary = if (prof.activeNatalPlanets.isEmpty()) "NONE" else prof.activeNatalPlanets.joinToString(" ") { bodyCode(it) },
+                    secondary = "IN H${prof.profectedHouse}"
                 )
             ),
             columns = 2
@@ -216,9 +216,9 @@ internal fun PredictiveContactsTable(
             columns = cols,
             striped = idx % 2 == 1,
             cells = listOf(
-                TableCellData("$movingPrefix${bodyCode(c.moving_body)}", TextPrimary, FontWeight.Bold),
-                TableCellData(aspectCode(c.aspect_type), aspectSemanticColor(c.aspect_type), FontWeight.Bold),
-                TableCellData("N·${bodyCode(c.natal_body)}", TextPrimary, FontWeight.SemiBold),
+                TableCellData("$movingPrefix${bodyCode(c.movingBody)}", TextPrimary, FontWeight.Bold),
+                TableCellData(aspectCode(c.aspectType), aspectSemanticColor(c.aspectType), FontWeight.Bold),
+                TableCellData("N·${bodyCode(c.natalBody)}", TextPrimary, FontWeight.SemiBold),
                 TableCellData(formatOrb(c.orb), TextSecondary)
             )
         )
@@ -227,23 +227,23 @@ internal fun PredictiveContactsTable(
 
 @Composable
 private fun SolarArcTabContent(data: PredictiveSuiteData) {
-    val sa = data.solar_arc
+    val sa = data.solarArc
     Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
         AstroPanelCard(
             title = "Solar Arc Contacts (Orb ≤ 1.0°)",
-            subtitle = String.format(Locale.US, "Arc Offset: +%05.2f°", sa.arc_degrees),
+            subtitle = String.format(Locale.US, "Arc Offset: +%05.2f°", sa.arcDegrees),
             contentPadding = PaddingValues(0.dp),
             headerAction = {
                 SectionCopyButton("Solar Arc") {
                     buildString {
-                        appendLine(String.format(Locale.US, "[Solar Arc Directions (%d, Offset +%.2f°)]", data.target_year, sa.arc_degrees))
-                        sa.directed_planets.forEach { p ->
-                            appendLine("- SA ${p.name}: ${formatSignAndDeg(p.sign_index, p.sign_degree)} (Natal: ${formatLongitudeSignDeg(p.natal_longitude)})")
+                        appendLine(String.format(Locale.US, "[Solar Arc Directions (%d, Offset +%.2f°)]", data.targetYear, sa.arcDegrees))
+                        sa.directedPlanets.forEach { p ->
+                            appendLine("- SA ${p.name}: ${formatSignAndDeg(p.signIndex, p.signDegree)} (Natal: ${formatLongitudeSignDeg(p.natalLongitude)})")
                         }
                         if (sa.contacts.isNotEmpty()) {
                             appendLine("Contacts (Orb <= 1.0°):")
                             sa.contacts.forEach { c ->
-                                appendLine("  * SA ${stripBodyPrefix(c.moving_body)} ${c.aspect_type} Natal ${stripBodyPrefix(c.natal_body)} (Orb ${formatOrb(c.orb)})")
+                                appendLine("  * SA ${stripBodyPrefix(c.movingBody)} ${c.aspectType} Natal ${stripBodyPrefix(c.natalBody)} (Orb ${formatOrb(c.orb)})")
                             }
                         }
                     }.trimEnd()
@@ -260,14 +260,14 @@ private fun SolarArcTabContent(data: PredictiveSuiteData) {
                 TableColSpec("DIRECTED POS", 1.4f, TextAlign.End, monospace = true)
             )
             AstroTableHeader(cols)
-            sa.directed_planets.forEachIndexed { idx, p ->
+            sa.directedPlanets.forEachIndexed { idx, p ->
                 AstroTableRow(
                     columns = cols,
                     striped = idx % 2 == 1,
                     cells = listOf(
                         TableCellData(bodyCode(p.name), TextPrimary, FontWeight.Bold),
-                        TableCellData(formatLongitudeSignDeg(p.natal_longitude), TextSecondary),
-                        TableCellData(formatSignAndDeg(p.sign_index, p.sign_degree), CelestialBlue, FontWeight.SemiBold)
+                        TableCellData(formatLongitudeSignDeg(p.natalLongitude), TextSecondary),
+                        TableCellData(formatSignAndDeg(p.signIndex, p.signDegree), CelestialBlue, FontWeight.SemiBold)
                     )
                 )
             }
@@ -277,7 +277,7 @@ private fun SolarArcTabContent(data: PredictiveSuiteData) {
 
 @Composable
 private fun SecondaryProgressionTabContent(data: PredictiveSuiteData) {
-    val sp = data.secondary_progression
+    val sp = data.secondaryProgression
     if (sp == null) {
         AstroPanelCard(title = "Secondary Progressions") {
             Text("Secondary progression data unavailable.", fontSize = 12.sp, color = TextSecondary)
@@ -288,20 +288,20 @@ private fun SecondaryProgressionTabContent(data: PredictiveSuiteData) {
     Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
         AstroPanelCard(
             title = "Secondary Progressions Summary",
-            subtitle = "Ephemeris Date: ${sp.progressed_date_utc}",
+            subtitle = "Ephemeris Date: ${sp.progressedDateUtc}",
             headerAction = {
                 SectionCopyButton("Secondary Progressions") {
                     buildString {
-                        appendLine("[Secondary Progressions (${sp.progressed_date_utc})]")
-                        appendLine("- Lunar Phase: ${sp.progressed_lunar_phase}")
+                        appendLine("[Secondary Progressions (${sp.progressedDateUtc})]")
+                        appendLine("- Lunar Phase: ${sp.progressedLunarPhase}")
                         sp.planets.forEach { p ->
-                            val rx = if (p.is_retrograde) " [Rx]" else ""
-                            appendLine("- Progressed ${p.name}: ${formatSignAndDeg(p.sign_index, p.sign_degree)}$rx")
+                            val rx = if (p.isRetrograde) " [Rx]" else ""
+                            appendLine("- Progressed ${p.name}: ${formatSignAndDeg(p.signIndex, p.signDegree)}$rx")
                         }
                         if (sp.contacts.isNotEmpty()) {
                             appendLine("Contacts (Orb <= 1.0°):")
                             sp.contacts.forEach { c ->
-                                appendLine("  * Progressed ${stripBodyPrefix(c.moving_body)} ${c.aspect_type} Natal ${stripBodyPrefix(c.natal_body)} (Orb ${formatOrb(c.orb)})")
+                                appendLine("  * Progressed ${stripBodyPrefix(c.movingBody)} ${c.aspectType} Natal ${stripBodyPrefix(c.natalBody)} (Orb ${formatOrb(c.orb)})")
                             }
                         }
                     }.trimEnd()
@@ -310,8 +310,8 @@ private fun SecondaryProgressionTabContent(data: PredictiveSuiteData) {
         ) {
             CompactMetricGrid(
                 items = listOf(
-                    MetricTileItem("LUNAR PHASE", sp.progressed_lunar_phase.uppercase(Locale.US)),
-                    MetricTileItem("ELAPSED SPAN", String.format(Locale.US, "%.2f DAYS", sp.elapsed_tropical_years), "1D = 1YR")
+                    MetricTileItem("LUNAR PHASE", sp.progressedLunarPhase.uppercase(Locale.US)),
+                    MetricTileItem("ELAPSED SPAN", String.format(Locale.US, "%.2f DAYS", sp.elapsedTropicalYears), "1D = 1YR")
                 ),
                 columns = 2
             )
@@ -330,11 +330,11 @@ private fun SecondaryProgressionTabContent(data: PredictiveSuiteData) {
                     striped = idx % 2 == 1,
                     cells = listOf(
                         TableCellData(bodyCode(p.name), TextPrimary, FontWeight.Bold),
-                        TableCellData(formatSignAndDeg(p.sign_index, p.sign_degree), TextPrimary),
+                        TableCellData(formatSignAndDeg(p.signIndex, p.signDegree), TextPrimary),
                         TableCellData(
-                            text = if (p.is_retrograde) "RETRO" else "DIR",
-                            color = if (p.is_retrograde) CrimsonAlert else TextSecondary,
-                            badgeColor = if (p.is_retrograde) CrimsonAlert else null
+                            text = if (p.isRetrograde) "RETRO" else "DIR",
+                            color = if (p.isRetrograde) CrimsonAlert else TextSecondary,
+                            badgeColor = if (p.isRetrograde) CrimsonAlert else null
                         )
                     )
                 )

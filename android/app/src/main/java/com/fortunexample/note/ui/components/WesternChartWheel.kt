@@ -158,7 +158,7 @@ private fun DrawScope.drawInnerRingsAndHouses(
     drawCircle(color = ChartMutedLine, radius = geom.houseRingRadius, center = geom.center, style = Stroke(1.0f * geom.d))
     drawCircle(color = ChartFrameInk, radius = geom.innerAspectRadius, center = geom.center, style = Stroke(1.1f * geom.d))
 
-    val cusps = data.house_cusps
+    val cusps = data.houseCusps
     if (cusps.size != 12) return
     val numRadius = (geom.houseRingRadius + geom.innerAspectRadius) / 2f
     for (i in 0 until 12) {
@@ -206,11 +206,11 @@ private fun DrawScope.drawAspectWeb(geom: WheelGeometry, data: WesternChartData)
         val lon1 = bodyLonMap[asp.planet1] ?: return@forEach
         val lon2 = bodyLonMap[asp.planet2] ?: return@forEach
         val lineColor = when {
-            isHardAspect(asp.aspect_type) -> CrimsonAlert.copy(alpha = 0.55f)
-            isSoftAspect(asp.aspect_type) -> CelestialBlue.copy(alpha = 0.55f)
+            isHardAspect(asp.aspectType) -> CrimsonAlert.copy(alpha = 0.55f)
+            isSoftAspect(asp.aspectType) -> CelestialBlue.copy(alpha = 0.55f)
             else -> TextSecondary.copy(alpha = 0.45f)
         }
-        val dash = if (asp.aspect_type.equals("Sextile", ignoreCase = true)) {
+        val dash = if (asp.aspectType.equals("Sextile", ignoreCase = true)) {
             PathEffect.dashPathEffect(floatArrayOf(5f * geom.d, 4f * geom.d), 0f)
         } else null
         drawLine(
@@ -231,13 +231,13 @@ private fun DrawScope.drawWheelBodies(
     val rawBodies = buildList {
         data.planets.forEach { p ->
             val lon = (p.longitude % 360.0 + 360.0) % 360.0
-            val deg = ((p.sign_degree % 30.0 + 30.0) % 30.0).toInt().coerceIn(0, 29)
-            add(WheelBodyItem(bodyCode(p.name), lon, deg, p.is_retrograde, false, lon))
+            val deg = ((p.signDegree % 30.0 + 30.0) % 30.0).toInt().coerceIn(0, 29)
+            add(WheelBodyItem(bodyCode(p.name), lon, deg, p.isRetrograde, false, lon))
         }
         data.nodes.forEach { n ->
             val lon = (n.longitude % 360.0 + 360.0) % 360.0
-            val deg = ((n.sign_degree % 30.0 + 30.0) % 30.0).toInt().coerceIn(0, 29)
-            add(WheelBodyItem(bodyCode(n.name), lon, deg, n.is_retrograde, true, lon))
+            val deg = ((n.signDegree % 30.0 + 30.0) % 30.0).toInt().coerceIn(0, 29)
+            add(WheelBodyItem(bodyCode(n.name), lon, deg, n.isRetrograde, true, lon))
         }
     }
     resolveAngularCollisions(rawBodies, minSepDeg = 7.2).forEach { b ->

@@ -675,6 +675,16 @@ internal object IntegrityCheckingUniffiLib {
     }
     external fun uniffi_fortune_backend_checksum_func_fortune_backend_version(
     ): Int
+    external fun uniffi_fortune_backend_checksum_func_fortune_completed_age(
+    ): Int
+    external fun uniffi_fortune_backend_checksum_func_fortune_validate_datetime_and_coords(
+    ): Int
+    external fun uniffi_fortune_backend_checksum_func_fortune_varga_definitions(
+    ): Int
+    external fun uniffi_fortune_backend_checksum_func_fortune_vedic_rashi_names(
+    ): Int
+    external fun uniffi_fortune_backend_checksum_func_fortune_zodiac_sign_names(
+    ): Int
     external fun uniffi_fortune_backend_checksum_method_fortuneclient_calculate_profile_chart(
     ): Int
     external fun uniffi_fortune_backend_checksum_method_fortuneclient_calculate_profile_chart_with_house(
@@ -699,6 +709,8 @@ internal object IntegrityCheckingUniffiLib {
     ): Int
     external fun uniffi_fortune_backend_checksum_method_fortuneclient_calculate_horary_chart_with_house(
     ): Int
+    external fun uniffi_fortune_backend_checksum_method_fortuneclient_calculate_horary_detail_bundle(
+    ): Int
     external fun uniffi_fortune_backend_checksum_method_fortuneclient_create_horary(
     ): Int
     external fun uniffi_fortune_backend_checksum_method_fortuneclient_delete_horary(
@@ -713,6 +725,18 @@ internal object IntegrityCheckingUniffiLib {
     ): Int
     external fun uniffi_fortune_backend_checksum_method_fortuneclient_update_horary(
     ): Int
+    external fun uniffi_fortune_backend_checksum_method_fortuneclient_export_profile_saju_markdown(
+    ): Int
+    external fun uniffi_fortune_backend_checksum_method_fortuneclient_export_profile_saju_markdown_selective(
+    ): Int
+    external fun uniffi_fortune_backend_checksum_method_fortuneclient_export_profile_vedic_markdown(
+    ): Int
+    external fun uniffi_fortune_backend_checksum_method_fortuneclient_export_profile_vedic_markdown_selective(
+    ): Int
+    external fun uniffi_fortune_backend_checksum_method_fortuneclient_export_profile_western_markdown(
+    ): Int
+    external fun uniffi_fortune_backend_checksum_method_fortuneclient_export_profile_western_markdown_selective(
+    ): Int
     external fun uniffi_fortune_backend_checksum_method_fortuneclient_calculate_annual_profection(
     ): Int
     external fun uniffi_fortune_backend_checksum_method_fortuneclient_calculate_direct(
@@ -722,12 +746,6 @@ internal object IntegrityCheckingUniffiLib {
     external fun uniffi_fortune_backend_checksum_method_fortuneclient_calculate_solar_arc(
     ): Int
     external fun uniffi_fortune_backend_checksum_method_fortuneclient_export_backup_json(
-    ): Int
-    external fun uniffi_fortune_backend_checksum_method_fortuneclient_export_profile_saju_markdown(
-    ): Int
-    external fun uniffi_fortune_backend_checksum_method_fortuneclient_export_profile_vedic_markdown(
-    ): Int
-    external fun uniffi_fortune_backend_checksum_method_fortuneclient_export_profile_western_markdown(
     ): Int
     external fun uniffi_fortune_backend_checksum_method_fortuneclient_import_backup_json(
     ): Int
@@ -767,7 +785,7 @@ internal object UniffiLib {
     ): RustBuffer.ByValue
     external fun uniffi_fortune_backend_fn_method_fortuneclient_calculate_profile_western(`ptr`: Long,`id`: RustBuffer.ByValue,`houseSystem`: RustBuffer.ByValue,uniffi_out_err: UniffiRustCallStatus, 
     ): RustBuffer.ByValue
-    external fun uniffi_fortune_backend_fn_method_fortuneclient_create_profile(`ptr`: Long,`paramsJson`: RustBuffer.ByValue,uniffi_out_err: UniffiRustCallStatus, 
+    external fun uniffi_fortune_backend_fn_method_fortuneclient_create_profile(`ptr`: Long,`params`: RustBuffer.ByValue,uniffi_out_err: UniffiRustCallStatus, 
     ): RustBuffer.ByValue
     external fun uniffi_fortune_backend_fn_method_fortuneclient_delete_profile(`ptr`: Long,`id`: RustBuffer.ByValue,uniffi_out_err: UniffiRustCallStatus, 
     ): Byte
@@ -775,13 +793,15 @@ internal object UniffiLib {
     ): RustBuffer.ByValue
     external fun uniffi_fortune_backend_fn_method_fortuneclient_list_profiles(`ptr`: Long,`search`: RustBuffer.ByValue,uniffi_out_err: UniffiRustCallStatus, 
     ): RustBuffer.ByValue
-    external fun uniffi_fortune_backend_fn_method_fortuneclient_update_profile(`ptr`: Long,`id`: RustBuffer.ByValue,`paramsJson`: RustBuffer.ByValue,uniffi_out_err: UniffiRustCallStatus, 
+    external fun uniffi_fortune_backend_fn_method_fortuneclient_update_profile(`ptr`: Long,`id`: RustBuffer.ByValue,`params`: RustBuffer.ByValue,uniffi_out_err: UniffiRustCallStatus, 
     ): RustBuffer.ByValue
     external fun uniffi_fortune_backend_fn_method_fortuneclient_calculate_horary_chart(`ptr`: Long,`id`: RustBuffer.ByValue,uniffi_out_err: UniffiRustCallStatus, 
     ): RustBuffer.ByValue
     external fun uniffi_fortune_backend_fn_method_fortuneclient_calculate_horary_chart_with_house(`ptr`: Long,`id`: RustBuffer.ByValue,`houseSystem`: RustBuffer.ByValue,uniffi_out_err: UniffiRustCallStatus, 
     ): RustBuffer.ByValue
-    external fun uniffi_fortune_backend_fn_method_fortuneclient_create_horary(`ptr`: Long,`paramsJson`: RustBuffer.ByValue,uniffi_out_err: UniffiRustCallStatus, 
+    external fun uniffi_fortune_backend_fn_method_fortuneclient_calculate_horary_detail_bundle(`ptr`: Long,`id`: RustBuffer.ByValue,`houseSystem`: RustBuffer.ByValue,uniffi_out_err: UniffiRustCallStatus, 
+    ): RustBuffer.ByValue
+    external fun uniffi_fortune_backend_fn_method_fortuneclient_create_horary(`ptr`: Long,`params`: RustBuffer.ByValue,uniffi_out_err: UniffiRustCallStatus, 
     ): RustBuffer.ByValue
     external fun uniffi_fortune_backend_fn_method_fortuneclient_delete_horary(`ptr`: Long,`id`: RustBuffer.ByValue,uniffi_out_err: UniffiRustCallStatus, 
     ): Byte
@@ -793,27 +813,43 @@ internal object UniffiLib {
     ): RustBuffer.ByValue
     external fun uniffi_fortune_backend_fn_method_fortuneclient_list_horary(`ptr`: Long,`category`: RustBuffer.ByValue,`querentId`: RustBuffer.ByValue,uniffi_out_err: UniffiRustCallStatus, 
     ): RustBuffer.ByValue
-    external fun uniffi_fortune_backend_fn_method_fortuneclient_update_horary(`ptr`: Long,`id`: RustBuffer.ByValue,`paramsJson`: RustBuffer.ByValue,uniffi_out_err: UniffiRustCallStatus, 
-    ): RustBuffer.ByValue
-    external fun uniffi_fortune_backend_fn_method_fortuneclient_calculate_annual_profection(`ptr`: Long,`requestJson`: RustBuffer.ByValue,uniffi_out_err: UniffiRustCallStatus, 
-    ): RustBuffer.ByValue
-    external fun uniffi_fortune_backend_fn_method_fortuneclient_calculate_direct(`ptr`: Long,`requestJson`: RustBuffer.ByValue,uniffi_out_err: UniffiRustCallStatus, 
-    ): RustBuffer.ByValue
-    external fun uniffi_fortune_backend_fn_method_fortuneclient_calculate_profile_predictive_suite(`ptr`: Long,`id`: RustBuffer.ByValue,`requestJson`: RustBuffer.ByValue,uniffi_out_err: UniffiRustCallStatus, 
-    ): RustBuffer.ByValue
-    external fun uniffi_fortune_backend_fn_method_fortuneclient_calculate_solar_arc(`ptr`: Long,`requestJson`: RustBuffer.ByValue,uniffi_out_err: UniffiRustCallStatus, 
-    ): RustBuffer.ByValue
-    external fun uniffi_fortune_backend_fn_method_fortuneclient_export_backup_json(`ptr`: Long,uniffi_out_err: UniffiRustCallStatus, 
+    external fun uniffi_fortune_backend_fn_method_fortuneclient_update_horary(`ptr`: Long,`id`: RustBuffer.ByValue,`params`: RustBuffer.ByValue,uniffi_out_err: UniffiRustCallStatus, 
     ): RustBuffer.ByValue
     external fun uniffi_fortune_backend_fn_method_fortuneclient_export_profile_saju_markdown(`ptr`: Long,`id`: RustBuffer.ByValue,uniffi_out_err: UniffiRustCallStatus, 
     ): RustBuffer.ByValue
+    external fun uniffi_fortune_backend_fn_method_fortuneclient_export_profile_saju_markdown_selective(`ptr`: Long,`id`: RustBuffer.ByValue,`options`: RustBuffer.ByValue,uniffi_out_err: UniffiRustCallStatus, 
+    ): RustBuffer.ByValue
     external fun uniffi_fortune_backend_fn_method_fortuneclient_export_profile_vedic_markdown(`ptr`: Long,`id`: RustBuffer.ByValue,uniffi_out_err: UniffiRustCallStatus, 
     ): RustBuffer.ByValue
+    external fun uniffi_fortune_backend_fn_method_fortuneclient_export_profile_vedic_markdown_selective(`ptr`: Long,`id`: RustBuffer.ByValue,`options`: RustBuffer.ByValue,uniffi_out_err: UniffiRustCallStatus, 
+    ): RustBuffer.ByValue
     external fun uniffi_fortune_backend_fn_method_fortuneclient_export_profile_western_markdown(`ptr`: Long,`id`: RustBuffer.ByValue,`houseSystem`: RustBuffer.ByValue,uniffi_out_err: UniffiRustCallStatus, 
+    ): RustBuffer.ByValue
+    external fun uniffi_fortune_backend_fn_method_fortuneclient_export_profile_western_markdown_selective(`ptr`: Long,`id`: RustBuffer.ByValue,`houseSystem`: RustBuffer.ByValue,`targetDate`: RustBuffer.ByValue,`options`: RustBuffer.ByValue,uniffi_out_err: UniffiRustCallStatus, 
+    ): RustBuffer.ByValue
+    external fun uniffi_fortune_backend_fn_method_fortuneclient_calculate_annual_profection(`ptr`: Long,`request`: RustBuffer.ByValue,uniffi_out_err: UniffiRustCallStatus, 
+    ): RustBuffer.ByValue
+    external fun uniffi_fortune_backend_fn_method_fortuneclient_calculate_direct(`ptr`: Long,`request`: RustBuffer.ByValue,uniffi_out_err: UniffiRustCallStatus, 
+    ): RustBuffer.ByValue
+    external fun uniffi_fortune_backend_fn_method_fortuneclient_calculate_profile_predictive_suite(`ptr`: Long,`id`: RustBuffer.ByValue,`request`: RustBuffer.ByValue,uniffi_out_err: UniffiRustCallStatus, 
+    ): RustBuffer.ByValue
+    external fun uniffi_fortune_backend_fn_method_fortuneclient_calculate_solar_arc(`ptr`: Long,`request`: RustBuffer.ByValue,uniffi_out_err: UniffiRustCallStatus, 
+    ): RustBuffer.ByValue
+    external fun uniffi_fortune_backend_fn_method_fortuneclient_export_backup_json(`ptr`: Long,uniffi_out_err: UniffiRustCallStatus, 
     ): RustBuffer.ByValue
     external fun uniffi_fortune_backend_fn_method_fortuneclient_import_backup_json(`ptr`: Long,`jsonStr`: RustBuffer.ByValue,`replaceExisting`: Byte,uniffi_out_err: UniffiRustCallStatus, 
     ): RustBuffer.ByValue
     external fun uniffi_fortune_backend_fn_func_fortune_backend_version(uniffi_out_err: UniffiRustCallStatus, 
+    ): RustBuffer.ByValue
+    external fun uniffi_fortune_backend_fn_func_fortune_completed_age(`birth`: RustBuffer.ByValue,`target`: RustBuffer.ByValue,uniffi_out_err: UniffiRustCallStatus, 
+    ): Int
+    external fun uniffi_fortune_backend_fn_func_fortune_validate_datetime_and_coords(`input`: RustBuffer.ByValue,uniffi_out_err: UniffiRustCallStatus, 
+    ): Unit
+    external fun uniffi_fortune_backend_fn_func_fortune_varga_definitions(uniffi_out_err: UniffiRustCallStatus, 
+    ): RustBuffer.ByValue
+    external fun uniffi_fortune_backend_fn_func_fortune_vedic_rashi_names(uniffi_out_err: UniffiRustCallStatus, 
+    ): RustBuffer.ByValue
+    external fun uniffi_fortune_backend_fn_func_fortune_zodiac_sign_names(uniffi_out_err: UniffiRustCallStatus, 
     ): RustBuffer.ByValue
     external fun ffi_fortune_backend_rustbuffer_alloc(`size`: Long,uniffi_out_err: UniffiRustCallStatus, 
     ): RustBuffer.ByValue
@@ -937,43 +973,61 @@ private fun uniffiCheckApiChecksums(lib: IntegrityCheckingUniffiLib) {
     if ((lib.uniffi_fortune_backend_checksum_func_fortune_backend_version() and 0xFFFF) != 53091) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
-    if ((lib.uniffi_fortune_backend_checksum_method_fortuneclient_calculate_profile_chart() and 0xFFFF) != 50415) {
+    if ((lib.uniffi_fortune_backend_checksum_func_fortune_completed_age() and 0xFFFF) != 50440) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
-    if ((lib.uniffi_fortune_backend_checksum_method_fortuneclient_calculate_profile_chart_with_house() and 0xFFFF) != 40761) {
+    if ((lib.uniffi_fortune_backend_checksum_func_fortune_validate_datetime_and_coords() and 0xFFFF) != 45527) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
-    if ((lib.uniffi_fortune_backend_checksum_method_fortuneclient_calculate_profile_saju() and 0xFFFF) != 46256) {
+    if ((lib.uniffi_fortune_backend_checksum_func_fortune_varga_definitions() and 0xFFFF) != 60383) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
-    if ((lib.uniffi_fortune_backend_checksum_method_fortuneclient_calculate_profile_vedic() and 0xFFFF) != 23388) {
+    if ((lib.uniffi_fortune_backend_checksum_func_fortune_vedic_rashi_names() and 0xFFFF) != 42145) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
-    if ((lib.uniffi_fortune_backend_checksum_method_fortuneclient_calculate_profile_western() and 0xFFFF) != 6880) {
+    if ((lib.uniffi_fortune_backend_checksum_func_fortune_zodiac_sign_names() and 0xFFFF) != 62993) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
-    if ((lib.uniffi_fortune_backend_checksum_method_fortuneclient_create_profile() and 0xFFFF) != 22403) {
+    if ((lib.uniffi_fortune_backend_checksum_method_fortuneclient_calculate_profile_chart() and 0xFFFF) != 23228) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
+    if ((lib.uniffi_fortune_backend_checksum_method_fortuneclient_calculate_profile_chart_with_house() and 0xFFFF) != 21207) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
+    if ((lib.uniffi_fortune_backend_checksum_method_fortuneclient_calculate_profile_saju() and 0xFFFF) != 7134) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
+    if ((lib.uniffi_fortune_backend_checksum_method_fortuneclient_calculate_profile_vedic() and 0xFFFF) != 56204) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
+    if ((lib.uniffi_fortune_backend_checksum_method_fortuneclient_calculate_profile_western() and 0xFFFF) != 48254) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
+    if ((lib.uniffi_fortune_backend_checksum_method_fortuneclient_create_profile() and 0xFFFF) != 55191) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
     if ((lib.uniffi_fortune_backend_checksum_method_fortuneclient_delete_profile() and 0xFFFF) != 7718) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
-    if ((lib.uniffi_fortune_backend_checksum_method_fortuneclient_get_profile() and 0xFFFF) != 44537) {
+    if ((lib.uniffi_fortune_backend_checksum_method_fortuneclient_get_profile() and 0xFFFF) != 32713) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
-    if ((lib.uniffi_fortune_backend_checksum_method_fortuneclient_list_profiles() and 0xFFFF) != 27095) {
+    if ((lib.uniffi_fortune_backend_checksum_method_fortuneclient_list_profiles() and 0xFFFF) != 8186) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
-    if ((lib.uniffi_fortune_backend_checksum_method_fortuneclient_update_profile() and 0xFFFF) != 49745) {
+    if ((lib.uniffi_fortune_backend_checksum_method_fortuneclient_update_profile() and 0xFFFF) != 14887) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
-    if ((lib.uniffi_fortune_backend_checksum_method_fortuneclient_calculate_horary_chart() and 0xFFFF) != 42177) {
+    if ((lib.uniffi_fortune_backend_checksum_method_fortuneclient_calculate_horary_chart() and 0xFFFF) != 38858) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
-    if ((lib.uniffi_fortune_backend_checksum_method_fortuneclient_calculate_horary_chart_with_house() and 0xFFFF) != 35491) {
+    if ((lib.uniffi_fortune_backend_checksum_method_fortuneclient_calculate_horary_chart_with_house() and 0xFFFF) != 7782) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
-    if ((lib.uniffi_fortune_backend_checksum_method_fortuneclient_create_horary() and 0xFFFF) != 17970) {
+    if ((lib.uniffi_fortune_backend_checksum_method_fortuneclient_calculate_horary_detail_bundle() and 0xFFFF) != 58797) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
+    if ((lib.uniffi_fortune_backend_checksum_method_fortuneclient_create_horary() and 0xFFFF) != 2827) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
     if ((lib.uniffi_fortune_backend_checksum_method_fortuneclient_delete_horary() and 0xFFFF) != 33512) {
@@ -985,40 +1039,49 @@ private fun uniffiCheckApiChecksums(lib: IntegrityCheckingUniffiLib) {
     if ((lib.uniffi_fortune_backend_checksum_method_fortuneclient_export_prashna_vedic_markdown() and 0xFFFF) != 6064) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
-    if ((lib.uniffi_fortune_backend_checksum_method_fortuneclient_get_horary() and 0xFFFF) != 35252) {
+    if ((lib.uniffi_fortune_backend_checksum_method_fortuneclient_get_horary() and 0xFFFF) != 51774) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
-    if ((lib.uniffi_fortune_backend_checksum_method_fortuneclient_list_horary() and 0xFFFF) != 486) {
+    if ((lib.uniffi_fortune_backend_checksum_method_fortuneclient_list_horary() and 0xFFFF) != 51152) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
-    if ((lib.uniffi_fortune_backend_checksum_method_fortuneclient_update_horary() and 0xFFFF) != 8706) {
+    if ((lib.uniffi_fortune_backend_checksum_method_fortuneclient_update_horary() and 0xFFFF) != 41666) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
-    if ((lib.uniffi_fortune_backend_checksum_method_fortuneclient_calculate_annual_profection() and 0xFFFF) != 31894) {
+    if ((lib.uniffi_fortune_backend_checksum_method_fortuneclient_export_profile_saju_markdown() and 0xFFFF) != 60893) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
-    if ((lib.uniffi_fortune_backend_checksum_method_fortuneclient_calculate_direct() and 0xFFFF) != 5903) {
+    if ((lib.uniffi_fortune_backend_checksum_method_fortuneclient_export_profile_saju_markdown_selective() and 0xFFFF) != 10320) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
-    if ((lib.uniffi_fortune_backend_checksum_method_fortuneclient_calculate_profile_predictive_suite() and 0xFFFF) != 4394) {
+    if ((lib.uniffi_fortune_backend_checksum_method_fortuneclient_export_profile_vedic_markdown() and 0xFFFF) != 55142) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
-    if ((lib.uniffi_fortune_backend_checksum_method_fortuneclient_calculate_solar_arc() and 0xFFFF) != 12861) {
+    if ((lib.uniffi_fortune_backend_checksum_method_fortuneclient_export_profile_vedic_markdown_selective() and 0xFFFF) != 58372) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
-    if ((lib.uniffi_fortune_backend_checksum_method_fortuneclient_export_backup_json() and 0xFFFF) != 5735) {
+    if ((lib.uniffi_fortune_backend_checksum_method_fortuneclient_export_profile_western_markdown() and 0xFFFF) != 52116) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
-    if ((lib.uniffi_fortune_backend_checksum_method_fortuneclient_export_profile_saju_markdown() and 0xFFFF) != 57231) {
+    if ((lib.uniffi_fortune_backend_checksum_method_fortuneclient_export_profile_western_markdown_selective() and 0xFFFF) != 33536) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
-    if ((lib.uniffi_fortune_backend_checksum_method_fortuneclient_export_profile_vedic_markdown() and 0xFFFF) != 42458) {
+    if ((lib.uniffi_fortune_backend_checksum_method_fortuneclient_calculate_annual_profection() and 0xFFFF) != 22795) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
-    if ((lib.uniffi_fortune_backend_checksum_method_fortuneclient_export_profile_western_markdown() and 0xFFFF) != 37094) {
+    if ((lib.uniffi_fortune_backend_checksum_method_fortuneclient_calculate_direct() and 0xFFFF) != 34158) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
-    if ((lib.uniffi_fortune_backend_checksum_method_fortuneclient_import_backup_json() and 0xFFFF) != 37531) {
+    if ((lib.uniffi_fortune_backend_checksum_method_fortuneclient_calculate_profile_predictive_suite() and 0xFFFF) != 50998) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
+    if ((lib.uniffi_fortune_backend_checksum_method_fortuneclient_calculate_solar_arc() and 0xFFFF) != 60758) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
+    if ((lib.uniffi_fortune_backend_checksum_method_fortuneclient_export_backup_json() and 0xFFFF) != 20661) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
+    if ((lib.uniffi_fortune_backend_checksum_method_fortuneclient_import_backup_json() and 0xFFFF) != 23890) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
     if ((lib.uniffi_fortune_backend_checksum_constructor_fortuneclient_new() and 0xFFFF) != 59773) {
@@ -1179,6 +1242,52 @@ private class JavaLangRefCleanable(
     val cleanable: java.lang.ref.Cleaner.Cleanable
 ) : UniffiCleaner.Cleanable {
     override fun clean() = cleanable.clean()
+}
+
+/**
+ * @suppress
+ */
+public object FfiConverterInt: FfiConverter<Int, Int> {
+    override fun lift(value: Int): Int {
+        return value
+    }
+
+    override fun read(buf: ByteBuffer): Int {
+        return buf.getInt()
+    }
+
+    override fun lower(value: Int): Int {
+        return value
+    }
+
+    override fun allocationSize(value: Int) = 4UL
+
+    override fun write(value: Int, buf: ByteBuffer) {
+        buf.putInt(value)
+    }
+}
+
+/**
+ * @suppress
+ */
+public object FfiConverterDouble: FfiConverter<Double, Double> {
+    override fun lift(value: Double): Double {
+        return value
+    }
+
+    override fun read(buf: ByteBuffer): Double {
+        return buf.getDouble()
+    }
+
+    override fun lower(value: Double): Double {
+        return value
+    }
+
+    override fun allocationSize(value: Double) = 8UL
+
+    override fun write(value: Double, buf: ByteBuffer) {
+        buf.putDouble(value)
+    }
 }
 
 /**
@@ -1359,31 +1468,33 @@ public object FfiConverterString: FfiConverter<String, RustBuffer.ByValue> {
 
 public interface FortuneClientInterface {
     
-    fun `calculateProfileChart`(`id`: kotlin.String): kotlin.String
+    fun `calculateProfileChart`(`id`: kotlin.String): FfiFortuneCalculationOutput
     
-    fun `calculateProfileChartWithHouse`(`id`: kotlin.String, `houseSystem`: kotlin.String?): kotlin.String
+    fun `calculateProfileChartWithHouse`(`id`: kotlin.String, `houseSystem`: kotlin.String?): FfiFortuneCalculationOutput
     
-    fun `calculateProfileSaju`(`id`: kotlin.String): kotlin.String
+    fun `calculateProfileSaju`(`id`: kotlin.String): FfiSajuCalculationOutput
     
-    fun `calculateProfileVedic`(`id`: kotlin.String): kotlin.String
+    fun `calculateProfileVedic`(`id`: kotlin.String): FfiVedicCalculationOutput
     
-    fun `calculateProfileWestern`(`id`: kotlin.String, `houseSystem`: kotlin.String?): kotlin.String
+    fun `calculateProfileWestern`(`id`: kotlin.String, `houseSystem`: kotlin.String?): FfiWesternCalculationOutput
     
-    fun `createProfile`(`paramsJson`: kotlin.String): kotlin.String
+    fun `createProfile`(`params`: FfiCreateProfileParams): FfiProfile
     
     fun `deleteProfile`(`id`: kotlin.String): kotlin.Boolean
     
-    fun `getProfile`(`id`: kotlin.String): kotlin.String?
+    fun `getProfile`(`id`: kotlin.String): FfiProfile?
     
-    fun `listProfiles`(`search`: kotlin.String?): kotlin.String
+    fun `listProfiles`(`search`: kotlin.String?): List<FfiProfile>
     
-    fun `updateProfile`(`id`: kotlin.String, `paramsJson`: kotlin.String): kotlin.String
+    fun `updateProfile`(`id`: kotlin.String, `params`: FfiCreateProfileParams): FfiProfile
     
-    fun `calculateHoraryChart`(`id`: kotlin.String): kotlin.String
+    fun `calculateHoraryChart`(`id`: kotlin.String): FfiFortuneCalculationOutput
     
-    fun `calculateHoraryChartWithHouse`(`id`: kotlin.String, `houseSystem`: kotlin.String?): kotlin.String
+    fun `calculateHoraryChartWithHouse`(`id`: kotlin.String, `houseSystem`: kotlin.String?): FfiFortuneCalculationOutput
     
-    fun `createHorary`(`paramsJson`: kotlin.String): kotlin.String
+    fun `calculateHoraryDetailBundle`(`id`: kotlin.String, `houseSystem`: kotlin.String?): FfiHoraryDetailBundle
+    
+    fun `createHorary`(`params`: FfiCreateHoraryParams): FfiHoraryQuestion
     
     fun `deleteHorary`(`id`: kotlin.String): kotlin.Boolean
     
@@ -1391,29 +1502,41 @@ public interface FortuneClientInterface {
     
     fun `exportPrashnaVedicMarkdown`(`id`: kotlin.String): kotlin.String
     
-    fun `getHorary`(`id`: kotlin.String): kotlin.String?
+    fun `getHorary`(`id`: kotlin.String): FfiHoraryQuestion?
     
-    fun `listHorary`(`category`: kotlin.String?, `querentId`: kotlin.String?): kotlin.String
+    fun `listHorary`(`category`: kotlin.String?, `querentId`: kotlin.String?): List<FfiHoraryQuestion>
     
-    fun `updateHorary`(`id`: kotlin.String, `paramsJson`: kotlin.String): kotlin.String
-    
-    fun `calculateAnnualProfection`(`requestJson`: kotlin.String): kotlin.String
-    
-    fun `calculateDirect`(`requestJson`: kotlin.String): kotlin.String
-    
-    fun `calculateProfilePredictiveSuite`(`id`: kotlin.String, `requestJson`: kotlin.String): kotlin.String
-    
-    fun `calculateSolarArc`(`requestJson`: kotlin.String): kotlin.String
-    
-    fun `exportBackupJson`(): kotlin.String
+    fun `updateHorary`(`id`: kotlin.String, `params`: FfiCreateHoraryParams): FfiHoraryQuestion
     
     fun `exportProfileSajuMarkdown`(`id`: kotlin.String): kotlin.String
     
+    fun `exportProfileSajuMarkdownSelective`(`id`: kotlin.String, `options`: FfiSajuMarkdownOptions): kotlin.String
+    
     fun `exportProfileVedicMarkdown`(`id`: kotlin.String): kotlin.String
+    
+    fun `exportProfileVedicMarkdownSelective`(`id`: kotlin.String, `options`: FfiVedicMarkdownOptions): kotlin.String
     
     fun `exportProfileWesternMarkdown`(`id`: kotlin.String, `houseSystem`: kotlin.String?): kotlin.String
     
-    fun `importBackupJson`(`jsonStr`: kotlin.String, `replaceExisting`: kotlin.Boolean): kotlin.String
+    fun `exportProfileWesternMarkdownSelective`(`id`: kotlin.String, `houseSystem`: kotlin.String?, `targetDate`: FfiCalendarDate?, `options`: FfiWesternMarkdownOptions): kotlin.String
+    
+    fun `calculateAnnualProfection`(`request`: FfiProfectionRequest): FfiAnnualProfection
+    
+    fun `calculateDirect`(`request`: FfiDirectCalcRequest): FfiFortuneCalculationOutput
+    
+    fun `calculateProfilePredictiveSuite`(`id`: kotlin.String, `request`: FfiPredictiveSuiteRequest): FfiPredictiveSuite
+    
+    fun `calculateSolarArc`(`request`: FfiSolarArcRequest): FfiSolarArcResult
+    
+    /**
+     * Export full user backup strictly in v1 JSON format (`"app": "fortune-note"`, `version: 1`) for `.json` file export.
+     */
+    fun `exportBackupJson`(): kotlin.String
+    
+    /**
+     * Import full user backup strictly from v1 JSON format, returning a typed [`FfiImportSummary`].
+     */
+    fun `importBackupJson`(`jsonStr`: kotlin.String, `replaceExisting`: kotlin.Boolean): FfiImportSummary
     
     companion object
 }
@@ -1529,8 +1652,8 @@ open class FortuneClient: Disposable, AutoCloseable, FortuneClientInterface
     }
 
     
-    @Throws(FortuneBackendFfiException::class)override fun `calculateProfileChart`(`id`: kotlin.String): kotlin.String {
-            return FfiConverterString.lift(
+    @Throws(FortuneBackendFfiException::class)override fun `calculateProfileChart`(`id`: kotlin.String): FfiFortuneCalculationOutput {
+            return FfiConverterTypeFfiFortuneCalculationOutput.lift(
     callWithHandle {
     uniffiRustCallWithError(FortuneBackendFfiException) { _status ->
     UniffiLib.uniffi_fortune_backend_fn_method_fortuneclient_calculate_profile_chart(
@@ -1544,8 +1667,8 @@ open class FortuneClient: Disposable, AutoCloseable, FortuneClientInterface
     
 
     
-    @Throws(FortuneBackendFfiException::class)override fun `calculateProfileChartWithHouse`(`id`: kotlin.String, `houseSystem`: kotlin.String?): kotlin.String {
-            return FfiConverterString.lift(
+    @Throws(FortuneBackendFfiException::class)override fun `calculateProfileChartWithHouse`(`id`: kotlin.String, `houseSystem`: kotlin.String?): FfiFortuneCalculationOutput {
+            return FfiConverterTypeFfiFortuneCalculationOutput.lift(
     callWithHandle {
     uniffiRustCallWithError(FortuneBackendFfiException) { _status ->
     UniffiLib.uniffi_fortune_backend_fn_method_fortuneclient_calculate_profile_chart_with_house(
@@ -1560,8 +1683,8 @@ open class FortuneClient: Disposable, AutoCloseable, FortuneClientInterface
     
 
     
-    @Throws(FortuneBackendFfiException::class)override fun `calculateProfileSaju`(`id`: kotlin.String): kotlin.String {
-            return FfiConverterString.lift(
+    @Throws(FortuneBackendFfiException::class)override fun `calculateProfileSaju`(`id`: kotlin.String): FfiSajuCalculationOutput {
+            return FfiConverterTypeFfiSajuCalculationOutput.lift(
     callWithHandle {
     uniffiRustCallWithError(FortuneBackendFfiException) { _status ->
     UniffiLib.uniffi_fortune_backend_fn_method_fortuneclient_calculate_profile_saju(
@@ -1575,8 +1698,8 @@ open class FortuneClient: Disposable, AutoCloseable, FortuneClientInterface
     
 
     
-    @Throws(FortuneBackendFfiException::class)override fun `calculateProfileVedic`(`id`: kotlin.String): kotlin.String {
-            return FfiConverterString.lift(
+    @Throws(FortuneBackendFfiException::class)override fun `calculateProfileVedic`(`id`: kotlin.String): FfiVedicCalculationOutput {
+            return FfiConverterTypeFfiVedicCalculationOutput.lift(
     callWithHandle {
     uniffiRustCallWithError(FortuneBackendFfiException) { _status ->
     UniffiLib.uniffi_fortune_backend_fn_method_fortuneclient_calculate_profile_vedic(
@@ -1590,8 +1713,8 @@ open class FortuneClient: Disposable, AutoCloseable, FortuneClientInterface
     
 
     
-    @Throws(FortuneBackendFfiException::class)override fun `calculateProfileWestern`(`id`: kotlin.String, `houseSystem`: kotlin.String?): kotlin.String {
-            return FfiConverterString.lift(
+    @Throws(FortuneBackendFfiException::class)override fun `calculateProfileWestern`(`id`: kotlin.String, `houseSystem`: kotlin.String?): FfiWesternCalculationOutput {
+            return FfiConverterTypeFfiWesternCalculationOutput.lift(
     callWithHandle {
     uniffiRustCallWithError(FortuneBackendFfiException) { _status ->
     UniffiLib.uniffi_fortune_backend_fn_method_fortuneclient_calculate_profile_western(
@@ -1606,14 +1729,14 @@ open class FortuneClient: Disposable, AutoCloseable, FortuneClientInterface
     
 
     
-    @Throws(FortuneBackendFfiException::class)override fun `createProfile`(`paramsJson`: kotlin.String): kotlin.String {
-            return FfiConverterString.lift(
+    @Throws(FortuneBackendFfiException::class)override fun `createProfile`(`params`: FfiCreateProfileParams): FfiProfile {
+            return FfiConverterTypeFfiProfile.lift(
     callWithHandle {
     uniffiRustCallWithError(FortuneBackendFfiException) { _status ->
     UniffiLib.uniffi_fortune_backend_fn_method_fortuneclient_create_profile(
         it,
         
-        FfiConverterString.lower(`paramsJson`),_status)
+        FfiConverterTypeFfiCreateProfileParams.lower(`params`),_status)
 }
     }
     )
@@ -1636,8 +1759,8 @@ open class FortuneClient: Disposable, AutoCloseable, FortuneClientInterface
     
 
     
-    @Throws(FortuneBackendFfiException::class)override fun `getProfile`(`id`: kotlin.String): kotlin.String? {
-            return FfiConverterOptionalString.lift(
+    @Throws(FortuneBackendFfiException::class)override fun `getProfile`(`id`: kotlin.String): FfiProfile? {
+            return FfiConverterOptionalTypeFfiProfile.lift(
     callWithHandle {
     uniffiRustCallWithError(FortuneBackendFfiException) { _status ->
     UniffiLib.uniffi_fortune_backend_fn_method_fortuneclient_get_profile(
@@ -1651,8 +1774,8 @@ open class FortuneClient: Disposable, AutoCloseable, FortuneClientInterface
     
 
     
-    @Throws(FortuneBackendFfiException::class)override fun `listProfiles`(`search`: kotlin.String?): kotlin.String {
-            return FfiConverterString.lift(
+    @Throws(FortuneBackendFfiException::class)override fun `listProfiles`(`search`: kotlin.String?): List<FfiProfile> {
+            return FfiConverterSequenceTypeFfiProfile.lift(
     callWithHandle {
     uniffiRustCallWithError(FortuneBackendFfiException) { _status ->
     UniffiLib.uniffi_fortune_backend_fn_method_fortuneclient_list_profiles(
@@ -1666,15 +1789,15 @@ open class FortuneClient: Disposable, AutoCloseable, FortuneClientInterface
     
 
     
-    @Throws(FortuneBackendFfiException::class)override fun `updateProfile`(`id`: kotlin.String, `paramsJson`: kotlin.String): kotlin.String {
-            return FfiConverterString.lift(
+    @Throws(FortuneBackendFfiException::class)override fun `updateProfile`(`id`: kotlin.String, `params`: FfiCreateProfileParams): FfiProfile {
+            return FfiConverterTypeFfiProfile.lift(
     callWithHandle {
     uniffiRustCallWithError(FortuneBackendFfiException) { _status ->
     UniffiLib.uniffi_fortune_backend_fn_method_fortuneclient_update_profile(
         it,
         
         FfiConverterString.lower(`id`),
-        FfiConverterString.lower(`paramsJson`),_status)
+        FfiConverterTypeFfiCreateProfileParams.lower(`params`),_status)
 }
     }
     )
@@ -1682,8 +1805,8 @@ open class FortuneClient: Disposable, AutoCloseable, FortuneClientInterface
     
 
     
-    @Throws(FortuneBackendFfiException::class)override fun `calculateHoraryChart`(`id`: kotlin.String): kotlin.String {
-            return FfiConverterString.lift(
+    @Throws(FortuneBackendFfiException::class)override fun `calculateHoraryChart`(`id`: kotlin.String): FfiFortuneCalculationOutput {
+            return FfiConverterTypeFfiFortuneCalculationOutput.lift(
     callWithHandle {
     uniffiRustCallWithError(FortuneBackendFfiException) { _status ->
     UniffiLib.uniffi_fortune_backend_fn_method_fortuneclient_calculate_horary_chart(
@@ -1697,8 +1820,8 @@ open class FortuneClient: Disposable, AutoCloseable, FortuneClientInterface
     
 
     
-    @Throws(FortuneBackendFfiException::class)override fun `calculateHoraryChartWithHouse`(`id`: kotlin.String, `houseSystem`: kotlin.String?): kotlin.String {
-            return FfiConverterString.lift(
+    @Throws(FortuneBackendFfiException::class)override fun `calculateHoraryChartWithHouse`(`id`: kotlin.String, `houseSystem`: kotlin.String?): FfiFortuneCalculationOutput {
+            return FfiConverterTypeFfiFortuneCalculationOutput.lift(
     callWithHandle {
     uniffiRustCallWithError(FortuneBackendFfiException) { _status ->
     UniffiLib.uniffi_fortune_backend_fn_method_fortuneclient_calculate_horary_chart_with_house(
@@ -1713,14 +1836,30 @@ open class FortuneClient: Disposable, AutoCloseable, FortuneClientInterface
     
 
     
-    @Throws(FortuneBackendFfiException::class)override fun `createHorary`(`paramsJson`: kotlin.String): kotlin.String {
-            return FfiConverterString.lift(
+    @Throws(FortuneBackendFfiException::class)override fun `calculateHoraryDetailBundle`(`id`: kotlin.String, `houseSystem`: kotlin.String?): FfiHoraryDetailBundle {
+            return FfiConverterTypeFfiHoraryDetailBundle.lift(
+    callWithHandle {
+    uniffiRustCallWithError(FortuneBackendFfiException) { _status ->
+    UniffiLib.uniffi_fortune_backend_fn_method_fortuneclient_calculate_horary_detail_bundle(
+        it,
+        
+        FfiConverterString.lower(`id`),
+        FfiConverterOptionalString.lower(`houseSystem`),_status)
+}
+    }
+    )
+    }
+    
+
+    
+    @Throws(FortuneBackendFfiException::class)override fun `createHorary`(`params`: FfiCreateHoraryParams): FfiHoraryQuestion {
+            return FfiConverterTypeFfiHoraryQuestion.lift(
     callWithHandle {
     uniffiRustCallWithError(FortuneBackendFfiException) { _status ->
     UniffiLib.uniffi_fortune_backend_fn_method_fortuneclient_create_horary(
         it,
         
-        FfiConverterString.lower(`paramsJson`),_status)
+        FfiConverterTypeFfiCreateHoraryParams.lower(`params`),_status)
 }
     }
     )
@@ -1773,8 +1912,8 @@ open class FortuneClient: Disposable, AutoCloseable, FortuneClientInterface
     
 
     
-    @Throws(FortuneBackendFfiException::class)override fun `getHorary`(`id`: kotlin.String): kotlin.String? {
-            return FfiConverterOptionalString.lift(
+    @Throws(FortuneBackendFfiException::class)override fun `getHorary`(`id`: kotlin.String): FfiHoraryQuestion? {
+            return FfiConverterOptionalTypeFfiHoraryQuestion.lift(
     callWithHandle {
     uniffiRustCallWithError(FortuneBackendFfiException) { _status ->
     UniffiLib.uniffi_fortune_backend_fn_method_fortuneclient_get_horary(
@@ -1788,8 +1927,8 @@ open class FortuneClient: Disposable, AutoCloseable, FortuneClientInterface
     
 
     
-    @Throws(FortuneBackendFfiException::class)override fun `listHorary`(`category`: kotlin.String?, `querentId`: kotlin.String?): kotlin.String {
-            return FfiConverterString.lift(
+    @Throws(FortuneBackendFfiException::class)override fun `listHorary`(`category`: kotlin.String?, `querentId`: kotlin.String?): List<FfiHoraryQuestion> {
+            return FfiConverterSequenceTypeFfiHoraryQuestion.lift(
     callWithHandle {
     uniffiRustCallWithError(FortuneBackendFfiException) { _status ->
     UniffiLib.uniffi_fortune_backend_fn_method_fortuneclient_list_horary(
@@ -1804,90 +1943,15 @@ open class FortuneClient: Disposable, AutoCloseable, FortuneClientInterface
     
 
     
-    @Throws(FortuneBackendFfiException::class)override fun `updateHorary`(`id`: kotlin.String, `paramsJson`: kotlin.String): kotlin.String {
-            return FfiConverterString.lift(
+    @Throws(FortuneBackendFfiException::class)override fun `updateHorary`(`id`: kotlin.String, `params`: FfiCreateHoraryParams): FfiHoraryQuestion {
+            return FfiConverterTypeFfiHoraryQuestion.lift(
     callWithHandle {
     uniffiRustCallWithError(FortuneBackendFfiException) { _status ->
     UniffiLib.uniffi_fortune_backend_fn_method_fortuneclient_update_horary(
         it,
         
         FfiConverterString.lower(`id`),
-        FfiConverterString.lower(`paramsJson`),_status)
-}
-    }
-    )
-    }
-    
-
-    
-    @Throws(FortuneBackendFfiException::class)override fun `calculateAnnualProfection`(`requestJson`: kotlin.String): kotlin.String {
-            return FfiConverterString.lift(
-    callWithHandle {
-    uniffiRustCallWithError(FortuneBackendFfiException) { _status ->
-    UniffiLib.uniffi_fortune_backend_fn_method_fortuneclient_calculate_annual_profection(
-        it,
-        
-        FfiConverterString.lower(`requestJson`),_status)
-}
-    }
-    )
-    }
-    
-
-    
-    @Throws(FortuneBackendFfiException::class)override fun `calculateDirect`(`requestJson`: kotlin.String): kotlin.String {
-            return FfiConverterString.lift(
-    callWithHandle {
-    uniffiRustCallWithError(FortuneBackendFfiException) { _status ->
-    UniffiLib.uniffi_fortune_backend_fn_method_fortuneclient_calculate_direct(
-        it,
-        
-        FfiConverterString.lower(`requestJson`),_status)
-}
-    }
-    )
-    }
-    
-
-    
-    @Throws(FortuneBackendFfiException::class)override fun `calculateProfilePredictiveSuite`(`id`: kotlin.String, `requestJson`: kotlin.String): kotlin.String {
-            return FfiConverterString.lift(
-    callWithHandle {
-    uniffiRustCallWithError(FortuneBackendFfiException) { _status ->
-    UniffiLib.uniffi_fortune_backend_fn_method_fortuneclient_calculate_profile_predictive_suite(
-        it,
-        
-        FfiConverterString.lower(`id`),
-        FfiConverterString.lower(`requestJson`),_status)
-}
-    }
-    )
-    }
-    
-
-    
-    @Throws(FortuneBackendFfiException::class)override fun `calculateSolarArc`(`requestJson`: kotlin.String): kotlin.String {
-            return FfiConverterString.lift(
-    callWithHandle {
-    uniffiRustCallWithError(FortuneBackendFfiException) { _status ->
-    UniffiLib.uniffi_fortune_backend_fn_method_fortuneclient_calculate_solar_arc(
-        it,
-        
-        FfiConverterString.lower(`requestJson`),_status)
-}
-    }
-    )
-    }
-    
-
-    
-    @Throws(FortuneBackendFfiException::class)override fun `exportBackupJson`(): kotlin.String {
-            return FfiConverterString.lift(
-    callWithHandle {
-    uniffiRustCallWithError(FortuneBackendFfiException) { _status ->
-    UniffiLib.uniffi_fortune_backend_fn_method_fortuneclient_export_backup_json(
-        it,
-        _status)
+        FfiConverterTypeFfiCreateHoraryParams.lower(`params`),_status)
 }
     }
     )
@@ -1910,6 +1974,22 @@ open class FortuneClient: Disposable, AutoCloseable, FortuneClientInterface
     
 
     
+    @Throws(FortuneBackendFfiException::class)override fun `exportProfileSajuMarkdownSelective`(`id`: kotlin.String, `options`: FfiSajuMarkdownOptions): kotlin.String {
+            return FfiConverterString.lift(
+    callWithHandle {
+    uniffiRustCallWithError(FortuneBackendFfiException) { _status ->
+    UniffiLib.uniffi_fortune_backend_fn_method_fortuneclient_export_profile_saju_markdown_selective(
+        it,
+        
+        FfiConverterString.lower(`id`),
+        FfiConverterTypeFfiSajuMarkdownOptions.lower(`options`),_status)
+}
+    }
+    )
+    }
+    
+
+    
     @Throws(FortuneBackendFfiException::class)override fun `exportProfileVedicMarkdown`(`id`: kotlin.String): kotlin.String {
             return FfiConverterString.lift(
     callWithHandle {
@@ -1918,6 +1998,22 @@ open class FortuneClient: Disposable, AutoCloseable, FortuneClientInterface
         it,
         
         FfiConverterString.lower(`id`),_status)
+}
+    }
+    )
+    }
+    
+
+    
+    @Throws(FortuneBackendFfiException::class)override fun `exportProfileVedicMarkdownSelective`(`id`: kotlin.String, `options`: FfiVedicMarkdownOptions): kotlin.String {
+            return FfiConverterString.lift(
+    callWithHandle {
+    uniffiRustCallWithError(FortuneBackendFfiException) { _status ->
+    UniffiLib.uniffi_fortune_backend_fn_method_fortuneclient_export_profile_vedic_markdown_selective(
+        it,
+        
+        FfiConverterString.lower(`id`),
+        FfiConverterTypeFfiVedicMarkdownOptions.lower(`options`),_status)
 }
     }
     )
@@ -1941,8 +2037,107 @@ open class FortuneClient: Disposable, AutoCloseable, FortuneClientInterface
     
 
     
-    @Throws(FortuneBackendFfiException::class)override fun `importBackupJson`(`jsonStr`: kotlin.String, `replaceExisting`: kotlin.Boolean): kotlin.String {
+    @Throws(FortuneBackendFfiException::class)override fun `exportProfileWesternMarkdownSelective`(`id`: kotlin.String, `houseSystem`: kotlin.String?, `targetDate`: FfiCalendarDate?, `options`: FfiWesternMarkdownOptions): kotlin.String {
             return FfiConverterString.lift(
+    callWithHandle {
+    uniffiRustCallWithError(FortuneBackendFfiException) { _status ->
+    UniffiLib.uniffi_fortune_backend_fn_method_fortuneclient_export_profile_western_markdown_selective(
+        it,
+        
+        FfiConverterString.lower(`id`),
+        FfiConverterOptionalString.lower(`houseSystem`),
+        FfiConverterOptionalTypeFfiCalendarDate.lower(`targetDate`),
+        FfiConverterTypeFfiWesternMarkdownOptions.lower(`options`),_status)
+}
+    }
+    )
+    }
+    
+
+    
+    @Throws(FortuneBackendFfiException::class)override fun `calculateAnnualProfection`(`request`: FfiProfectionRequest): FfiAnnualProfection {
+            return FfiConverterTypeFfiAnnualProfection.lift(
+    callWithHandle {
+    uniffiRustCallWithError(FortuneBackendFfiException) { _status ->
+    UniffiLib.uniffi_fortune_backend_fn_method_fortuneclient_calculate_annual_profection(
+        it,
+        
+        FfiConverterTypeFfiProfectionRequest.lower(`request`),_status)
+}
+    }
+    )
+    }
+    
+
+    
+    @Throws(FortuneBackendFfiException::class)override fun `calculateDirect`(`request`: FfiDirectCalcRequest): FfiFortuneCalculationOutput {
+            return FfiConverterTypeFfiFortuneCalculationOutput.lift(
+    callWithHandle {
+    uniffiRustCallWithError(FortuneBackendFfiException) { _status ->
+    UniffiLib.uniffi_fortune_backend_fn_method_fortuneclient_calculate_direct(
+        it,
+        
+        FfiConverterTypeFfiDirectCalcRequest.lower(`request`),_status)
+}
+    }
+    )
+    }
+    
+
+    
+    @Throws(FortuneBackendFfiException::class)override fun `calculateProfilePredictiveSuite`(`id`: kotlin.String, `request`: FfiPredictiveSuiteRequest): FfiPredictiveSuite {
+            return FfiConverterTypeFfiPredictiveSuite.lift(
+    callWithHandle {
+    uniffiRustCallWithError(FortuneBackendFfiException) { _status ->
+    UniffiLib.uniffi_fortune_backend_fn_method_fortuneclient_calculate_profile_predictive_suite(
+        it,
+        
+        FfiConverterString.lower(`id`),
+        FfiConverterTypeFfiPredictiveSuiteRequest.lower(`request`),_status)
+}
+    }
+    )
+    }
+    
+
+    
+    @Throws(FortuneBackendFfiException::class)override fun `calculateSolarArc`(`request`: FfiSolarArcRequest): FfiSolarArcResult {
+            return FfiConverterTypeFfiSolarArcResult.lift(
+    callWithHandle {
+    uniffiRustCallWithError(FortuneBackendFfiException) { _status ->
+    UniffiLib.uniffi_fortune_backend_fn_method_fortuneclient_calculate_solar_arc(
+        it,
+        
+        FfiConverterTypeFfiSolarArcRequest.lower(`request`),_status)
+}
+    }
+    )
+    }
+    
+
+    
+    /**
+     * Export full user backup strictly in v1 JSON format (`"app": "fortune-note"`, `version: 1`) for `.json` file export.
+     */
+    @Throws(FortuneBackendFfiException::class)override fun `exportBackupJson`(): kotlin.String {
+            return FfiConverterString.lift(
+    callWithHandle {
+    uniffiRustCallWithError(FortuneBackendFfiException) { _status ->
+    UniffiLib.uniffi_fortune_backend_fn_method_fortuneclient_export_backup_json(
+        it,
+        _status)
+}
+    }
+    )
+    }
+    
+
+    
+    /**
+     * Import full user backup strictly from v1 JSON format, returning a typed [`FfiImportSummary`].
+     */
+    @Throws(FortuneBackendFfiException::class)override fun `importBackupJson`(`jsonStr`: kotlin.String, `replaceExisting`: kotlin.Boolean): FfiImportSummary {
+            return FfiConverterTypeFfiImportSummary.lift(
     callWithHandle {
     uniffiRustCallWithError(FortuneBackendFfiException) { _status ->
     UniffiLib.uniffi_fortune_backend_fn_method_fortuneclient_import_backup_json(
@@ -1991,6 +2186,4445 @@ public object FfiConverterTypeFortuneClient: FfiConverter<FortuneClient, Long> {
 
     override fun write(value: FortuneClient, buf: ByteBuffer) {
         buf.putLong(lower(value))
+    }
+}
+
+
+
+data class FfiAnnualProfection (
+    var `targetAge`: kotlin.Int
+    , 
+    var `targetYear`: kotlin.Int
+    , 
+    var `profectedHouse`: kotlin.Int
+    , 
+    var `profectedSignIndex`: kotlin.Int
+    , 
+    var `profectedSignName`: kotlin.String
+    , 
+    var `lordOfTheYear`: kotlin.String
+    , 
+    var `activeNatalPlanets`: List<kotlin.String>
+    
+){
+    
+
+    
+
+    
+    companion object
+}
+
+/**
+ * @suppress
+ */
+public object FfiConverterTypeFfiAnnualProfection: FfiConverterRustBuffer<FfiAnnualProfection> {
+    override fun read(buf: ByteBuffer): FfiAnnualProfection {
+        return FfiAnnualProfection(
+            FfiConverterInt.read(buf),
+            FfiConverterInt.read(buf),
+            FfiConverterInt.read(buf),
+            FfiConverterInt.read(buf),
+            FfiConverterString.read(buf),
+            FfiConverterString.read(buf),
+            FfiConverterSequenceString.read(buf),
+        )
+    }
+
+    override fun allocationSize(value: FfiAnnualProfection) = (
+            FfiConverterInt.allocationSize(value.`targetAge`) +
+            FfiConverterInt.allocationSize(value.`targetYear`) +
+            FfiConverterInt.allocationSize(value.`profectedHouse`) +
+            FfiConverterInt.allocationSize(value.`profectedSignIndex`) +
+            FfiConverterString.allocationSize(value.`profectedSignName`) +
+            FfiConverterString.allocationSize(value.`lordOfTheYear`) +
+            FfiConverterSequenceString.allocationSize(value.`activeNatalPlanets`)
+    )
+
+    override fun write(value: FfiAnnualProfection, buf: ByteBuffer) {
+            FfiConverterInt.write(value.`targetAge`, buf)
+            FfiConverterInt.write(value.`targetYear`, buf)
+            FfiConverterInt.write(value.`profectedHouse`, buf)
+            FfiConverterInt.write(value.`profectedSignIndex`, buf)
+            FfiConverterString.write(value.`profectedSignName`, buf)
+            FfiConverterString.write(value.`lordOfTheYear`, buf)
+            FfiConverterSequenceString.write(value.`activeNatalPlanets`, buf)
+    }
+}
+
+
+
+data class FfiAntardashaPeriod (
+    var `lord`: kotlin.String
+    , 
+    var `startJd`: kotlin.Double
+    , 
+    var `endJd`: kotlin.Double
+    , 
+    var `startDateFormatted`: kotlin.String
+    , 
+    var `endDateFormatted`: kotlin.String
+    
+){
+    
+
+    
+
+    
+    companion object
+}
+
+/**
+ * @suppress
+ */
+public object FfiConverterTypeFfiAntardashaPeriod: FfiConverterRustBuffer<FfiAntardashaPeriod> {
+    override fun read(buf: ByteBuffer): FfiAntardashaPeriod {
+        return FfiAntardashaPeriod(
+            FfiConverterString.read(buf),
+            FfiConverterDouble.read(buf),
+            FfiConverterDouble.read(buf),
+            FfiConverterString.read(buf),
+            FfiConverterString.read(buf),
+        )
+    }
+
+    override fun allocationSize(value: FfiAntardashaPeriod) = (
+            FfiConverterString.allocationSize(value.`lord`) +
+            FfiConverterDouble.allocationSize(value.`startJd`) +
+            FfiConverterDouble.allocationSize(value.`endJd`) +
+            FfiConverterString.allocationSize(value.`startDateFormatted`) +
+            FfiConverterString.allocationSize(value.`endDateFormatted`)
+    )
+
+    override fun write(value: FfiAntardashaPeriod, buf: ByteBuffer) {
+            FfiConverterString.write(value.`lord`, buf)
+            FfiConverterDouble.write(value.`startJd`, buf)
+            FfiConverterDouble.write(value.`endJd`, buf)
+            FfiConverterString.write(value.`startDateFormatted`, buf)
+            FfiConverterString.write(value.`endDateFormatted`, buf)
+    }
+}
+
+
+
+data class FfiAntisciaPoint (
+    var `bodyName`: kotlin.String
+    , 
+    var `trueLongitude`: kotlin.Double
+    , 
+    var `antiscionLongitude`: kotlin.Double
+    , 
+    var `antiscionSignIndex`: kotlin.Int
+    , 
+    var `antiscionDegree`: kotlin.Double
+    , 
+    var `contraAntiscionLongitude`: kotlin.Double
+    
+){
+    
+
+    
+
+    
+    companion object
+}
+
+/**
+ * @suppress
+ */
+public object FfiConverterTypeFfiAntisciaPoint: FfiConverterRustBuffer<FfiAntisciaPoint> {
+    override fun read(buf: ByteBuffer): FfiAntisciaPoint {
+        return FfiAntisciaPoint(
+            FfiConverterString.read(buf),
+            FfiConverterDouble.read(buf),
+            FfiConverterDouble.read(buf),
+            FfiConverterInt.read(buf),
+            FfiConverterDouble.read(buf),
+            FfiConverterDouble.read(buf),
+        )
+    }
+
+    override fun allocationSize(value: FfiAntisciaPoint) = (
+            FfiConverterString.allocationSize(value.`bodyName`) +
+            FfiConverterDouble.allocationSize(value.`trueLongitude`) +
+            FfiConverterDouble.allocationSize(value.`antiscionLongitude`) +
+            FfiConverterInt.allocationSize(value.`antiscionSignIndex`) +
+            FfiConverterDouble.allocationSize(value.`antiscionDegree`) +
+            FfiConverterDouble.allocationSize(value.`contraAntiscionLongitude`)
+    )
+
+    override fun write(value: FfiAntisciaPoint, buf: ByteBuffer) {
+            FfiConverterString.write(value.`bodyName`, buf)
+            FfiConverterDouble.write(value.`trueLongitude`, buf)
+            FfiConverterDouble.write(value.`antiscionLongitude`, buf)
+            FfiConverterInt.write(value.`antiscionSignIndex`, buf)
+            FfiConverterDouble.write(value.`antiscionDegree`, buf)
+            FfiConverterDouble.write(value.`contraAntiscionLongitude`, buf)
+    }
+}
+
+
+
+data class FfiArabicPart (
+    var `name`: kotlin.String
+    , 
+    var `longitude`: kotlin.Double
+    , 
+    var `signIndex`: kotlin.Int
+    , 
+    var `signDegree`: kotlin.Double
+    , 
+    var `houseNumber`: kotlin.Int
+    , 
+    var `ruler`: kotlin.String
+    , 
+    var `formula`: kotlin.String
+    
+){
+    
+
+    
+
+    
+    companion object
+}
+
+/**
+ * @suppress
+ */
+public object FfiConverterTypeFfiArabicPart: FfiConverterRustBuffer<FfiArabicPart> {
+    override fun read(buf: ByteBuffer): FfiArabicPart {
+        return FfiArabicPart(
+            FfiConverterString.read(buf),
+            FfiConverterDouble.read(buf),
+            FfiConverterInt.read(buf),
+            FfiConverterDouble.read(buf),
+            FfiConverterInt.read(buf),
+            FfiConverterString.read(buf),
+            FfiConverterString.read(buf),
+        )
+    }
+
+    override fun allocationSize(value: FfiArabicPart) = (
+            FfiConverterString.allocationSize(value.`name`) +
+            FfiConverterDouble.allocationSize(value.`longitude`) +
+            FfiConverterInt.allocationSize(value.`signIndex`) +
+            FfiConverterDouble.allocationSize(value.`signDegree`) +
+            FfiConverterInt.allocationSize(value.`houseNumber`) +
+            FfiConverterString.allocationSize(value.`ruler`) +
+            FfiConverterString.allocationSize(value.`formula`)
+    )
+
+    override fun write(value: FfiArabicPart, buf: ByteBuffer) {
+            FfiConverterString.write(value.`name`, buf)
+            FfiConverterDouble.write(value.`longitude`, buf)
+            FfiConverterInt.write(value.`signIndex`, buf)
+            FfiConverterDouble.write(value.`signDegree`, buf)
+            FfiConverterInt.write(value.`houseNumber`, buf)
+            FfiConverterString.write(value.`ruler`, buf)
+            FfiConverterString.write(value.`formula`, buf)
+    }
+}
+
+
+
+data class FfiBhinnaAshtakavargaRow (
+    var `planet`: kotlin.String
+    , 
+    var `bindus`: List<kotlin.Int>
+    , 
+    var `total`: kotlin.Int
+    
+){
+    
+
+    
+
+    
+    companion object
+}
+
+/**
+ * @suppress
+ */
+public object FfiConverterTypeFfiBhinnaAshtakavargaRow: FfiConverterRustBuffer<FfiBhinnaAshtakavargaRow> {
+    override fun read(buf: ByteBuffer): FfiBhinnaAshtakavargaRow {
+        return FfiBhinnaAshtakavargaRow(
+            FfiConverterString.read(buf),
+            FfiConverterSequenceInt.read(buf),
+            FfiConverterInt.read(buf),
+        )
+    }
+
+    override fun allocationSize(value: FfiBhinnaAshtakavargaRow) = (
+            FfiConverterString.allocationSize(value.`planet`) +
+            FfiConverterSequenceInt.allocationSize(value.`bindus`) +
+            FfiConverterInt.allocationSize(value.`total`)
+    )
+
+    override fun write(value: FfiBhinnaAshtakavargaRow, buf: ByteBuffer) {
+            FfiConverterString.write(value.`planet`, buf)
+            FfiConverterSequenceInt.write(value.`bindus`, buf)
+            FfiConverterInt.write(value.`total`, buf)
+    }
+}
+
+
+
+data class FfiBodyPositionInput (
+    var `name`: kotlin.String
+    , 
+    var `longitude`: kotlin.Double
+    
+){
+    
+
+    
+
+    
+    companion object
+}
+
+/**
+ * @suppress
+ */
+public object FfiConverterTypeFfiBodyPositionInput: FfiConverterRustBuffer<FfiBodyPositionInput> {
+    override fun read(buf: ByteBuffer): FfiBodyPositionInput {
+        return FfiBodyPositionInput(
+            FfiConverterString.read(buf),
+            FfiConverterDouble.read(buf),
+        )
+    }
+
+    override fun allocationSize(value: FfiBodyPositionInput) = (
+            FfiConverterString.allocationSize(value.`name`) +
+            FfiConverterDouble.allocationSize(value.`longitude`)
+    )
+
+    override fun write(value: FfiBodyPositionInput, buf: ByteBuffer) {
+            FfiConverterString.write(value.`name`, buf)
+            FfiConverterDouble.write(value.`longitude`, buf)
+    }
+}
+
+
+
+data class FfiCalendarDate (
+    var `year`: kotlin.Int
+    , 
+    var `month`: kotlin.Int
+    , 
+    var `day`: kotlin.Int
+    
+){
+    
+
+    
+
+    
+    companion object
+}
+
+/**
+ * @suppress
+ */
+public object FfiConverterTypeFfiCalendarDate: FfiConverterRustBuffer<FfiCalendarDate> {
+    override fun read(buf: ByteBuffer): FfiCalendarDate {
+        return FfiCalendarDate(
+            FfiConverterInt.read(buf),
+            FfiConverterInt.read(buf),
+            FfiConverterInt.read(buf),
+        )
+    }
+
+    override fun allocationSize(value: FfiCalendarDate) = (
+            FfiConverterInt.allocationSize(value.`year`) +
+            FfiConverterInt.allocationSize(value.`month`) +
+            FfiConverterInt.allocationSize(value.`day`)
+    )
+
+    override fun write(value: FfiCalendarDate, buf: ByteBuffer) {
+            FfiConverterInt.write(value.`year`, buf)
+            FfiConverterInt.write(value.`month`, buf)
+            FfiConverterInt.write(value.`day`, buf)
+    }
+}
+
+
+
+data class FfiCreateHoraryParams (
+    var `title`: kotlin.String
+    , 
+    var `category`: kotlin.String
+    , 
+    var `questionText`: kotlin.String
+    , 
+    var `queryYear`: kotlin.Int
+    , 
+    var `queryMonth`: kotlin.Int
+    , 
+    var `queryDay`: kotlin.Int
+    , 
+    var `queryHour`: kotlin.Int
+    , 
+    var `queryMinute`: kotlin.Int
+    , 
+    var `querySecond`: kotlin.Double
+    , 
+    var `latitude`: kotlin.Double
+    , 
+    var `longitude`: kotlin.Double
+    , 
+    var `timezoneId`: kotlin.String?
+    , 
+    var `querentProfileId`: kotlin.String?
+    , 
+    var `resultNotes`: kotlin.String?
+    
+){
+    
+
+    
+
+    
+    companion object
+}
+
+/**
+ * @suppress
+ */
+public object FfiConverterTypeFfiCreateHoraryParams: FfiConverterRustBuffer<FfiCreateHoraryParams> {
+    override fun read(buf: ByteBuffer): FfiCreateHoraryParams {
+        return FfiCreateHoraryParams(
+            FfiConverterString.read(buf),
+            FfiConverterString.read(buf),
+            FfiConverterString.read(buf),
+            FfiConverterInt.read(buf),
+            FfiConverterInt.read(buf),
+            FfiConverterInt.read(buf),
+            FfiConverterInt.read(buf),
+            FfiConverterInt.read(buf),
+            FfiConverterDouble.read(buf),
+            FfiConverterDouble.read(buf),
+            FfiConverterDouble.read(buf),
+            FfiConverterOptionalString.read(buf),
+            FfiConverterOptionalString.read(buf),
+            FfiConverterOptionalString.read(buf),
+        )
+    }
+
+    override fun allocationSize(value: FfiCreateHoraryParams) = (
+            FfiConverterString.allocationSize(value.`title`) +
+            FfiConverterString.allocationSize(value.`category`) +
+            FfiConverterString.allocationSize(value.`questionText`) +
+            FfiConverterInt.allocationSize(value.`queryYear`) +
+            FfiConverterInt.allocationSize(value.`queryMonth`) +
+            FfiConverterInt.allocationSize(value.`queryDay`) +
+            FfiConverterInt.allocationSize(value.`queryHour`) +
+            FfiConverterInt.allocationSize(value.`queryMinute`) +
+            FfiConverterDouble.allocationSize(value.`querySecond`) +
+            FfiConverterDouble.allocationSize(value.`latitude`) +
+            FfiConverterDouble.allocationSize(value.`longitude`) +
+            FfiConverterOptionalString.allocationSize(value.`timezoneId`) +
+            FfiConverterOptionalString.allocationSize(value.`querentProfileId`) +
+            FfiConverterOptionalString.allocationSize(value.`resultNotes`)
+    )
+
+    override fun write(value: FfiCreateHoraryParams, buf: ByteBuffer) {
+            FfiConverterString.write(value.`title`, buf)
+            FfiConverterString.write(value.`category`, buf)
+            FfiConverterString.write(value.`questionText`, buf)
+            FfiConverterInt.write(value.`queryYear`, buf)
+            FfiConverterInt.write(value.`queryMonth`, buf)
+            FfiConverterInt.write(value.`queryDay`, buf)
+            FfiConverterInt.write(value.`queryHour`, buf)
+            FfiConverterInt.write(value.`queryMinute`, buf)
+            FfiConverterDouble.write(value.`querySecond`, buf)
+            FfiConverterDouble.write(value.`latitude`, buf)
+            FfiConverterDouble.write(value.`longitude`, buf)
+            FfiConverterOptionalString.write(value.`timezoneId`, buf)
+            FfiConverterOptionalString.write(value.`querentProfileId`, buf)
+            FfiConverterOptionalString.write(value.`resultNotes`, buf)
+    }
+}
+
+
+
+data class FfiCreateProfileParams (
+    var `name`: kotlin.String
+    , 
+    var `gender`: kotlin.String
+    , 
+    var `birthYear`: kotlin.Int
+    , 
+    var `birthMonth`: kotlin.Int
+    , 
+    var `birthDay`: kotlin.Int
+    , 
+    var `birthHour`: kotlin.Int
+    , 
+    var `birthMinute`: kotlin.Int
+    , 
+    var `birthSecond`: kotlin.Double
+    , 
+    var `latitude`: kotlin.Double
+    , 
+    var `longitude`: kotlin.Double
+    , 
+    var `timezoneId`: kotlin.String?
+    , 
+    var `notes`: kotlin.String?
+    
+){
+    
+
+    
+
+    
+    companion object
+}
+
+/**
+ * @suppress
+ */
+public object FfiConverterTypeFfiCreateProfileParams: FfiConverterRustBuffer<FfiCreateProfileParams> {
+    override fun read(buf: ByteBuffer): FfiCreateProfileParams {
+        return FfiCreateProfileParams(
+            FfiConverterString.read(buf),
+            FfiConverterString.read(buf),
+            FfiConverterInt.read(buf),
+            FfiConverterInt.read(buf),
+            FfiConverterInt.read(buf),
+            FfiConverterInt.read(buf),
+            FfiConverterInt.read(buf),
+            FfiConverterDouble.read(buf),
+            FfiConverterDouble.read(buf),
+            FfiConverterDouble.read(buf),
+            FfiConverterOptionalString.read(buf),
+            FfiConverterOptionalString.read(buf),
+        )
+    }
+
+    override fun allocationSize(value: FfiCreateProfileParams) = (
+            FfiConverterString.allocationSize(value.`name`) +
+            FfiConverterString.allocationSize(value.`gender`) +
+            FfiConverterInt.allocationSize(value.`birthYear`) +
+            FfiConverterInt.allocationSize(value.`birthMonth`) +
+            FfiConverterInt.allocationSize(value.`birthDay`) +
+            FfiConverterInt.allocationSize(value.`birthHour`) +
+            FfiConverterInt.allocationSize(value.`birthMinute`) +
+            FfiConverterDouble.allocationSize(value.`birthSecond`) +
+            FfiConverterDouble.allocationSize(value.`latitude`) +
+            FfiConverterDouble.allocationSize(value.`longitude`) +
+            FfiConverterOptionalString.allocationSize(value.`timezoneId`) +
+            FfiConverterOptionalString.allocationSize(value.`notes`)
+    )
+
+    override fun write(value: FfiCreateProfileParams, buf: ByteBuffer) {
+            FfiConverterString.write(value.`name`, buf)
+            FfiConverterString.write(value.`gender`, buf)
+            FfiConverterInt.write(value.`birthYear`, buf)
+            FfiConverterInt.write(value.`birthMonth`, buf)
+            FfiConverterInt.write(value.`birthDay`, buf)
+            FfiConverterInt.write(value.`birthHour`, buf)
+            FfiConverterInt.write(value.`birthMinute`, buf)
+            FfiConverterDouble.write(value.`birthSecond`, buf)
+            FfiConverterDouble.write(value.`latitude`, buf)
+            FfiConverterDouble.write(value.`longitude`, buf)
+            FfiConverterOptionalString.write(value.`timezoneId`, buf)
+            FfiConverterOptionalString.write(value.`notes`, buf)
+    }
+}
+
+
+
+data class FfiDaeUnPeriod (
+    var `order`: kotlin.Int
+    , 
+    var `startAge`: kotlin.Int
+    , 
+    var `startJd`: kotlin.Double
+    , 
+    var `pillar`: FfiPillar
+    
+){
+    
+
+    
+
+    
+    companion object
+}
+
+/**
+ * @suppress
+ */
+public object FfiConverterTypeFfiDaeUnPeriod: FfiConverterRustBuffer<FfiDaeUnPeriod> {
+    override fun read(buf: ByteBuffer): FfiDaeUnPeriod {
+        return FfiDaeUnPeriod(
+            FfiConverterInt.read(buf),
+            FfiConverterInt.read(buf),
+            FfiConverterDouble.read(buf),
+            FfiConverterTypeFfiPillar.read(buf),
+        )
+    }
+
+    override fun allocationSize(value: FfiDaeUnPeriod) = (
+            FfiConverterInt.allocationSize(value.`order`) +
+            FfiConverterInt.allocationSize(value.`startAge`) +
+            FfiConverterDouble.allocationSize(value.`startJd`) +
+            FfiConverterTypeFfiPillar.allocationSize(value.`pillar`)
+    )
+
+    override fun write(value: FfiDaeUnPeriod, buf: ByteBuffer) {
+            FfiConverterInt.write(value.`order`, buf)
+            FfiConverterInt.write(value.`startAge`, buf)
+            FfiConverterDouble.write(value.`startJd`, buf)
+            FfiConverterTypeFfiPillar.write(value.`pillar`, buf)
+    }
+}
+
+
+
+data class FfiDashaPeriod (
+    var `lord`: kotlin.String
+    , 
+    var `startJd`: kotlin.Double
+    , 
+    var `endJd`: kotlin.Double
+    , 
+    var `startDateFormatted`: kotlin.String
+    , 
+    var `endDateFormatted`: kotlin.String
+    , 
+    var `subPeriods`: List<FfiAntardashaPeriod>
+    
+){
+    
+
+    
+
+    
+    companion object
+}
+
+/**
+ * @suppress
+ */
+public object FfiConverterTypeFfiDashaPeriod: FfiConverterRustBuffer<FfiDashaPeriod> {
+    override fun read(buf: ByteBuffer): FfiDashaPeriod {
+        return FfiDashaPeriod(
+            FfiConverterString.read(buf),
+            FfiConverterDouble.read(buf),
+            FfiConverterDouble.read(buf),
+            FfiConverterString.read(buf),
+            FfiConverterString.read(buf),
+            FfiConverterSequenceTypeFfiAntardashaPeriod.read(buf),
+        )
+    }
+
+    override fun allocationSize(value: FfiDashaPeriod) = (
+            FfiConverterString.allocationSize(value.`lord`) +
+            FfiConverterDouble.allocationSize(value.`startJd`) +
+            FfiConverterDouble.allocationSize(value.`endJd`) +
+            FfiConverterString.allocationSize(value.`startDateFormatted`) +
+            FfiConverterString.allocationSize(value.`endDateFormatted`) +
+            FfiConverterSequenceTypeFfiAntardashaPeriod.allocationSize(value.`subPeriods`)
+    )
+
+    override fun write(value: FfiDashaPeriod, buf: ByteBuffer) {
+            FfiConverterString.write(value.`lord`, buf)
+            FfiConverterDouble.write(value.`startJd`, buf)
+            FfiConverterDouble.write(value.`endJd`, buf)
+            FfiConverterString.write(value.`startDateFormatted`, buf)
+            FfiConverterString.write(value.`endDateFormatted`, buf)
+            FfiConverterSequenceTypeFfiAntardashaPeriod.write(value.`subPeriods`, buf)
+    }
+}
+
+
+
+data class FfiDateTimeCoordsInput (
+    var `year`: kotlin.Int
+    , 
+    var `month`: kotlin.Int
+    , 
+    var `day`: kotlin.Int
+    , 
+    var `hour`: kotlin.Int
+    , 
+    var `minute`: kotlin.Int
+    , 
+    var `second`: kotlin.Double
+    , 
+    var `latitude`: kotlin.Double
+    , 
+    var `longitude`: kotlin.Double
+    
+){
+    
+
+    
+
+    
+    companion object
+}
+
+/**
+ * @suppress
+ */
+public object FfiConverterTypeFfiDateTimeCoordsInput: FfiConverterRustBuffer<FfiDateTimeCoordsInput> {
+    override fun read(buf: ByteBuffer): FfiDateTimeCoordsInput {
+        return FfiDateTimeCoordsInput(
+            FfiConverterInt.read(buf),
+            FfiConverterInt.read(buf),
+            FfiConverterInt.read(buf),
+            FfiConverterInt.read(buf),
+            FfiConverterInt.read(buf),
+            FfiConverterDouble.read(buf),
+            FfiConverterDouble.read(buf),
+            FfiConverterDouble.read(buf),
+        )
+    }
+
+    override fun allocationSize(value: FfiDateTimeCoordsInput) = (
+            FfiConverterInt.allocationSize(value.`year`) +
+            FfiConverterInt.allocationSize(value.`month`) +
+            FfiConverterInt.allocationSize(value.`day`) +
+            FfiConverterInt.allocationSize(value.`hour`) +
+            FfiConverterInt.allocationSize(value.`minute`) +
+            FfiConverterDouble.allocationSize(value.`second`) +
+            FfiConverterDouble.allocationSize(value.`latitude`) +
+            FfiConverterDouble.allocationSize(value.`longitude`)
+    )
+
+    override fun write(value: FfiDateTimeCoordsInput, buf: ByteBuffer) {
+            FfiConverterInt.write(value.`year`, buf)
+            FfiConverterInt.write(value.`month`, buf)
+            FfiConverterInt.write(value.`day`, buf)
+            FfiConverterInt.write(value.`hour`, buf)
+            FfiConverterInt.write(value.`minute`, buf)
+            FfiConverterDouble.write(value.`second`, buf)
+            FfiConverterDouble.write(value.`latitude`, buf)
+            FfiConverterDouble.write(value.`longitude`, buf)
+    }
+}
+
+
+
+data class FfiDirectCalcRequest (
+    var `year`: kotlin.Int
+    , 
+    var `month`: kotlin.Int
+    , 
+    var `day`: kotlin.Int
+    , 
+    var `hour`: kotlin.Int
+    , 
+    var `minute`: kotlin.Int
+    , 
+    var `second`: kotlin.Double
+    , 
+    var `latitude`: kotlin.Double
+    , 
+    var `longitude`: kotlin.Double
+    , 
+    var `isMale`: kotlin.Boolean
+    
+){
+    
+
+    
+
+    
+    companion object
+}
+
+/**
+ * @suppress
+ */
+public object FfiConverterTypeFfiDirectCalcRequest: FfiConverterRustBuffer<FfiDirectCalcRequest> {
+    override fun read(buf: ByteBuffer): FfiDirectCalcRequest {
+        return FfiDirectCalcRequest(
+            FfiConverterInt.read(buf),
+            FfiConverterInt.read(buf),
+            FfiConverterInt.read(buf),
+            FfiConverterInt.read(buf),
+            FfiConverterInt.read(buf),
+            FfiConverterDouble.read(buf),
+            FfiConverterDouble.read(buf),
+            FfiConverterDouble.read(buf),
+            FfiConverterBoolean.read(buf),
+        )
+    }
+
+    override fun allocationSize(value: FfiDirectCalcRequest) = (
+            FfiConverterInt.allocationSize(value.`year`) +
+            FfiConverterInt.allocationSize(value.`month`) +
+            FfiConverterInt.allocationSize(value.`day`) +
+            FfiConverterInt.allocationSize(value.`hour`) +
+            FfiConverterInt.allocationSize(value.`minute`) +
+            FfiConverterDouble.allocationSize(value.`second`) +
+            FfiConverterDouble.allocationSize(value.`latitude`) +
+            FfiConverterDouble.allocationSize(value.`longitude`) +
+            FfiConverterBoolean.allocationSize(value.`isMale`)
+    )
+
+    override fun write(value: FfiDirectCalcRequest, buf: ByteBuffer) {
+            FfiConverterInt.write(value.`year`, buf)
+            FfiConverterInt.write(value.`month`, buf)
+            FfiConverterInt.write(value.`day`, buf)
+            FfiConverterInt.write(value.`hour`, buf)
+            FfiConverterInt.write(value.`minute`, buf)
+            FfiConverterDouble.write(value.`second`, buf)
+            FfiConverterDouble.write(value.`latitude`, buf)
+            FfiConverterDouble.write(value.`longitude`, buf)
+            FfiConverterBoolean.write(value.`isMale`, buf)
+    }
+}
+
+
+
+data class FfiFixedStarConjunction (
+    var `starName`: kotlin.String
+    , 
+    var `koreanName`: kotlin.String
+    , 
+    var `bodyName`: kotlin.String
+    , 
+    var `starLongitude`: kotlin.Double
+    , 
+    var `starLatitude`: kotlin.Double
+    , 
+    var `starMagnitude`: kotlin.Double
+    , 
+    var `bodyLongitude`: kotlin.Double
+    , 
+    var `orb`: kotlin.Double
+    , 
+    var `isVisible`: kotlin.Boolean
+    , 
+    var `maxAltitude`: kotlin.Double
+    , 
+    var `isQualified`: kotlin.Boolean
+    , 
+    var `qualificationReason`: kotlin.String
+    , 
+    var `nature`: kotlin.String
+    , 
+    var `meaning`: kotlin.String
+    
+){
+    
+
+    
+
+    
+    companion object
+}
+
+/**
+ * @suppress
+ */
+public object FfiConverterTypeFfiFixedStarConjunction: FfiConverterRustBuffer<FfiFixedStarConjunction> {
+    override fun read(buf: ByteBuffer): FfiFixedStarConjunction {
+        return FfiFixedStarConjunction(
+            FfiConverterString.read(buf),
+            FfiConverterString.read(buf),
+            FfiConverterString.read(buf),
+            FfiConverterDouble.read(buf),
+            FfiConverterDouble.read(buf),
+            FfiConverterDouble.read(buf),
+            FfiConverterDouble.read(buf),
+            FfiConverterDouble.read(buf),
+            FfiConverterBoolean.read(buf),
+            FfiConverterDouble.read(buf),
+            FfiConverterBoolean.read(buf),
+            FfiConverterString.read(buf),
+            FfiConverterString.read(buf),
+            FfiConverterString.read(buf),
+        )
+    }
+
+    override fun allocationSize(value: FfiFixedStarConjunction) = (
+            FfiConverterString.allocationSize(value.`starName`) +
+            FfiConverterString.allocationSize(value.`koreanName`) +
+            FfiConverterString.allocationSize(value.`bodyName`) +
+            FfiConverterDouble.allocationSize(value.`starLongitude`) +
+            FfiConverterDouble.allocationSize(value.`starLatitude`) +
+            FfiConverterDouble.allocationSize(value.`starMagnitude`) +
+            FfiConverterDouble.allocationSize(value.`bodyLongitude`) +
+            FfiConverterDouble.allocationSize(value.`orb`) +
+            FfiConverterBoolean.allocationSize(value.`isVisible`) +
+            FfiConverterDouble.allocationSize(value.`maxAltitude`) +
+            FfiConverterBoolean.allocationSize(value.`isQualified`) +
+            FfiConverterString.allocationSize(value.`qualificationReason`) +
+            FfiConverterString.allocationSize(value.`nature`) +
+            FfiConverterString.allocationSize(value.`meaning`)
+    )
+
+    override fun write(value: FfiFixedStarConjunction, buf: ByteBuffer) {
+            FfiConverterString.write(value.`starName`, buf)
+            FfiConverterString.write(value.`koreanName`, buf)
+            FfiConverterString.write(value.`bodyName`, buf)
+            FfiConverterDouble.write(value.`starLongitude`, buf)
+            FfiConverterDouble.write(value.`starLatitude`, buf)
+            FfiConverterDouble.write(value.`starMagnitude`, buf)
+            FfiConverterDouble.write(value.`bodyLongitude`, buf)
+            FfiConverterDouble.write(value.`orb`, buf)
+            FfiConverterBoolean.write(value.`isVisible`, buf)
+            FfiConverterDouble.write(value.`maxAltitude`, buf)
+            FfiConverterBoolean.write(value.`isQualified`, buf)
+            FfiConverterString.write(value.`qualificationReason`, buf)
+            FfiConverterString.write(value.`nature`, buf)
+            FfiConverterString.write(value.`meaning`, buf)
+    }
+}
+
+
+
+data class FfiFixedStarInfo (
+    var `name`: kotlin.String
+    , 
+    var `koreanName`: kotlin.String
+    , 
+    var `longitude`: kotlin.Double
+    , 
+    var `latitude`: kotlin.Double
+    , 
+    var `magnitude`: kotlin.Double
+    , 
+    var `signIndex`: kotlin.Int
+    , 
+    var `signDegree`: kotlin.Double
+    , 
+    var `declination`: kotlin.Double
+    , 
+    var `isVisible`: kotlin.Boolean
+    , 
+    var `maxAltitude`: kotlin.Double
+    , 
+    var `nature`: kotlin.String
+    , 
+    var `meaning`: kotlin.String
+    
+){
+    
+
+    
+
+    
+    companion object
+}
+
+/**
+ * @suppress
+ */
+public object FfiConverterTypeFfiFixedStarInfo: FfiConverterRustBuffer<FfiFixedStarInfo> {
+    override fun read(buf: ByteBuffer): FfiFixedStarInfo {
+        return FfiFixedStarInfo(
+            FfiConverterString.read(buf),
+            FfiConverterString.read(buf),
+            FfiConverterDouble.read(buf),
+            FfiConverterDouble.read(buf),
+            FfiConverterDouble.read(buf),
+            FfiConverterInt.read(buf),
+            FfiConverterDouble.read(buf),
+            FfiConverterDouble.read(buf),
+            FfiConverterBoolean.read(buf),
+            FfiConverterDouble.read(buf),
+            FfiConverterString.read(buf),
+            FfiConverterString.read(buf),
+        )
+    }
+
+    override fun allocationSize(value: FfiFixedStarInfo) = (
+            FfiConverterString.allocationSize(value.`name`) +
+            FfiConverterString.allocationSize(value.`koreanName`) +
+            FfiConverterDouble.allocationSize(value.`longitude`) +
+            FfiConverterDouble.allocationSize(value.`latitude`) +
+            FfiConverterDouble.allocationSize(value.`magnitude`) +
+            FfiConverterInt.allocationSize(value.`signIndex`) +
+            FfiConverterDouble.allocationSize(value.`signDegree`) +
+            FfiConverterDouble.allocationSize(value.`declination`) +
+            FfiConverterBoolean.allocationSize(value.`isVisible`) +
+            FfiConverterDouble.allocationSize(value.`maxAltitude`) +
+            FfiConverterString.allocationSize(value.`nature`) +
+            FfiConverterString.allocationSize(value.`meaning`)
+    )
+
+    override fun write(value: FfiFixedStarInfo, buf: ByteBuffer) {
+            FfiConverterString.write(value.`name`, buf)
+            FfiConverterString.write(value.`koreanName`, buf)
+            FfiConverterDouble.write(value.`longitude`, buf)
+            FfiConverterDouble.write(value.`latitude`, buf)
+            FfiConverterDouble.write(value.`magnitude`, buf)
+            FfiConverterInt.write(value.`signIndex`, buf)
+            FfiConverterDouble.write(value.`signDegree`, buf)
+            FfiConverterDouble.write(value.`declination`, buf)
+            FfiConverterBoolean.write(value.`isVisible`, buf)
+            FfiConverterDouble.write(value.`maxAltitude`, buf)
+            FfiConverterString.write(value.`nature`, buf)
+            FfiConverterString.write(value.`meaning`, buf)
+    }
+}
+
+
+
+data class FfiFortuneCalculationOutput (
+    var `timezoneId`: kotlin.String
+    , 
+    var `utcOffsetHours`: kotlin.Double
+    , 
+    var `utcYear`: kotlin.Int
+    , 
+    var `utcMonth`: kotlin.Int
+    , 
+    var `utcDay`: kotlin.Int
+    , 
+    var `utcHour`: kotlin.Int
+    , 
+    var `utcMinute`: kotlin.Int
+    , 
+    var `utcSecond`: kotlin.Double
+    , 
+    var `western`: FfiWesternChart
+    , 
+    var `vedic`: FfiVedicChart
+    , 
+    var `saju`: FfiSajuChart
+    
+){
+    
+
+    
+
+    
+    companion object
+}
+
+/**
+ * @suppress
+ */
+public object FfiConverterTypeFfiFortuneCalculationOutput: FfiConverterRustBuffer<FfiFortuneCalculationOutput> {
+    override fun read(buf: ByteBuffer): FfiFortuneCalculationOutput {
+        return FfiFortuneCalculationOutput(
+            FfiConverterString.read(buf),
+            FfiConverterDouble.read(buf),
+            FfiConverterInt.read(buf),
+            FfiConverterInt.read(buf),
+            FfiConverterInt.read(buf),
+            FfiConverterInt.read(buf),
+            FfiConverterInt.read(buf),
+            FfiConverterDouble.read(buf),
+            FfiConverterTypeFfiWesternChart.read(buf),
+            FfiConverterTypeFfiVedicChart.read(buf),
+            FfiConverterTypeFfiSajuChart.read(buf),
+        )
+    }
+
+    override fun allocationSize(value: FfiFortuneCalculationOutput) = (
+            FfiConverterString.allocationSize(value.`timezoneId`) +
+            FfiConverterDouble.allocationSize(value.`utcOffsetHours`) +
+            FfiConverterInt.allocationSize(value.`utcYear`) +
+            FfiConverterInt.allocationSize(value.`utcMonth`) +
+            FfiConverterInt.allocationSize(value.`utcDay`) +
+            FfiConverterInt.allocationSize(value.`utcHour`) +
+            FfiConverterInt.allocationSize(value.`utcMinute`) +
+            FfiConverterDouble.allocationSize(value.`utcSecond`) +
+            FfiConverterTypeFfiWesternChart.allocationSize(value.`western`) +
+            FfiConverterTypeFfiVedicChart.allocationSize(value.`vedic`) +
+            FfiConverterTypeFfiSajuChart.allocationSize(value.`saju`)
+    )
+
+    override fun write(value: FfiFortuneCalculationOutput, buf: ByteBuffer) {
+            FfiConverterString.write(value.`timezoneId`, buf)
+            FfiConverterDouble.write(value.`utcOffsetHours`, buf)
+            FfiConverterInt.write(value.`utcYear`, buf)
+            FfiConverterInt.write(value.`utcMonth`, buf)
+            FfiConverterInt.write(value.`utcDay`, buf)
+            FfiConverterInt.write(value.`utcHour`, buf)
+            FfiConverterInt.write(value.`utcMinute`, buf)
+            FfiConverterDouble.write(value.`utcSecond`, buf)
+            FfiConverterTypeFfiWesternChart.write(value.`western`, buf)
+            FfiConverterTypeFfiVedicChart.write(value.`vedic`, buf)
+            FfiConverterTypeFfiSajuChart.write(value.`saju`, buf)
+    }
+}
+
+
+
+data class FfiHellenisticAnglePoints (
+    var `ascendant`: kotlin.Double
+    , 
+    var `ascendantSign`: kotlin.Int
+    , 
+    var `ascendantDegree`: kotlin.Double
+    , 
+    var `midheaven`: kotlin.Double
+    , 
+    var `midheavenSign`: kotlin.Int
+    , 
+    var `midheavenDegree`: kotlin.Double
+    , 
+    var `midheavenHouse`: kotlin.Int
+    , 
+    var `isMcIn10th`: kotlin.Boolean
+    
+){
+    
+
+    
+
+    
+    companion object
+}
+
+/**
+ * @suppress
+ */
+public object FfiConverterTypeFfiHellenisticAnglePoints: FfiConverterRustBuffer<FfiHellenisticAnglePoints> {
+    override fun read(buf: ByteBuffer): FfiHellenisticAnglePoints {
+        return FfiHellenisticAnglePoints(
+            FfiConverterDouble.read(buf),
+            FfiConverterInt.read(buf),
+            FfiConverterDouble.read(buf),
+            FfiConverterDouble.read(buf),
+            FfiConverterInt.read(buf),
+            FfiConverterDouble.read(buf),
+            FfiConverterInt.read(buf),
+            FfiConverterBoolean.read(buf),
+        )
+    }
+
+    override fun allocationSize(value: FfiHellenisticAnglePoints) = (
+            FfiConverterDouble.allocationSize(value.`ascendant`) +
+            FfiConverterInt.allocationSize(value.`ascendantSign`) +
+            FfiConverterDouble.allocationSize(value.`ascendantDegree`) +
+            FfiConverterDouble.allocationSize(value.`midheaven`) +
+            FfiConverterInt.allocationSize(value.`midheavenSign`) +
+            FfiConverterDouble.allocationSize(value.`midheavenDegree`) +
+            FfiConverterInt.allocationSize(value.`midheavenHouse`) +
+            FfiConverterBoolean.allocationSize(value.`isMcIn10th`)
+    )
+
+    override fun write(value: FfiHellenisticAnglePoints, buf: ByteBuffer) {
+            FfiConverterDouble.write(value.`ascendant`, buf)
+            FfiConverterInt.write(value.`ascendantSign`, buf)
+            FfiConverterDouble.write(value.`ascendantDegree`, buf)
+            FfiConverterDouble.write(value.`midheaven`, buf)
+            FfiConverterInt.write(value.`midheavenSign`, buf)
+            FfiConverterDouble.write(value.`midheavenDegree`, buf)
+            FfiConverterInt.write(value.`midheavenHouse`, buf)
+            FfiConverterBoolean.write(value.`isMcIn10th`, buf)
+    }
+}
+
+
+
+data class FfiHellenisticData (
+    var `planetConditions`: List<FfiHellenisticPlanetCondition>
+    , 
+    var `lots`: List<FfiArabicPart>
+    , 
+    var `angles`: FfiHellenisticAnglePoints
+    , 
+    var `aspects`: List<FfiTraditionalAspect>
+    , 
+    var `fixedStarConjunctions`: List<FfiFixedStarConjunction>
+    , 
+    var `prenatalSyzygy`: FfiPrenatalSyzygy?
+    
+){
+    
+
+    
+
+    
+    companion object
+}
+
+/**
+ * @suppress
+ */
+public object FfiConverterTypeFfiHellenisticData: FfiConverterRustBuffer<FfiHellenisticData> {
+    override fun read(buf: ByteBuffer): FfiHellenisticData {
+        return FfiHellenisticData(
+            FfiConverterSequenceTypeFfiHellenisticPlanetCondition.read(buf),
+            FfiConverterSequenceTypeFfiArabicPart.read(buf),
+            FfiConverterTypeFfiHellenisticAnglePoints.read(buf),
+            FfiConverterSequenceTypeFfiTraditionalAspect.read(buf),
+            FfiConverterSequenceTypeFfiFixedStarConjunction.read(buf),
+            FfiConverterOptionalTypeFfiPrenatalSyzygy.read(buf),
+        )
+    }
+
+    override fun allocationSize(value: FfiHellenisticData) = (
+            FfiConverterSequenceTypeFfiHellenisticPlanetCondition.allocationSize(value.`planetConditions`) +
+            FfiConverterSequenceTypeFfiArabicPart.allocationSize(value.`lots`) +
+            FfiConverterTypeFfiHellenisticAnglePoints.allocationSize(value.`angles`) +
+            FfiConverterSequenceTypeFfiTraditionalAspect.allocationSize(value.`aspects`) +
+            FfiConverterSequenceTypeFfiFixedStarConjunction.allocationSize(value.`fixedStarConjunctions`) +
+            FfiConverterOptionalTypeFfiPrenatalSyzygy.allocationSize(value.`prenatalSyzygy`)
+    )
+
+    override fun write(value: FfiHellenisticData, buf: ByteBuffer) {
+            FfiConverterSequenceTypeFfiHellenisticPlanetCondition.write(value.`planetConditions`, buf)
+            FfiConverterSequenceTypeFfiArabicPart.write(value.`lots`, buf)
+            FfiConverterTypeFfiHellenisticAnglePoints.write(value.`angles`, buf)
+            FfiConverterSequenceTypeFfiTraditionalAspect.write(value.`aspects`, buf)
+            FfiConverterSequenceTypeFfiFixedStarConjunction.write(value.`fixedStarConjunctions`, buf)
+            FfiConverterOptionalTypeFfiPrenatalSyzygy.write(value.`prenatalSyzygy`, buf)
+    }
+}
+
+
+
+data class FfiHellenisticPlanetCondition (
+    var `name`: kotlin.String
+    , 
+    var `longitude`: kotlin.Double
+    , 
+    var `signIndex`: kotlin.Int
+    , 
+    var `signDegree`: kotlin.Double
+    , 
+    var `houseNumber`: kotlin.Int
+    , 
+    var `isInDomicile`: kotlin.Boolean
+    , 
+    var `isInExaltation`: kotlin.Boolean
+    , 
+    var `isInFall`: kotlin.Boolean
+    , 
+    var `isRulerOfAsc`: kotlin.Boolean
+    , 
+    var `conditionLabel`: kotlin.String
+    , 
+    var `boundRuler`: kotlin.String
+    , 
+    var `triplicityDayRuler`: kotlin.String
+    , 
+    var `triplicityNightRuler`: kotlin.String
+    , 
+    var `triplicityParticipatingRuler`: kotlin.String
+    , 
+    var `isInTriplicity`: kotlin.Boolean
+    
+){
+    
+
+    
+
+    
+    companion object
+}
+
+/**
+ * @suppress
+ */
+public object FfiConverterTypeFfiHellenisticPlanetCondition: FfiConverterRustBuffer<FfiHellenisticPlanetCondition> {
+    override fun read(buf: ByteBuffer): FfiHellenisticPlanetCondition {
+        return FfiHellenisticPlanetCondition(
+            FfiConverterString.read(buf),
+            FfiConverterDouble.read(buf),
+            FfiConverterInt.read(buf),
+            FfiConverterDouble.read(buf),
+            FfiConverterInt.read(buf),
+            FfiConverterBoolean.read(buf),
+            FfiConverterBoolean.read(buf),
+            FfiConverterBoolean.read(buf),
+            FfiConverterBoolean.read(buf),
+            FfiConverterString.read(buf),
+            FfiConverterString.read(buf),
+            FfiConverterString.read(buf),
+            FfiConverterString.read(buf),
+            FfiConverterString.read(buf),
+            FfiConverterBoolean.read(buf),
+        )
+    }
+
+    override fun allocationSize(value: FfiHellenisticPlanetCondition) = (
+            FfiConverterString.allocationSize(value.`name`) +
+            FfiConverterDouble.allocationSize(value.`longitude`) +
+            FfiConverterInt.allocationSize(value.`signIndex`) +
+            FfiConverterDouble.allocationSize(value.`signDegree`) +
+            FfiConverterInt.allocationSize(value.`houseNumber`) +
+            FfiConverterBoolean.allocationSize(value.`isInDomicile`) +
+            FfiConverterBoolean.allocationSize(value.`isInExaltation`) +
+            FfiConverterBoolean.allocationSize(value.`isInFall`) +
+            FfiConverterBoolean.allocationSize(value.`isRulerOfAsc`) +
+            FfiConverterString.allocationSize(value.`conditionLabel`) +
+            FfiConverterString.allocationSize(value.`boundRuler`) +
+            FfiConverterString.allocationSize(value.`triplicityDayRuler`) +
+            FfiConverterString.allocationSize(value.`triplicityNightRuler`) +
+            FfiConverterString.allocationSize(value.`triplicityParticipatingRuler`) +
+            FfiConverterBoolean.allocationSize(value.`isInTriplicity`)
+    )
+
+    override fun write(value: FfiHellenisticPlanetCondition, buf: ByteBuffer) {
+            FfiConverterString.write(value.`name`, buf)
+            FfiConverterDouble.write(value.`longitude`, buf)
+            FfiConverterInt.write(value.`signIndex`, buf)
+            FfiConverterDouble.write(value.`signDegree`, buf)
+            FfiConverterInt.write(value.`houseNumber`, buf)
+            FfiConverterBoolean.write(value.`isInDomicile`, buf)
+            FfiConverterBoolean.write(value.`isInExaltation`, buf)
+            FfiConverterBoolean.write(value.`isInFall`, buf)
+            FfiConverterBoolean.write(value.`isRulerOfAsc`, buf)
+            FfiConverterString.write(value.`conditionLabel`, buf)
+            FfiConverterString.write(value.`boundRuler`, buf)
+            FfiConverterString.write(value.`triplicityDayRuler`, buf)
+            FfiConverterString.write(value.`triplicityNightRuler`, buf)
+            FfiConverterString.write(value.`triplicityParticipatingRuler`, buf)
+            FfiConverterBoolean.write(value.`isInTriplicity`, buf)
+    }
+}
+
+
+
+data class FfiHoraryDetailBundle (
+    var `horary`: FfiHoraryQuestion
+    , 
+    var `timezoneId`: kotlin.String
+    , 
+    var `utcOffsetHours`: kotlin.Double
+    , 
+    var `western`: FfiWesternChart
+    , 
+    var `vedic`: FfiVedicChart
+    , 
+    var `westernMarkdown`: kotlin.String
+    , 
+    var `prashnaMarkdown`: kotlin.String
+    
+){
+    
+
+    
+
+    
+    companion object
+}
+
+/**
+ * @suppress
+ */
+public object FfiConverterTypeFfiHoraryDetailBundle: FfiConverterRustBuffer<FfiHoraryDetailBundle> {
+    override fun read(buf: ByteBuffer): FfiHoraryDetailBundle {
+        return FfiHoraryDetailBundle(
+            FfiConverterTypeFfiHoraryQuestion.read(buf),
+            FfiConverterString.read(buf),
+            FfiConverterDouble.read(buf),
+            FfiConverterTypeFfiWesternChart.read(buf),
+            FfiConverterTypeFfiVedicChart.read(buf),
+            FfiConverterString.read(buf),
+            FfiConverterString.read(buf),
+        )
+    }
+
+    override fun allocationSize(value: FfiHoraryDetailBundle) = (
+            FfiConverterTypeFfiHoraryQuestion.allocationSize(value.`horary`) +
+            FfiConverterString.allocationSize(value.`timezoneId`) +
+            FfiConverterDouble.allocationSize(value.`utcOffsetHours`) +
+            FfiConverterTypeFfiWesternChart.allocationSize(value.`western`) +
+            FfiConverterTypeFfiVedicChart.allocationSize(value.`vedic`) +
+            FfiConverterString.allocationSize(value.`westernMarkdown`) +
+            FfiConverterString.allocationSize(value.`prashnaMarkdown`)
+    )
+
+    override fun write(value: FfiHoraryDetailBundle, buf: ByteBuffer) {
+            FfiConverterTypeFfiHoraryQuestion.write(value.`horary`, buf)
+            FfiConverterString.write(value.`timezoneId`, buf)
+            FfiConverterDouble.write(value.`utcOffsetHours`, buf)
+            FfiConverterTypeFfiWesternChart.write(value.`western`, buf)
+            FfiConverterTypeFfiVedicChart.write(value.`vedic`, buf)
+            FfiConverterString.write(value.`westernMarkdown`, buf)
+            FfiConverterString.write(value.`prashnaMarkdown`, buf)
+    }
+}
+
+
+
+data class FfiHoraryQuestion (
+    var `id`: kotlin.String
+    , 
+    var `title`: kotlin.String
+    , 
+    var `category`: kotlin.String
+    , 
+    var `questionText`: kotlin.String
+    , 
+    var `queryYear`: kotlin.Int
+    , 
+    var `queryMonth`: kotlin.Int
+    , 
+    var `queryDay`: kotlin.Int
+    , 
+    var `queryHour`: kotlin.Int
+    , 
+    var `queryMinute`: kotlin.Int
+    , 
+    var `querySecond`: kotlin.Double
+    , 
+    var `latitude`: kotlin.Double
+    , 
+    var `longitude`: kotlin.Double
+    , 
+    var `timezoneId`: kotlin.String
+    , 
+    var `querentProfileId`: kotlin.String?
+    , 
+    var `resultNotes`: kotlin.String
+    , 
+    var `createdAt`: kotlin.String
+    , 
+    var `updatedAt`: kotlin.String
+    
+){
+    
+
+    
+
+    
+    companion object
+}
+
+/**
+ * @suppress
+ */
+public object FfiConverterTypeFfiHoraryQuestion: FfiConverterRustBuffer<FfiHoraryQuestion> {
+    override fun read(buf: ByteBuffer): FfiHoraryQuestion {
+        return FfiHoraryQuestion(
+            FfiConverterString.read(buf),
+            FfiConverterString.read(buf),
+            FfiConverterString.read(buf),
+            FfiConverterString.read(buf),
+            FfiConverterInt.read(buf),
+            FfiConverterInt.read(buf),
+            FfiConverterInt.read(buf),
+            FfiConverterInt.read(buf),
+            FfiConverterInt.read(buf),
+            FfiConverterDouble.read(buf),
+            FfiConverterDouble.read(buf),
+            FfiConverterDouble.read(buf),
+            FfiConverterString.read(buf),
+            FfiConverterOptionalString.read(buf),
+            FfiConverterString.read(buf),
+            FfiConverterString.read(buf),
+            FfiConverterString.read(buf),
+        )
+    }
+
+    override fun allocationSize(value: FfiHoraryQuestion) = (
+            FfiConverterString.allocationSize(value.`id`) +
+            FfiConverterString.allocationSize(value.`title`) +
+            FfiConverterString.allocationSize(value.`category`) +
+            FfiConverterString.allocationSize(value.`questionText`) +
+            FfiConverterInt.allocationSize(value.`queryYear`) +
+            FfiConverterInt.allocationSize(value.`queryMonth`) +
+            FfiConverterInt.allocationSize(value.`queryDay`) +
+            FfiConverterInt.allocationSize(value.`queryHour`) +
+            FfiConverterInt.allocationSize(value.`queryMinute`) +
+            FfiConverterDouble.allocationSize(value.`querySecond`) +
+            FfiConverterDouble.allocationSize(value.`latitude`) +
+            FfiConverterDouble.allocationSize(value.`longitude`) +
+            FfiConverterString.allocationSize(value.`timezoneId`) +
+            FfiConverterOptionalString.allocationSize(value.`querentProfileId`) +
+            FfiConverterString.allocationSize(value.`resultNotes`) +
+            FfiConverterString.allocationSize(value.`createdAt`) +
+            FfiConverterString.allocationSize(value.`updatedAt`)
+    )
+
+    override fun write(value: FfiHoraryQuestion, buf: ByteBuffer) {
+            FfiConverterString.write(value.`id`, buf)
+            FfiConverterString.write(value.`title`, buf)
+            FfiConverterString.write(value.`category`, buf)
+            FfiConverterString.write(value.`questionText`, buf)
+            FfiConverterInt.write(value.`queryYear`, buf)
+            FfiConverterInt.write(value.`queryMonth`, buf)
+            FfiConverterInt.write(value.`queryDay`, buf)
+            FfiConverterInt.write(value.`queryHour`, buf)
+            FfiConverterInt.write(value.`queryMinute`, buf)
+            FfiConverterDouble.write(value.`querySecond`, buf)
+            FfiConverterDouble.write(value.`latitude`, buf)
+            FfiConverterDouble.write(value.`longitude`, buf)
+            FfiConverterString.write(value.`timezoneId`, buf)
+            FfiConverterOptionalString.write(value.`querentProfileId`, buf)
+            FfiConverterString.write(value.`resultNotes`, buf)
+            FfiConverterString.write(value.`createdAt`, buf)
+            FfiConverterString.write(value.`updatedAt`, buf)
+    }
+}
+
+
+
+data class FfiHouseCuspDignity (
+    var `houseNumber`: kotlin.Int
+    , 
+    var `cuspDegree`: kotlin.Double
+    , 
+    var `signIndex`: kotlin.Int
+    , 
+    var `signDegree`: kotlin.Double
+    , 
+    var `domicile`: kotlin.String
+    , 
+    var `exaltation`: kotlin.String?
+    , 
+    var `triplicity`: kotlin.String
+    , 
+    var `term`: kotlin.String
+    , 
+    var `face`: kotlin.String
+    , 
+    var `almuten`: kotlin.String
+    , 
+    var `almutenScore`: kotlin.Int
+    
+){
+    
+
+    
+
+    
+    companion object
+}
+
+/**
+ * @suppress
+ */
+public object FfiConverterTypeFfiHouseCuspDignity: FfiConverterRustBuffer<FfiHouseCuspDignity> {
+    override fun read(buf: ByteBuffer): FfiHouseCuspDignity {
+        return FfiHouseCuspDignity(
+            FfiConverterInt.read(buf),
+            FfiConverterDouble.read(buf),
+            FfiConverterInt.read(buf),
+            FfiConverterDouble.read(buf),
+            FfiConverterString.read(buf),
+            FfiConverterOptionalString.read(buf),
+            FfiConverterString.read(buf),
+            FfiConverterString.read(buf),
+            FfiConverterString.read(buf),
+            FfiConverterString.read(buf),
+            FfiConverterInt.read(buf),
+        )
+    }
+
+    override fun allocationSize(value: FfiHouseCuspDignity) = (
+            FfiConverterInt.allocationSize(value.`houseNumber`) +
+            FfiConverterDouble.allocationSize(value.`cuspDegree`) +
+            FfiConverterInt.allocationSize(value.`signIndex`) +
+            FfiConverterDouble.allocationSize(value.`signDegree`) +
+            FfiConverterString.allocationSize(value.`domicile`) +
+            FfiConverterOptionalString.allocationSize(value.`exaltation`) +
+            FfiConverterString.allocationSize(value.`triplicity`) +
+            FfiConverterString.allocationSize(value.`term`) +
+            FfiConverterString.allocationSize(value.`face`) +
+            FfiConverterString.allocationSize(value.`almuten`) +
+            FfiConverterInt.allocationSize(value.`almutenScore`)
+    )
+
+    override fun write(value: FfiHouseCuspDignity, buf: ByteBuffer) {
+            FfiConverterInt.write(value.`houseNumber`, buf)
+            FfiConverterDouble.write(value.`cuspDegree`, buf)
+            FfiConverterInt.write(value.`signIndex`, buf)
+            FfiConverterDouble.write(value.`signDegree`, buf)
+            FfiConverterString.write(value.`domicile`, buf)
+            FfiConverterOptionalString.write(value.`exaltation`, buf)
+            FfiConverterString.write(value.`triplicity`, buf)
+            FfiConverterString.write(value.`term`, buf)
+            FfiConverterString.write(value.`face`, buf)
+            FfiConverterString.write(value.`almuten`, buf)
+            FfiConverterInt.write(value.`almutenScore`, buf)
+    }
+}
+
+
+
+data class FfiImportSummary (
+    var `importedProfiles`: kotlin.Int
+    , 
+    var `importedHorary`: kotlin.Int
+    , 
+    var `message`: kotlin.String
+    
+){
+    
+
+    
+
+    
+    companion object
+}
+
+/**
+ * @suppress
+ */
+public object FfiConverterTypeFfiImportSummary: FfiConverterRustBuffer<FfiImportSummary> {
+    override fun read(buf: ByteBuffer): FfiImportSummary {
+        return FfiImportSummary(
+            FfiConverterInt.read(buf),
+            FfiConverterInt.read(buf),
+            FfiConverterString.read(buf),
+        )
+    }
+
+    override fun allocationSize(value: FfiImportSummary) = (
+            FfiConverterInt.allocationSize(value.`importedProfiles`) +
+            FfiConverterInt.allocationSize(value.`importedHorary`) +
+            FfiConverterString.allocationSize(value.`message`)
+    )
+
+    override fun write(value: FfiImportSummary, buf: ByteBuffer) {
+            FfiConverterInt.write(value.`importedProfiles`, buf)
+            FfiConverterInt.write(value.`importedHorary`, buf)
+            FfiConverterString.write(value.`message`, buf)
+    }
+}
+
+
+
+data class FfiMoonCondition (
+    var `isVoidOfCourse`: kotlin.Boolean
+    , 
+    var `isViaCombusta`: kotlin.Boolean
+    , 
+    var `isInTinctureException`: kotlin.Boolean
+    , 
+    var `lunarPhaseName`: kotlin.String
+    , 
+    var `isWaxing`: kotlin.Boolean
+    , 
+    var `elongationDeg`: kotlin.Double
+    , 
+    var `nextApplyingAspect`: kotlin.String?
+    
+){
+    
+
+    
+
+    
+    companion object
+}
+
+/**
+ * @suppress
+ */
+public object FfiConverterTypeFfiMoonCondition: FfiConverterRustBuffer<FfiMoonCondition> {
+    override fun read(buf: ByteBuffer): FfiMoonCondition {
+        return FfiMoonCondition(
+            FfiConverterBoolean.read(buf),
+            FfiConverterBoolean.read(buf),
+            FfiConverterBoolean.read(buf),
+            FfiConverterString.read(buf),
+            FfiConverterBoolean.read(buf),
+            FfiConverterDouble.read(buf),
+            FfiConverterOptionalString.read(buf),
+        )
+    }
+
+    override fun allocationSize(value: FfiMoonCondition) = (
+            FfiConverterBoolean.allocationSize(value.`isVoidOfCourse`) +
+            FfiConverterBoolean.allocationSize(value.`isViaCombusta`) +
+            FfiConverterBoolean.allocationSize(value.`isInTinctureException`) +
+            FfiConverterString.allocationSize(value.`lunarPhaseName`) +
+            FfiConverterBoolean.allocationSize(value.`isWaxing`) +
+            FfiConverterDouble.allocationSize(value.`elongationDeg`) +
+            FfiConverterOptionalString.allocationSize(value.`nextApplyingAspect`)
+    )
+
+    override fun write(value: FfiMoonCondition, buf: ByteBuffer) {
+            FfiConverterBoolean.write(value.`isVoidOfCourse`, buf)
+            FfiConverterBoolean.write(value.`isViaCombusta`, buf)
+            FfiConverterBoolean.write(value.`isInTinctureException`, buf)
+            FfiConverterString.write(value.`lunarPhaseName`, buf)
+            FfiConverterBoolean.write(value.`isWaxing`, buf)
+            FfiConverterDouble.write(value.`elongationDeg`, buf)
+            FfiConverterOptionalString.write(value.`nextApplyingAspect`, buf)
+    }
+}
+
+
+
+data class FfiMutualReception (
+    var `planet1`: kotlin.String
+    , 
+    var `planet2`: kotlin.String
+    , 
+    var `receptionType`: kotlin.String
+    , 
+    var `description`: kotlin.String
+    
+){
+    
+
+    
+
+    
+    companion object
+}
+
+/**
+ * @suppress
+ */
+public object FfiConverterTypeFfiMutualReception: FfiConverterRustBuffer<FfiMutualReception> {
+    override fun read(buf: ByteBuffer): FfiMutualReception {
+        return FfiMutualReception(
+            FfiConverterString.read(buf),
+            FfiConverterString.read(buf),
+            FfiConverterString.read(buf),
+            FfiConverterString.read(buf),
+        )
+    }
+
+    override fun allocationSize(value: FfiMutualReception) = (
+            FfiConverterString.allocationSize(value.`planet1`) +
+            FfiConverterString.allocationSize(value.`planet2`) +
+            FfiConverterString.allocationSize(value.`receptionType`) +
+            FfiConverterString.allocationSize(value.`description`)
+    )
+
+    override fun write(value: FfiMutualReception, buf: ByteBuffer) {
+            FfiConverterString.write(value.`planet1`, buf)
+            FfiConverterString.write(value.`planet2`, buf)
+            FfiConverterString.write(value.`receptionType`, buf)
+            FfiConverterString.write(value.`description`, buf)
+    }
+}
+
+
+
+data class FfiPerfectionReport (
+    var `translationOfLight`: List<kotlin.String>
+    , 
+    var `collectionOfLight`: List<kotlin.String>
+    , 
+    var `besiegement`: List<kotlin.String>
+    
+){
+    
+
+    
+
+    
+    companion object
+}
+
+/**
+ * @suppress
+ */
+public object FfiConverterTypeFfiPerfectionReport: FfiConverterRustBuffer<FfiPerfectionReport> {
+    override fun read(buf: ByteBuffer): FfiPerfectionReport {
+        return FfiPerfectionReport(
+            FfiConverterSequenceString.read(buf),
+            FfiConverterSequenceString.read(buf),
+            FfiConverterSequenceString.read(buf),
+        )
+    }
+
+    override fun allocationSize(value: FfiPerfectionReport) = (
+            FfiConverterSequenceString.allocationSize(value.`translationOfLight`) +
+            FfiConverterSequenceString.allocationSize(value.`collectionOfLight`) +
+            FfiConverterSequenceString.allocationSize(value.`besiegement`)
+    )
+
+    override fun write(value: FfiPerfectionReport, buf: ByteBuffer) {
+            FfiConverterSequenceString.write(value.`translationOfLight`, buf)
+            FfiConverterSequenceString.write(value.`collectionOfLight`, buf)
+            FfiConverterSequenceString.write(value.`besiegement`, buf)
+    }
+}
+
+
+
+data class FfiPillar (
+    var `stemIndex`: kotlin.Int
+    , 
+    var `branchIndex`: kotlin.Int
+    , 
+    var `stemKorean`: kotlin.String
+    , 
+    var `stemHanja`: kotlin.String
+    , 
+    var `branchKorean`: kotlin.String
+    , 
+    var `branchHanja`: kotlin.String
+    , 
+    var `korean`: kotlin.String
+    , 
+    var `hanja`: kotlin.String
+    
+){
+    
+
+    
+
+    
+    companion object
+}
+
+/**
+ * @suppress
+ */
+public object FfiConverterTypeFfiPillar: FfiConverterRustBuffer<FfiPillar> {
+    override fun read(buf: ByteBuffer): FfiPillar {
+        return FfiPillar(
+            FfiConverterInt.read(buf),
+            FfiConverterInt.read(buf),
+            FfiConverterString.read(buf),
+            FfiConverterString.read(buf),
+            FfiConverterString.read(buf),
+            FfiConverterString.read(buf),
+            FfiConverterString.read(buf),
+            FfiConverterString.read(buf),
+        )
+    }
+
+    override fun allocationSize(value: FfiPillar) = (
+            FfiConverterInt.allocationSize(value.`stemIndex`) +
+            FfiConverterInt.allocationSize(value.`branchIndex`) +
+            FfiConverterString.allocationSize(value.`stemKorean`) +
+            FfiConverterString.allocationSize(value.`stemHanja`) +
+            FfiConverterString.allocationSize(value.`branchKorean`) +
+            FfiConverterString.allocationSize(value.`branchHanja`) +
+            FfiConverterString.allocationSize(value.`korean`) +
+            FfiConverterString.allocationSize(value.`hanja`)
+    )
+
+    override fun write(value: FfiPillar, buf: ByteBuffer) {
+            FfiConverterInt.write(value.`stemIndex`, buf)
+            FfiConverterInt.write(value.`branchIndex`, buf)
+            FfiConverterString.write(value.`stemKorean`, buf)
+            FfiConverterString.write(value.`stemHanja`, buf)
+            FfiConverterString.write(value.`branchKorean`, buf)
+            FfiConverterString.write(value.`branchHanja`, buf)
+            FfiConverterString.write(value.`korean`, buf)
+            FfiConverterString.write(value.`hanja`, buf)
+    }
+}
+
+
+
+data class FfiPlanetDignity (
+    var `planet`: kotlin.String
+    , 
+    var `longitude`: kotlin.Double
+    , 
+    var `signIndex`: kotlin.Int
+    , 
+    var `signDegree`: kotlin.Double
+    , 
+    var `houseNumber`: kotlin.Int
+    , 
+    var `isInDomicile`: kotlin.Boolean
+    , 
+    var `isInExaltation`: kotlin.Boolean
+    , 
+    var `isInTriplicity`: kotlin.Boolean
+    , 
+    var `isInTerm`: kotlin.Boolean
+    , 
+    var `isInFace`: kotlin.Boolean
+    , 
+    var `isInDetriment`: kotlin.Boolean
+    , 
+    var `isInFall`: kotlin.Boolean
+    , 
+    var `isPeregrine`: kotlin.Boolean
+    , 
+    var `essentialScore`: kotlin.Int
+    , 
+    var `accidentalScore`: kotlin.Int
+    , 
+    var `totalLillyScore`: kotlin.Int
+    , 
+    var `accidentalFactors`: List<kotlin.String>
+    
+){
+    
+
+    
+
+    
+    companion object
+}
+
+/**
+ * @suppress
+ */
+public object FfiConverterTypeFfiPlanetDignity: FfiConverterRustBuffer<FfiPlanetDignity> {
+    override fun read(buf: ByteBuffer): FfiPlanetDignity {
+        return FfiPlanetDignity(
+            FfiConverterString.read(buf),
+            FfiConverterDouble.read(buf),
+            FfiConverterInt.read(buf),
+            FfiConverterDouble.read(buf),
+            FfiConverterInt.read(buf),
+            FfiConverterBoolean.read(buf),
+            FfiConverterBoolean.read(buf),
+            FfiConverterBoolean.read(buf),
+            FfiConverterBoolean.read(buf),
+            FfiConverterBoolean.read(buf),
+            FfiConverterBoolean.read(buf),
+            FfiConverterBoolean.read(buf),
+            FfiConverterBoolean.read(buf),
+            FfiConverterInt.read(buf),
+            FfiConverterInt.read(buf),
+            FfiConverterInt.read(buf),
+            FfiConverterSequenceString.read(buf),
+        )
+    }
+
+    override fun allocationSize(value: FfiPlanetDignity) = (
+            FfiConverterString.allocationSize(value.`planet`) +
+            FfiConverterDouble.allocationSize(value.`longitude`) +
+            FfiConverterInt.allocationSize(value.`signIndex`) +
+            FfiConverterDouble.allocationSize(value.`signDegree`) +
+            FfiConverterInt.allocationSize(value.`houseNumber`) +
+            FfiConverterBoolean.allocationSize(value.`isInDomicile`) +
+            FfiConverterBoolean.allocationSize(value.`isInExaltation`) +
+            FfiConverterBoolean.allocationSize(value.`isInTriplicity`) +
+            FfiConverterBoolean.allocationSize(value.`isInTerm`) +
+            FfiConverterBoolean.allocationSize(value.`isInFace`) +
+            FfiConverterBoolean.allocationSize(value.`isInDetriment`) +
+            FfiConverterBoolean.allocationSize(value.`isInFall`) +
+            FfiConverterBoolean.allocationSize(value.`isPeregrine`) +
+            FfiConverterInt.allocationSize(value.`essentialScore`) +
+            FfiConverterInt.allocationSize(value.`accidentalScore`) +
+            FfiConverterInt.allocationSize(value.`totalLillyScore`) +
+            FfiConverterSequenceString.allocationSize(value.`accidentalFactors`)
+    )
+
+    override fun write(value: FfiPlanetDignity, buf: ByteBuffer) {
+            FfiConverterString.write(value.`planet`, buf)
+            FfiConverterDouble.write(value.`longitude`, buf)
+            FfiConverterInt.write(value.`signIndex`, buf)
+            FfiConverterDouble.write(value.`signDegree`, buf)
+            FfiConverterInt.write(value.`houseNumber`, buf)
+            FfiConverterBoolean.write(value.`isInDomicile`, buf)
+            FfiConverterBoolean.write(value.`isInExaltation`, buf)
+            FfiConverterBoolean.write(value.`isInTriplicity`, buf)
+            FfiConverterBoolean.write(value.`isInTerm`, buf)
+            FfiConverterBoolean.write(value.`isInFace`, buf)
+            FfiConverterBoolean.write(value.`isInDetriment`, buf)
+            FfiConverterBoolean.write(value.`isInFall`, buf)
+            FfiConverterBoolean.write(value.`isPeregrine`, buf)
+            FfiConverterInt.write(value.`essentialScore`, buf)
+            FfiConverterInt.write(value.`accidentalScore`, buf)
+            FfiConverterInt.write(value.`totalLillyScore`, buf)
+            FfiConverterSequenceString.write(value.`accidentalFactors`, buf)
+    }
+}
+
+
+
+data class FfiPlanetaryHours (
+    var `dayRuler`: kotlin.String
+    , 
+    var `hourRuler`: kotlin.String
+    , 
+    var `hourNumber`: kotlin.Int
+    , 
+    var `isDayHour`: kotlin.Boolean
+    , 
+    var `isRadical`: kotlin.Boolean
+    , 
+    var `radicalityReason`: kotlin.String
+    , 
+    var `considerations`: List<kotlin.String>
+    
+){
+    
+
+    
+
+    
+    companion object
+}
+
+/**
+ * @suppress
+ */
+public object FfiConverterTypeFfiPlanetaryHours: FfiConverterRustBuffer<FfiPlanetaryHours> {
+    override fun read(buf: ByteBuffer): FfiPlanetaryHours {
+        return FfiPlanetaryHours(
+            FfiConverterString.read(buf),
+            FfiConverterString.read(buf),
+            FfiConverterInt.read(buf),
+            FfiConverterBoolean.read(buf),
+            FfiConverterBoolean.read(buf),
+            FfiConverterString.read(buf),
+            FfiConverterSequenceString.read(buf),
+        )
+    }
+
+    override fun allocationSize(value: FfiPlanetaryHours) = (
+            FfiConverterString.allocationSize(value.`dayRuler`) +
+            FfiConverterString.allocationSize(value.`hourRuler`) +
+            FfiConverterInt.allocationSize(value.`hourNumber`) +
+            FfiConverterBoolean.allocationSize(value.`isDayHour`) +
+            FfiConverterBoolean.allocationSize(value.`isRadical`) +
+            FfiConverterString.allocationSize(value.`radicalityReason`) +
+            FfiConverterSequenceString.allocationSize(value.`considerations`)
+    )
+
+    override fun write(value: FfiPlanetaryHours, buf: ByteBuffer) {
+            FfiConverterString.write(value.`dayRuler`, buf)
+            FfiConverterString.write(value.`hourRuler`, buf)
+            FfiConverterInt.write(value.`hourNumber`, buf)
+            FfiConverterBoolean.write(value.`isDayHour`, buf)
+            FfiConverterBoolean.write(value.`isRadical`, buf)
+            FfiConverterString.write(value.`radicalityReason`, buf)
+            FfiConverterSequenceString.write(value.`considerations`, buf)
+    }
+}
+
+
+
+data class FfiPlanetaryReturn (
+    var `targetYear`: kotlin.Int
+    , 
+    var `returnBody`: kotlin.String
+    , 
+    var `returnDateUtc`: kotlin.String
+    , 
+    var `exactJdUt1`: kotlin.Double
+    , 
+    var `bodyLongitude`: kotlin.Double
+    , 
+    var `isRetrograde`: kotlin.Boolean
+    , 
+    var `speed`: kotlin.Double
+    , 
+    var `ascendant`: kotlin.Double
+    , 
+    var `midheaven`: kotlin.Double
+    , 
+    var `houseCusps`: List<kotlin.Double>
+    , 
+    var `returnPlanets`: List<FfiProgressedBody>
+    , 
+    var `natalAspects`: List<FfiReturnAspectContact>
+    , 
+    var `returnInternalAspects`: List<FfiPredictiveAspect>
+    
+){
+    
+
+    
+
+    
+    companion object
+}
+
+/**
+ * @suppress
+ */
+public object FfiConverterTypeFfiPlanetaryReturn: FfiConverterRustBuffer<FfiPlanetaryReturn> {
+    override fun read(buf: ByteBuffer): FfiPlanetaryReturn {
+        return FfiPlanetaryReturn(
+            FfiConverterInt.read(buf),
+            FfiConverterString.read(buf),
+            FfiConverterString.read(buf),
+            FfiConverterDouble.read(buf),
+            FfiConverterDouble.read(buf),
+            FfiConverterBoolean.read(buf),
+            FfiConverterDouble.read(buf),
+            FfiConverterDouble.read(buf),
+            FfiConverterDouble.read(buf),
+            FfiConverterSequenceDouble.read(buf),
+            FfiConverterSequenceTypeFfiProgressedBody.read(buf),
+            FfiConverterSequenceTypeFfiReturnAspectContact.read(buf),
+            FfiConverterSequenceTypeFfiPredictiveAspect.read(buf),
+        )
+    }
+
+    override fun allocationSize(value: FfiPlanetaryReturn) = (
+            FfiConverterInt.allocationSize(value.`targetYear`) +
+            FfiConverterString.allocationSize(value.`returnBody`) +
+            FfiConverterString.allocationSize(value.`returnDateUtc`) +
+            FfiConverterDouble.allocationSize(value.`exactJdUt1`) +
+            FfiConverterDouble.allocationSize(value.`bodyLongitude`) +
+            FfiConverterBoolean.allocationSize(value.`isRetrograde`) +
+            FfiConverterDouble.allocationSize(value.`speed`) +
+            FfiConverterDouble.allocationSize(value.`ascendant`) +
+            FfiConverterDouble.allocationSize(value.`midheaven`) +
+            FfiConverterSequenceDouble.allocationSize(value.`houseCusps`) +
+            FfiConverterSequenceTypeFfiProgressedBody.allocationSize(value.`returnPlanets`) +
+            FfiConverterSequenceTypeFfiReturnAspectContact.allocationSize(value.`natalAspects`) +
+            FfiConverterSequenceTypeFfiPredictiveAspect.allocationSize(value.`returnInternalAspects`)
+    )
+
+    override fun write(value: FfiPlanetaryReturn, buf: ByteBuffer) {
+            FfiConverterInt.write(value.`targetYear`, buf)
+            FfiConverterString.write(value.`returnBody`, buf)
+            FfiConverterString.write(value.`returnDateUtc`, buf)
+            FfiConverterDouble.write(value.`exactJdUt1`, buf)
+            FfiConverterDouble.write(value.`bodyLongitude`, buf)
+            FfiConverterBoolean.write(value.`isRetrograde`, buf)
+            FfiConverterDouble.write(value.`speed`, buf)
+            FfiConverterDouble.write(value.`ascendant`, buf)
+            FfiConverterDouble.write(value.`midheaven`, buf)
+            FfiConverterSequenceDouble.write(value.`houseCusps`, buf)
+            FfiConverterSequenceTypeFfiProgressedBody.write(value.`returnPlanets`, buf)
+            FfiConverterSequenceTypeFfiReturnAspectContact.write(value.`natalAspects`, buf)
+            FfiConverterSequenceTypeFfiPredictiveAspect.write(value.`returnInternalAspects`, buf)
+    }
+}
+
+
+
+data class FfiPredictiveAspect (
+    var `movingBody`: kotlin.String
+    , 
+    var `natalBody`: kotlin.String
+    , 
+    var `aspectType`: kotlin.String
+    , 
+    var `orb`: kotlin.Double
+    , 
+    var `isApplying`: kotlin.Boolean
+    
+){
+    
+
+    
+
+    
+    companion object
+}
+
+/**
+ * @suppress
+ */
+public object FfiConverterTypeFfiPredictiveAspect: FfiConverterRustBuffer<FfiPredictiveAspect> {
+    override fun read(buf: ByteBuffer): FfiPredictiveAspect {
+        return FfiPredictiveAspect(
+            FfiConverterString.read(buf),
+            FfiConverterString.read(buf),
+            FfiConverterString.read(buf),
+            FfiConverterDouble.read(buf),
+            FfiConverterBoolean.read(buf),
+        )
+    }
+
+    override fun allocationSize(value: FfiPredictiveAspect) = (
+            FfiConverterString.allocationSize(value.`movingBody`) +
+            FfiConverterString.allocationSize(value.`natalBody`) +
+            FfiConverterString.allocationSize(value.`aspectType`) +
+            FfiConverterDouble.allocationSize(value.`orb`) +
+            FfiConverterBoolean.allocationSize(value.`isApplying`)
+    )
+
+    override fun write(value: FfiPredictiveAspect, buf: ByteBuffer) {
+            FfiConverterString.write(value.`movingBody`, buf)
+            FfiConverterString.write(value.`natalBody`, buf)
+            FfiConverterString.write(value.`aspectType`, buf)
+            FfiConverterDouble.write(value.`orb`, buf)
+            FfiConverterBoolean.write(value.`isApplying`, buf)
+    }
+}
+
+
+
+data class FfiPredictiveSuite (
+    var `targetYear`: kotlin.Int
+    , 
+    var `targetMonth`: kotlin.Int
+    , 
+    var `targetDay`: kotlin.Int
+    , 
+    var `targetHour`: kotlin.Int
+    , 
+    var `targetMinute`: kotlin.Int
+    , 
+    var `age`: kotlin.Int
+    , 
+    var `profection`: FfiAnnualProfection
+    , 
+    var `solarArc`: FfiSolarArcResult
+    , 
+    var `secondaryProgression`: FfiSecondaryProgression?
+    , 
+    var `solarReturn`: FfiSolarReturn?
+    , 
+    var `planetaryReturns`: List<FfiPlanetaryReturn>
+    , 
+    var `transits`: List<FfiTransitContact>
+    , 
+    var `primaryDirections`: List<FfiPrimaryDirectionContact>
+    
+){
+    
+
+    
+
+    
+    companion object
+}
+
+/**
+ * @suppress
+ */
+public object FfiConverterTypeFfiPredictiveSuite: FfiConverterRustBuffer<FfiPredictiveSuite> {
+    override fun read(buf: ByteBuffer): FfiPredictiveSuite {
+        return FfiPredictiveSuite(
+            FfiConverterInt.read(buf),
+            FfiConverterInt.read(buf),
+            FfiConverterInt.read(buf),
+            FfiConverterInt.read(buf),
+            FfiConverterInt.read(buf),
+            FfiConverterInt.read(buf),
+            FfiConverterTypeFfiAnnualProfection.read(buf),
+            FfiConverterTypeFfiSolarArcResult.read(buf),
+            FfiConverterOptionalTypeFfiSecondaryProgression.read(buf),
+            FfiConverterOptionalTypeFfiSolarReturn.read(buf),
+            FfiConverterSequenceTypeFfiPlanetaryReturn.read(buf),
+            FfiConverterSequenceTypeFfiTransitContact.read(buf),
+            FfiConverterSequenceTypeFfiPrimaryDirectionContact.read(buf),
+        )
+    }
+
+    override fun allocationSize(value: FfiPredictiveSuite) = (
+            FfiConverterInt.allocationSize(value.`targetYear`) +
+            FfiConverterInt.allocationSize(value.`targetMonth`) +
+            FfiConverterInt.allocationSize(value.`targetDay`) +
+            FfiConverterInt.allocationSize(value.`targetHour`) +
+            FfiConverterInt.allocationSize(value.`targetMinute`) +
+            FfiConverterInt.allocationSize(value.`age`) +
+            FfiConverterTypeFfiAnnualProfection.allocationSize(value.`profection`) +
+            FfiConverterTypeFfiSolarArcResult.allocationSize(value.`solarArc`) +
+            FfiConverterOptionalTypeFfiSecondaryProgression.allocationSize(value.`secondaryProgression`) +
+            FfiConverterOptionalTypeFfiSolarReturn.allocationSize(value.`solarReturn`) +
+            FfiConverterSequenceTypeFfiPlanetaryReturn.allocationSize(value.`planetaryReturns`) +
+            FfiConverterSequenceTypeFfiTransitContact.allocationSize(value.`transits`) +
+            FfiConverterSequenceTypeFfiPrimaryDirectionContact.allocationSize(value.`primaryDirections`)
+    )
+
+    override fun write(value: FfiPredictiveSuite, buf: ByteBuffer) {
+            FfiConverterInt.write(value.`targetYear`, buf)
+            FfiConverterInt.write(value.`targetMonth`, buf)
+            FfiConverterInt.write(value.`targetDay`, buf)
+            FfiConverterInt.write(value.`targetHour`, buf)
+            FfiConverterInt.write(value.`targetMinute`, buf)
+            FfiConverterInt.write(value.`age`, buf)
+            FfiConverterTypeFfiAnnualProfection.write(value.`profection`, buf)
+            FfiConverterTypeFfiSolarArcResult.write(value.`solarArc`, buf)
+            FfiConverterOptionalTypeFfiSecondaryProgression.write(value.`secondaryProgression`, buf)
+            FfiConverterOptionalTypeFfiSolarReturn.write(value.`solarReturn`, buf)
+            FfiConverterSequenceTypeFfiPlanetaryReturn.write(value.`planetaryReturns`, buf)
+            FfiConverterSequenceTypeFfiTransitContact.write(value.`transits`, buf)
+            FfiConverterSequenceTypeFfiPrimaryDirectionContact.write(value.`primaryDirections`, buf)
+    }
+}
+
+
+
+data class FfiPredictiveSuiteRequest (
+    var `targetYear`: kotlin.Int
+    , 
+    var `targetMonth`: kotlin.Int
+    , 
+    var `targetDay`: kotlin.Int
+    , 
+    var `targetHour`: kotlin.Int?
+    , 
+    var `targetMinute`: kotlin.Int?
+    , 
+    var `houseSystem`: kotlin.String?
+    
+){
+    
+
+    
+
+    
+    companion object
+}
+
+/**
+ * @suppress
+ */
+public object FfiConverterTypeFfiPredictiveSuiteRequest: FfiConverterRustBuffer<FfiPredictiveSuiteRequest> {
+    override fun read(buf: ByteBuffer): FfiPredictiveSuiteRequest {
+        return FfiPredictiveSuiteRequest(
+            FfiConverterInt.read(buf),
+            FfiConverterInt.read(buf),
+            FfiConverterInt.read(buf),
+            FfiConverterOptionalInt.read(buf),
+            FfiConverterOptionalInt.read(buf),
+            FfiConverterOptionalString.read(buf),
+        )
+    }
+
+    override fun allocationSize(value: FfiPredictiveSuiteRequest) = (
+            FfiConverterInt.allocationSize(value.`targetYear`) +
+            FfiConverterInt.allocationSize(value.`targetMonth`) +
+            FfiConverterInt.allocationSize(value.`targetDay`) +
+            FfiConverterOptionalInt.allocationSize(value.`targetHour`) +
+            FfiConverterOptionalInt.allocationSize(value.`targetMinute`) +
+            FfiConverterOptionalString.allocationSize(value.`houseSystem`)
+    )
+
+    override fun write(value: FfiPredictiveSuiteRequest, buf: ByteBuffer) {
+            FfiConverterInt.write(value.`targetYear`, buf)
+            FfiConverterInt.write(value.`targetMonth`, buf)
+            FfiConverterInt.write(value.`targetDay`, buf)
+            FfiConverterOptionalInt.write(value.`targetHour`, buf)
+            FfiConverterOptionalInt.write(value.`targetMinute`, buf)
+            FfiConverterOptionalString.write(value.`houseSystem`, buf)
+    }
+}
+
+
+
+data class FfiPrenatalSyzygy (
+    var `syzygyType`: kotlin.String
+    , 
+    var `exactDatetimeUtc`: kotlin.String
+    , 
+    var `exactJdUt1`: kotlin.Double
+    , 
+    var `longitude`: kotlin.Double
+    , 
+    var `signIndex`: kotlin.Int
+    , 
+    var `signDegree`: kotlin.Double
+    , 
+    var `sunLongitude`: kotlin.Double
+    , 
+    var `moonLongitude`: kotlin.Double
+    
+){
+    
+
+    
+
+    
+    companion object
+}
+
+/**
+ * @suppress
+ */
+public object FfiConverterTypeFfiPrenatalSyzygy: FfiConverterRustBuffer<FfiPrenatalSyzygy> {
+    override fun read(buf: ByteBuffer): FfiPrenatalSyzygy {
+        return FfiPrenatalSyzygy(
+            FfiConverterString.read(buf),
+            FfiConverterString.read(buf),
+            FfiConverterDouble.read(buf),
+            FfiConverterDouble.read(buf),
+            FfiConverterInt.read(buf),
+            FfiConverterDouble.read(buf),
+            FfiConverterDouble.read(buf),
+            FfiConverterDouble.read(buf),
+        )
+    }
+
+    override fun allocationSize(value: FfiPrenatalSyzygy) = (
+            FfiConverterString.allocationSize(value.`syzygyType`) +
+            FfiConverterString.allocationSize(value.`exactDatetimeUtc`) +
+            FfiConverterDouble.allocationSize(value.`exactJdUt1`) +
+            FfiConverterDouble.allocationSize(value.`longitude`) +
+            FfiConverterInt.allocationSize(value.`signIndex`) +
+            FfiConverterDouble.allocationSize(value.`signDegree`) +
+            FfiConverterDouble.allocationSize(value.`sunLongitude`) +
+            FfiConverterDouble.allocationSize(value.`moonLongitude`)
+    )
+
+    override fun write(value: FfiPrenatalSyzygy, buf: ByteBuffer) {
+            FfiConverterString.write(value.`syzygyType`, buf)
+            FfiConverterString.write(value.`exactDatetimeUtc`, buf)
+            FfiConverterDouble.write(value.`exactJdUt1`, buf)
+            FfiConverterDouble.write(value.`longitude`, buf)
+            FfiConverterInt.write(value.`signIndex`, buf)
+            FfiConverterDouble.write(value.`signDegree`, buf)
+            FfiConverterDouble.write(value.`sunLongitude`, buf)
+            FfiConverterDouble.write(value.`moonLongitude`, buf)
+    }
+}
+
+
+
+data class FfiPrimaryDirectionContact (
+    var `promittor`: kotlin.String
+    , 
+    var `significator`: kotlin.String
+    , 
+    var `aspectType`: kotlin.String
+    , 
+    var `isConverse`: kotlin.Boolean
+    , 
+    var `directionArcDeg`: kotlin.Double
+    , 
+    var `realizationAge`: kotlin.Double
+    
+){
+    
+
+    
+
+    
+    companion object
+}
+
+/**
+ * @suppress
+ */
+public object FfiConverterTypeFfiPrimaryDirectionContact: FfiConverterRustBuffer<FfiPrimaryDirectionContact> {
+    override fun read(buf: ByteBuffer): FfiPrimaryDirectionContact {
+        return FfiPrimaryDirectionContact(
+            FfiConverterString.read(buf),
+            FfiConverterString.read(buf),
+            FfiConverterString.read(buf),
+            FfiConverterBoolean.read(buf),
+            FfiConverterDouble.read(buf),
+            FfiConverterDouble.read(buf),
+        )
+    }
+
+    override fun allocationSize(value: FfiPrimaryDirectionContact) = (
+            FfiConverterString.allocationSize(value.`promittor`) +
+            FfiConverterString.allocationSize(value.`significator`) +
+            FfiConverterString.allocationSize(value.`aspectType`) +
+            FfiConverterBoolean.allocationSize(value.`isConverse`) +
+            FfiConverterDouble.allocationSize(value.`directionArcDeg`) +
+            FfiConverterDouble.allocationSize(value.`realizationAge`)
+    )
+
+    override fun write(value: FfiPrimaryDirectionContact, buf: ByteBuffer) {
+            FfiConverterString.write(value.`promittor`, buf)
+            FfiConverterString.write(value.`significator`, buf)
+            FfiConverterString.write(value.`aspectType`, buf)
+            FfiConverterBoolean.write(value.`isConverse`, buf)
+            FfiConverterDouble.write(value.`directionArcDeg`, buf)
+            FfiConverterDouble.write(value.`realizationAge`, buf)
+    }
+}
+
+
+
+data class FfiProfectionRequest (
+    var `birthDate`: FfiCalendarDate
+    , 
+    var `targetDate`: FfiCalendarDate
+    , 
+    var `natalAscendant`: kotlin.Double
+    , 
+    var `natalPlanets`: List<FfiBodyPositionInput>
+    
+){
+    
+
+    
+
+    
+    companion object
+}
+
+/**
+ * @suppress
+ */
+public object FfiConverterTypeFfiProfectionRequest: FfiConverterRustBuffer<FfiProfectionRequest> {
+    override fun read(buf: ByteBuffer): FfiProfectionRequest {
+        return FfiProfectionRequest(
+            FfiConverterTypeFfiCalendarDate.read(buf),
+            FfiConverterTypeFfiCalendarDate.read(buf),
+            FfiConverterDouble.read(buf),
+            FfiConverterSequenceTypeFfiBodyPositionInput.read(buf),
+        )
+    }
+
+    override fun allocationSize(value: FfiProfectionRequest) = (
+            FfiConverterTypeFfiCalendarDate.allocationSize(value.`birthDate`) +
+            FfiConverterTypeFfiCalendarDate.allocationSize(value.`targetDate`) +
+            FfiConverterDouble.allocationSize(value.`natalAscendant`) +
+            FfiConverterSequenceTypeFfiBodyPositionInput.allocationSize(value.`natalPlanets`)
+    )
+
+    override fun write(value: FfiProfectionRequest, buf: ByteBuffer) {
+            FfiConverterTypeFfiCalendarDate.write(value.`birthDate`, buf)
+            FfiConverterTypeFfiCalendarDate.write(value.`targetDate`, buf)
+            FfiConverterDouble.write(value.`natalAscendant`, buf)
+            FfiConverterSequenceTypeFfiBodyPositionInput.write(value.`natalPlanets`, buf)
+    }
+}
+
+
+
+data class FfiProfile (
+    var `id`: kotlin.String
+    , 
+    var `name`: kotlin.String
+    , 
+    var `gender`: kotlin.String
+    , 
+    var `birthYear`: kotlin.Int
+    , 
+    var `birthMonth`: kotlin.Int
+    , 
+    var `birthDay`: kotlin.Int
+    , 
+    var `birthHour`: kotlin.Int
+    , 
+    var `birthMinute`: kotlin.Int
+    , 
+    var `birthSecond`: kotlin.Double
+    , 
+    var `latitude`: kotlin.Double
+    , 
+    var `longitude`: kotlin.Double
+    , 
+    var `timezoneId`: kotlin.String
+    , 
+    var `notes`: kotlin.String
+    , 
+    var `createdAt`: kotlin.String
+    , 
+    var `updatedAt`: kotlin.String
+    
+){
+    
+
+    
+
+    
+    companion object
+}
+
+/**
+ * @suppress
+ */
+public object FfiConverterTypeFfiProfile: FfiConverterRustBuffer<FfiProfile> {
+    override fun read(buf: ByteBuffer): FfiProfile {
+        return FfiProfile(
+            FfiConverterString.read(buf),
+            FfiConverterString.read(buf),
+            FfiConverterString.read(buf),
+            FfiConverterInt.read(buf),
+            FfiConverterInt.read(buf),
+            FfiConverterInt.read(buf),
+            FfiConverterInt.read(buf),
+            FfiConverterInt.read(buf),
+            FfiConverterDouble.read(buf),
+            FfiConverterDouble.read(buf),
+            FfiConverterDouble.read(buf),
+            FfiConverterString.read(buf),
+            FfiConverterString.read(buf),
+            FfiConverterString.read(buf),
+            FfiConverterString.read(buf),
+        )
+    }
+
+    override fun allocationSize(value: FfiProfile) = (
+            FfiConverterString.allocationSize(value.`id`) +
+            FfiConverterString.allocationSize(value.`name`) +
+            FfiConverterString.allocationSize(value.`gender`) +
+            FfiConverterInt.allocationSize(value.`birthYear`) +
+            FfiConverterInt.allocationSize(value.`birthMonth`) +
+            FfiConverterInt.allocationSize(value.`birthDay`) +
+            FfiConverterInt.allocationSize(value.`birthHour`) +
+            FfiConverterInt.allocationSize(value.`birthMinute`) +
+            FfiConverterDouble.allocationSize(value.`birthSecond`) +
+            FfiConverterDouble.allocationSize(value.`latitude`) +
+            FfiConverterDouble.allocationSize(value.`longitude`) +
+            FfiConverterString.allocationSize(value.`timezoneId`) +
+            FfiConverterString.allocationSize(value.`notes`) +
+            FfiConverterString.allocationSize(value.`createdAt`) +
+            FfiConverterString.allocationSize(value.`updatedAt`)
+    )
+
+    override fun write(value: FfiProfile, buf: ByteBuffer) {
+            FfiConverterString.write(value.`id`, buf)
+            FfiConverterString.write(value.`name`, buf)
+            FfiConverterString.write(value.`gender`, buf)
+            FfiConverterInt.write(value.`birthYear`, buf)
+            FfiConverterInt.write(value.`birthMonth`, buf)
+            FfiConverterInt.write(value.`birthDay`, buf)
+            FfiConverterInt.write(value.`birthHour`, buf)
+            FfiConverterInt.write(value.`birthMinute`, buf)
+            FfiConverterDouble.write(value.`birthSecond`, buf)
+            FfiConverterDouble.write(value.`latitude`, buf)
+            FfiConverterDouble.write(value.`longitude`, buf)
+            FfiConverterString.write(value.`timezoneId`, buf)
+            FfiConverterString.write(value.`notes`, buf)
+            FfiConverterString.write(value.`createdAt`, buf)
+            FfiConverterString.write(value.`updatedAt`, buf)
+    }
+}
+
+
+
+data class FfiProgressedBody (
+    var `name`: kotlin.String
+    , 
+    var `progressedLongitude`: kotlin.Double
+    , 
+    var `signIndex`: kotlin.Int
+    , 
+    var `signDegree`: kotlin.Double
+    , 
+    var `isRetrograde`: kotlin.Boolean
+    , 
+    var `houseNumber`: kotlin.Int
+    
+){
+    
+
+    
+
+    
+    companion object
+}
+
+/**
+ * @suppress
+ */
+public object FfiConverterTypeFfiProgressedBody: FfiConverterRustBuffer<FfiProgressedBody> {
+    override fun read(buf: ByteBuffer): FfiProgressedBody {
+        return FfiProgressedBody(
+            FfiConverterString.read(buf),
+            FfiConverterDouble.read(buf),
+            FfiConverterInt.read(buf),
+            FfiConverterDouble.read(buf),
+            FfiConverterBoolean.read(buf),
+            FfiConverterInt.read(buf),
+        )
+    }
+
+    override fun allocationSize(value: FfiProgressedBody) = (
+            FfiConverterString.allocationSize(value.`name`) +
+            FfiConverterDouble.allocationSize(value.`progressedLongitude`) +
+            FfiConverterInt.allocationSize(value.`signIndex`) +
+            FfiConverterDouble.allocationSize(value.`signDegree`) +
+            FfiConverterBoolean.allocationSize(value.`isRetrograde`) +
+            FfiConverterInt.allocationSize(value.`houseNumber`)
+    )
+
+    override fun write(value: FfiProgressedBody, buf: ByteBuffer) {
+            FfiConverterString.write(value.`name`, buf)
+            FfiConverterDouble.write(value.`progressedLongitude`, buf)
+            FfiConverterInt.write(value.`signIndex`, buf)
+            FfiConverterDouble.write(value.`signDegree`, buf)
+            FfiConverterBoolean.write(value.`isRetrograde`, buf)
+            FfiConverterInt.write(value.`houseNumber`, buf)
+    }
+}
+
+
+
+data class FfiReturnAspectContact (
+    var `returnPoint`: kotlin.String
+    , 
+    var `returnLongitude`: kotlin.Double
+    , 
+    var `natalPoint`: kotlin.String
+    , 
+    var `natalLongitude`: kotlin.Double
+    , 
+    var `aspectType`: kotlin.String
+    , 
+    var `orb`: kotlin.Double
+    , 
+    var `isApplying`: kotlin.Boolean
+    
+){
+    
+
+    
+
+    
+    companion object
+}
+
+/**
+ * @suppress
+ */
+public object FfiConverterTypeFfiReturnAspectContact: FfiConverterRustBuffer<FfiReturnAspectContact> {
+    override fun read(buf: ByteBuffer): FfiReturnAspectContact {
+        return FfiReturnAspectContact(
+            FfiConverterString.read(buf),
+            FfiConverterDouble.read(buf),
+            FfiConverterString.read(buf),
+            FfiConverterDouble.read(buf),
+            FfiConverterString.read(buf),
+            FfiConverterDouble.read(buf),
+            FfiConverterBoolean.read(buf),
+        )
+    }
+
+    override fun allocationSize(value: FfiReturnAspectContact) = (
+            FfiConverterString.allocationSize(value.`returnPoint`) +
+            FfiConverterDouble.allocationSize(value.`returnLongitude`) +
+            FfiConverterString.allocationSize(value.`natalPoint`) +
+            FfiConverterDouble.allocationSize(value.`natalLongitude`) +
+            FfiConverterString.allocationSize(value.`aspectType`) +
+            FfiConverterDouble.allocationSize(value.`orb`) +
+            FfiConverterBoolean.allocationSize(value.`isApplying`)
+    )
+
+    override fun write(value: FfiReturnAspectContact, buf: ByteBuffer) {
+            FfiConverterString.write(value.`returnPoint`, buf)
+            FfiConverterDouble.write(value.`returnLongitude`, buf)
+            FfiConverterString.write(value.`natalPoint`, buf)
+            FfiConverterDouble.write(value.`natalLongitude`, buf)
+            FfiConverterString.write(value.`aspectType`, buf)
+            FfiConverterDouble.write(value.`orb`, buf)
+            FfiConverterBoolean.write(value.`isApplying`, buf)
+    }
+}
+
+
+
+data class FfiSajuCalculationOutput (
+    var `timezoneId`: kotlin.String
+    , 
+    var `utcOffsetHours`: kotlin.Double
+    , 
+    var `saju`: FfiSajuChart
+    
+){
+    
+
+    
+
+    
+    companion object
+}
+
+/**
+ * @suppress
+ */
+public object FfiConverterTypeFfiSajuCalculationOutput: FfiConverterRustBuffer<FfiSajuCalculationOutput> {
+    override fun read(buf: ByteBuffer): FfiSajuCalculationOutput {
+        return FfiSajuCalculationOutput(
+            FfiConverterString.read(buf),
+            FfiConverterDouble.read(buf),
+            FfiConverterTypeFfiSajuChart.read(buf),
+        )
+    }
+
+    override fun allocationSize(value: FfiSajuCalculationOutput) = (
+            FfiConverterString.allocationSize(value.`timezoneId`) +
+            FfiConverterDouble.allocationSize(value.`utcOffsetHours`) +
+            FfiConverterTypeFfiSajuChart.allocationSize(value.`saju`)
+    )
+
+    override fun write(value: FfiSajuCalculationOutput, buf: ByteBuffer) {
+            FfiConverterString.write(value.`timezoneId`, buf)
+            FfiConverterDouble.write(value.`utcOffsetHours`, buf)
+            FfiConverterTypeFfiSajuChart.write(value.`saju`, buf)
+    }
+}
+
+
+
+data class FfiSajuChart (
+    var `yearPillar`: FfiPillar
+    , 
+    var `monthPillar`: FfiPillar
+    , 
+    var `dayPillar`: FfiPillar
+    , 
+    var `hourPillar`: FfiPillar
+    , 
+    var `daeunNumber`: kotlin.Int
+    , 
+    var `isForwardDaeun`: kotlin.Boolean
+    , 
+    var `daeunPeriods`: List<FfiDaeUnPeriod>
+    
+){
+    
+
+    
+
+    
+    companion object
+}
+
+/**
+ * @suppress
+ */
+public object FfiConverterTypeFfiSajuChart: FfiConverterRustBuffer<FfiSajuChart> {
+    override fun read(buf: ByteBuffer): FfiSajuChart {
+        return FfiSajuChart(
+            FfiConverterTypeFfiPillar.read(buf),
+            FfiConverterTypeFfiPillar.read(buf),
+            FfiConverterTypeFfiPillar.read(buf),
+            FfiConverterTypeFfiPillar.read(buf),
+            FfiConverterInt.read(buf),
+            FfiConverterBoolean.read(buf),
+            FfiConverterSequenceTypeFfiDaeUnPeriod.read(buf),
+        )
+    }
+
+    override fun allocationSize(value: FfiSajuChart) = (
+            FfiConverterTypeFfiPillar.allocationSize(value.`yearPillar`) +
+            FfiConverterTypeFfiPillar.allocationSize(value.`monthPillar`) +
+            FfiConverterTypeFfiPillar.allocationSize(value.`dayPillar`) +
+            FfiConverterTypeFfiPillar.allocationSize(value.`hourPillar`) +
+            FfiConverterInt.allocationSize(value.`daeunNumber`) +
+            FfiConverterBoolean.allocationSize(value.`isForwardDaeun`) +
+            FfiConverterSequenceTypeFfiDaeUnPeriod.allocationSize(value.`daeunPeriods`)
+    )
+
+    override fun write(value: FfiSajuChart, buf: ByteBuffer) {
+            FfiConverterTypeFfiPillar.write(value.`yearPillar`, buf)
+            FfiConverterTypeFfiPillar.write(value.`monthPillar`, buf)
+            FfiConverterTypeFfiPillar.write(value.`dayPillar`, buf)
+            FfiConverterTypeFfiPillar.write(value.`hourPillar`, buf)
+            FfiConverterInt.write(value.`daeunNumber`, buf)
+            FfiConverterBoolean.write(value.`isForwardDaeun`, buf)
+            FfiConverterSequenceTypeFfiDaeUnPeriod.write(value.`daeunPeriods`, buf)
+    }
+}
+
+
+
+data class FfiSajuMarkdownOptions (
+    var `includeMeta`: kotlin.Boolean
+    , 
+    var `includePillars`: kotlin.Boolean
+    , 
+    var `includeDaeun`: kotlin.Boolean
+    
+){
+    
+
+    
+
+    
+    companion object
+}
+
+/**
+ * @suppress
+ */
+public object FfiConverterTypeFfiSajuMarkdownOptions: FfiConverterRustBuffer<FfiSajuMarkdownOptions> {
+    override fun read(buf: ByteBuffer): FfiSajuMarkdownOptions {
+        return FfiSajuMarkdownOptions(
+            FfiConverterBoolean.read(buf),
+            FfiConverterBoolean.read(buf),
+            FfiConverterBoolean.read(buf),
+        )
+    }
+
+    override fun allocationSize(value: FfiSajuMarkdownOptions) = (
+            FfiConverterBoolean.allocationSize(value.`includeMeta`) +
+            FfiConverterBoolean.allocationSize(value.`includePillars`) +
+            FfiConverterBoolean.allocationSize(value.`includeDaeun`)
+    )
+
+    override fun write(value: FfiSajuMarkdownOptions, buf: ByteBuffer) {
+            FfiConverterBoolean.write(value.`includeMeta`, buf)
+            FfiConverterBoolean.write(value.`includePillars`, buf)
+            FfiConverterBoolean.write(value.`includeDaeun`, buf)
+    }
+}
+
+
+
+data class FfiSecondaryProgression (
+    var `progressedDateUtc`: kotlin.String
+    , 
+    var `elapsedTropicalYears`: kotlin.Double
+    , 
+    var `progressedLunarPhase`: kotlin.String
+    , 
+    var `planets`: List<FfiProgressedBody>
+    , 
+    var `contacts`: List<FfiPredictiveAspect>
+    
+){
+    
+
+    
+
+    
+    companion object
+}
+
+/**
+ * @suppress
+ */
+public object FfiConverterTypeFfiSecondaryProgression: FfiConverterRustBuffer<FfiSecondaryProgression> {
+    override fun read(buf: ByteBuffer): FfiSecondaryProgression {
+        return FfiSecondaryProgression(
+            FfiConverterString.read(buf),
+            FfiConverterDouble.read(buf),
+            FfiConverterString.read(buf),
+            FfiConverterSequenceTypeFfiProgressedBody.read(buf),
+            FfiConverterSequenceTypeFfiPredictiveAspect.read(buf),
+        )
+    }
+
+    override fun allocationSize(value: FfiSecondaryProgression) = (
+            FfiConverterString.allocationSize(value.`progressedDateUtc`) +
+            FfiConverterDouble.allocationSize(value.`elapsedTropicalYears`) +
+            FfiConverterString.allocationSize(value.`progressedLunarPhase`) +
+            FfiConverterSequenceTypeFfiProgressedBody.allocationSize(value.`planets`) +
+            FfiConverterSequenceTypeFfiPredictiveAspect.allocationSize(value.`contacts`)
+    )
+
+    override fun write(value: FfiSecondaryProgression, buf: ByteBuffer) {
+            FfiConverterString.write(value.`progressedDateUtc`, buf)
+            FfiConverterDouble.write(value.`elapsedTropicalYears`, buf)
+            FfiConverterString.write(value.`progressedLunarPhase`, buf)
+            FfiConverterSequenceTypeFfiProgressedBody.write(value.`planets`, buf)
+            FfiConverterSequenceTypeFfiPredictiveAspect.write(value.`contacts`, buf)
+    }
+}
+
+
+
+data class FfiSolarArcBody (
+    var `name`: kotlin.String
+    , 
+    var `natalLongitude`: kotlin.Double
+    , 
+    var `directedLongitude`: kotlin.Double
+    , 
+    var `signIndex`: kotlin.Int
+    , 
+    var `signDegree`: kotlin.Double
+    
+){
+    
+
+    
+
+    
+    companion object
+}
+
+/**
+ * @suppress
+ */
+public object FfiConverterTypeFfiSolarArcBody: FfiConverterRustBuffer<FfiSolarArcBody> {
+    override fun read(buf: ByteBuffer): FfiSolarArcBody {
+        return FfiSolarArcBody(
+            FfiConverterString.read(buf),
+            FfiConverterDouble.read(buf),
+            FfiConverterDouble.read(buf),
+            FfiConverterInt.read(buf),
+            FfiConverterDouble.read(buf),
+        )
+    }
+
+    override fun allocationSize(value: FfiSolarArcBody) = (
+            FfiConverterString.allocationSize(value.`name`) +
+            FfiConverterDouble.allocationSize(value.`natalLongitude`) +
+            FfiConverterDouble.allocationSize(value.`directedLongitude`) +
+            FfiConverterInt.allocationSize(value.`signIndex`) +
+            FfiConverterDouble.allocationSize(value.`signDegree`)
+    )
+
+    override fun write(value: FfiSolarArcBody, buf: ByteBuffer) {
+            FfiConverterString.write(value.`name`, buf)
+            FfiConverterDouble.write(value.`natalLongitude`, buf)
+            FfiConverterDouble.write(value.`directedLongitude`, buf)
+            FfiConverterInt.write(value.`signIndex`, buf)
+            FfiConverterDouble.write(value.`signDegree`, buf)
+    }
+}
+
+
+
+data class FfiSolarArcRequest (
+    var `birthDate`: FfiCalendarDate
+    , 
+    var `targetDate`: FfiCalendarDate
+    , 
+    var `natalPlanets`: List<FfiBodyPositionInput>
+    
+){
+    
+
+    
+
+    
+    companion object
+}
+
+/**
+ * @suppress
+ */
+public object FfiConverterTypeFfiSolarArcRequest: FfiConverterRustBuffer<FfiSolarArcRequest> {
+    override fun read(buf: ByteBuffer): FfiSolarArcRequest {
+        return FfiSolarArcRequest(
+            FfiConverterTypeFfiCalendarDate.read(buf),
+            FfiConverterTypeFfiCalendarDate.read(buf),
+            FfiConverterSequenceTypeFfiBodyPositionInput.read(buf),
+        )
+    }
+
+    override fun allocationSize(value: FfiSolarArcRequest) = (
+            FfiConverterTypeFfiCalendarDate.allocationSize(value.`birthDate`) +
+            FfiConverterTypeFfiCalendarDate.allocationSize(value.`targetDate`) +
+            FfiConverterSequenceTypeFfiBodyPositionInput.allocationSize(value.`natalPlanets`)
+    )
+
+    override fun write(value: FfiSolarArcRequest, buf: ByteBuffer) {
+            FfiConverterTypeFfiCalendarDate.write(value.`birthDate`, buf)
+            FfiConverterTypeFfiCalendarDate.write(value.`targetDate`, buf)
+            FfiConverterSequenceTypeFfiBodyPositionInput.write(value.`natalPlanets`, buf)
+    }
+}
+
+
+
+data class FfiSolarArcResult (
+    var `arcDegrees`: kotlin.Double
+    , 
+    var `directedPlanets`: List<FfiSolarArcBody>
+    , 
+    var `contacts`: List<FfiPredictiveAspect>
+    
+){
+    
+
+    
+
+    
+    companion object
+}
+
+/**
+ * @suppress
+ */
+public object FfiConverterTypeFfiSolarArcResult: FfiConverterRustBuffer<FfiSolarArcResult> {
+    override fun read(buf: ByteBuffer): FfiSolarArcResult {
+        return FfiSolarArcResult(
+            FfiConverterDouble.read(buf),
+            FfiConverterSequenceTypeFfiSolarArcBody.read(buf),
+            FfiConverterSequenceTypeFfiPredictiveAspect.read(buf),
+        )
+    }
+
+    override fun allocationSize(value: FfiSolarArcResult) = (
+            FfiConverterDouble.allocationSize(value.`arcDegrees`) +
+            FfiConverterSequenceTypeFfiSolarArcBody.allocationSize(value.`directedPlanets`) +
+            FfiConverterSequenceTypeFfiPredictiveAspect.allocationSize(value.`contacts`)
+    )
+
+    override fun write(value: FfiSolarArcResult, buf: ByteBuffer) {
+            FfiConverterDouble.write(value.`arcDegrees`, buf)
+            FfiConverterSequenceTypeFfiSolarArcBody.write(value.`directedPlanets`, buf)
+            FfiConverterSequenceTypeFfiPredictiveAspect.write(value.`contacts`, buf)
+    }
+}
+
+
+
+data class FfiSolarReturn (
+    var `returnYear`: kotlin.Int
+    , 
+    var `returnDateUtc`: kotlin.String
+    , 
+    var `exactJdUt1`: kotlin.Double
+    , 
+    var `sunLongitude`: kotlin.Double
+    , 
+    var `ascendant`: kotlin.Double
+    , 
+    var `midheaven`: kotlin.Double
+    , 
+    var `houseCusps`: List<kotlin.Double>
+    , 
+    var `planets`: List<FfiProgressedBody>
+    , 
+    var `natalAspects`: List<FfiReturnAspectContact>
+    
+){
+    
+
+    
+
+    
+    companion object
+}
+
+/**
+ * @suppress
+ */
+public object FfiConverterTypeFfiSolarReturn: FfiConverterRustBuffer<FfiSolarReturn> {
+    override fun read(buf: ByteBuffer): FfiSolarReturn {
+        return FfiSolarReturn(
+            FfiConverterInt.read(buf),
+            FfiConverterString.read(buf),
+            FfiConverterDouble.read(buf),
+            FfiConverterDouble.read(buf),
+            FfiConverterDouble.read(buf),
+            FfiConverterDouble.read(buf),
+            FfiConverterSequenceDouble.read(buf),
+            FfiConverterSequenceTypeFfiProgressedBody.read(buf),
+            FfiConverterSequenceTypeFfiReturnAspectContact.read(buf),
+        )
+    }
+
+    override fun allocationSize(value: FfiSolarReturn) = (
+            FfiConverterInt.allocationSize(value.`returnYear`) +
+            FfiConverterString.allocationSize(value.`returnDateUtc`) +
+            FfiConverterDouble.allocationSize(value.`exactJdUt1`) +
+            FfiConverterDouble.allocationSize(value.`sunLongitude`) +
+            FfiConverterDouble.allocationSize(value.`ascendant`) +
+            FfiConverterDouble.allocationSize(value.`midheaven`) +
+            FfiConverterSequenceDouble.allocationSize(value.`houseCusps`) +
+            FfiConverterSequenceTypeFfiProgressedBody.allocationSize(value.`planets`) +
+            FfiConverterSequenceTypeFfiReturnAspectContact.allocationSize(value.`natalAspects`)
+    )
+
+    override fun write(value: FfiSolarReturn, buf: ByteBuffer) {
+            FfiConverterInt.write(value.`returnYear`, buf)
+            FfiConverterString.write(value.`returnDateUtc`, buf)
+            FfiConverterDouble.write(value.`exactJdUt1`, buf)
+            FfiConverterDouble.write(value.`sunLongitude`, buf)
+            FfiConverterDouble.write(value.`ascendant`, buf)
+            FfiConverterDouble.write(value.`midheaven`, buf)
+            FfiConverterSequenceDouble.write(value.`houseCusps`, buf)
+            FfiConverterSequenceTypeFfiProgressedBody.write(value.`planets`, buf)
+            FfiConverterSequenceTypeFfiReturnAspectContact.write(value.`natalAspects`, buf)
+    }
+}
+
+
+
+data class FfiTraditionalAspect (
+    var `planet1`: kotlin.String
+    , 
+    var `planet2`: kotlin.String
+    , 
+    var `aspectType`: kotlin.String
+    , 
+    var `exactAngle`: kotlin.Double
+    , 
+    var `actualAngle`: kotlin.Double
+    , 
+    var `orb`: kotlin.Double
+    , 
+    var `maxAllowedOrb`: kotlin.Double
+    , 
+    var `isApplying`: kotlin.Boolean
+    , 
+    var `isPartile`: kotlin.Boolean
+    , 
+    var `degreesToPerfection`: kotlin.Double
+    
+){
+    
+
+    
+
+    
+    companion object
+}
+
+/**
+ * @suppress
+ */
+public object FfiConverterTypeFfiTraditionalAspect: FfiConverterRustBuffer<FfiTraditionalAspect> {
+    override fun read(buf: ByteBuffer): FfiTraditionalAspect {
+        return FfiTraditionalAspect(
+            FfiConverterString.read(buf),
+            FfiConverterString.read(buf),
+            FfiConverterString.read(buf),
+            FfiConverterDouble.read(buf),
+            FfiConverterDouble.read(buf),
+            FfiConverterDouble.read(buf),
+            FfiConverterDouble.read(buf),
+            FfiConverterBoolean.read(buf),
+            FfiConverterBoolean.read(buf),
+            FfiConverterDouble.read(buf),
+        )
+    }
+
+    override fun allocationSize(value: FfiTraditionalAspect) = (
+            FfiConverterString.allocationSize(value.`planet1`) +
+            FfiConverterString.allocationSize(value.`planet2`) +
+            FfiConverterString.allocationSize(value.`aspectType`) +
+            FfiConverterDouble.allocationSize(value.`exactAngle`) +
+            FfiConverterDouble.allocationSize(value.`actualAngle`) +
+            FfiConverterDouble.allocationSize(value.`orb`) +
+            FfiConverterDouble.allocationSize(value.`maxAllowedOrb`) +
+            FfiConverterBoolean.allocationSize(value.`isApplying`) +
+            FfiConverterBoolean.allocationSize(value.`isPartile`) +
+            FfiConverterDouble.allocationSize(value.`degreesToPerfection`)
+    )
+
+    override fun write(value: FfiTraditionalAspect, buf: ByteBuffer) {
+            FfiConverterString.write(value.`planet1`, buf)
+            FfiConverterString.write(value.`planet2`, buf)
+            FfiConverterString.write(value.`aspectType`, buf)
+            FfiConverterDouble.write(value.`exactAngle`, buf)
+            FfiConverterDouble.write(value.`actualAngle`, buf)
+            FfiConverterDouble.write(value.`orb`, buf)
+            FfiConverterDouble.write(value.`maxAllowedOrb`, buf)
+            FfiConverterBoolean.write(value.`isApplying`, buf)
+            FfiConverterBoolean.write(value.`isPartile`, buf)
+            FfiConverterDouble.write(value.`degreesToPerfection`, buf)
+    }
+}
+
+
+
+data class FfiTransitContact (
+    var `transitingPlanet`: kotlin.String
+    , 
+    var `transitingLongitude`: kotlin.Double
+    , 
+    var `natalPlanet`: kotlin.String
+    , 
+    var `natalLongitude`: kotlin.Double
+    , 
+    var `aspectType`: kotlin.String
+    , 
+    var `orb`: kotlin.Double
+    , 
+    var `isApplying`: kotlin.Boolean
+    
+){
+    
+
+    
+
+    
+    companion object
+}
+
+/**
+ * @suppress
+ */
+public object FfiConverterTypeFfiTransitContact: FfiConverterRustBuffer<FfiTransitContact> {
+    override fun read(buf: ByteBuffer): FfiTransitContact {
+        return FfiTransitContact(
+            FfiConverterString.read(buf),
+            FfiConverterDouble.read(buf),
+            FfiConverterString.read(buf),
+            FfiConverterDouble.read(buf),
+            FfiConverterString.read(buf),
+            FfiConverterDouble.read(buf),
+            FfiConverterBoolean.read(buf),
+        )
+    }
+
+    override fun allocationSize(value: FfiTransitContact) = (
+            FfiConverterString.allocationSize(value.`transitingPlanet`) +
+            FfiConverterDouble.allocationSize(value.`transitingLongitude`) +
+            FfiConverterString.allocationSize(value.`natalPlanet`) +
+            FfiConverterDouble.allocationSize(value.`natalLongitude`) +
+            FfiConverterString.allocationSize(value.`aspectType`) +
+            FfiConverterDouble.allocationSize(value.`orb`) +
+            FfiConverterBoolean.allocationSize(value.`isApplying`)
+    )
+
+    override fun write(value: FfiTransitContact, buf: ByteBuffer) {
+            FfiConverterString.write(value.`transitingPlanet`, buf)
+            FfiConverterDouble.write(value.`transitingLongitude`, buf)
+            FfiConverterString.write(value.`natalPlanet`, buf)
+            FfiConverterDouble.write(value.`natalLongitude`, buf)
+            FfiConverterString.write(value.`aspectType`, buf)
+            FfiConverterDouble.write(value.`orb`, buf)
+            FfiConverterBoolean.write(value.`isApplying`, buf)
+    }
+}
+
+
+
+data class FfiVargaChart (
+    var `division`: kotlin.String
+    , 
+    var `lagnaSign`: kotlin.Int
+    , 
+    var `placements`: List<FfiVargaPlacement>
+    
+){
+    
+
+    
+
+    
+    companion object
+}
+
+/**
+ * @suppress
+ */
+public object FfiConverterTypeFfiVargaChart: FfiConverterRustBuffer<FfiVargaChart> {
+    override fun read(buf: ByteBuffer): FfiVargaChart {
+        return FfiVargaChart(
+            FfiConverterString.read(buf),
+            FfiConverterInt.read(buf),
+            FfiConverterSequenceTypeFfiVargaPlacement.read(buf),
+        )
+    }
+
+    override fun allocationSize(value: FfiVargaChart) = (
+            FfiConverterString.allocationSize(value.`division`) +
+            FfiConverterInt.allocationSize(value.`lagnaSign`) +
+            FfiConverterSequenceTypeFfiVargaPlacement.allocationSize(value.`placements`)
+    )
+
+    override fun write(value: FfiVargaChart, buf: ByteBuffer) {
+            FfiConverterString.write(value.`division`, buf)
+            FfiConverterInt.write(value.`lagnaSign`, buf)
+            FfiConverterSequenceTypeFfiVargaPlacement.write(value.`placements`, buf)
+    }
+}
+
+
+
+data class FfiVargaDefinition (
+    var `code`: kotlin.String
+    , 
+    var `name`: kotlin.String
+    , 
+    var `title`: kotlin.String
+    
+){
+    
+
+    
+
+    
+    companion object
+}
+
+/**
+ * @suppress
+ */
+public object FfiConverterTypeFfiVargaDefinition: FfiConverterRustBuffer<FfiVargaDefinition> {
+    override fun read(buf: ByteBuffer): FfiVargaDefinition {
+        return FfiVargaDefinition(
+            FfiConverterString.read(buf),
+            FfiConverterString.read(buf),
+            FfiConverterString.read(buf),
+        )
+    }
+
+    override fun allocationSize(value: FfiVargaDefinition) = (
+            FfiConverterString.allocationSize(value.`code`) +
+            FfiConverterString.allocationSize(value.`name`) +
+            FfiConverterString.allocationSize(value.`title`)
+    )
+
+    override fun write(value: FfiVargaDefinition, buf: ByteBuffer) {
+            FfiConverterString.write(value.`code`, buf)
+            FfiConverterString.write(value.`name`, buf)
+            FfiConverterString.write(value.`title`, buf)
+    }
+}
+
+
+
+data class FfiVargaPlacement (
+    var `planetName`: kotlin.String
+    , 
+    var `signIndex`: kotlin.Int
+    , 
+    var `signDegree`: kotlin.Double
+    , 
+    var `house`: kotlin.Int
+    , 
+    var `isRetrograde`: kotlin.Boolean
+    
+){
+    
+
+    
+
+    
+    companion object
+}
+
+/**
+ * @suppress
+ */
+public object FfiConverterTypeFfiVargaPlacement: FfiConverterRustBuffer<FfiVargaPlacement> {
+    override fun read(buf: ByteBuffer): FfiVargaPlacement {
+        return FfiVargaPlacement(
+            FfiConverterString.read(buf),
+            FfiConverterInt.read(buf),
+            FfiConverterDouble.read(buf),
+            FfiConverterInt.read(buf),
+            FfiConverterBoolean.read(buf),
+        )
+    }
+
+    override fun allocationSize(value: FfiVargaPlacement) = (
+            FfiConverterString.allocationSize(value.`planetName`) +
+            FfiConverterInt.allocationSize(value.`signIndex`) +
+            FfiConverterDouble.allocationSize(value.`signDegree`) +
+            FfiConverterInt.allocationSize(value.`house`) +
+            FfiConverterBoolean.allocationSize(value.`isRetrograde`)
+    )
+
+    override fun write(value: FfiVargaPlacement, buf: ByteBuffer) {
+            FfiConverterString.write(value.`planetName`, buf)
+            FfiConverterInt.write(value.`signIndex`, buf)
+            FfiConverterDouble.write(value.`signDegree`, buf)
+            FfiConverterInt.write(value.`house`, buf)
+            FfiConverterBoolean.write(value.`isRetrograde`, buf)
+    }
+}
+
+
+
+data class FfiVedicArudhaPada (
+    var `bhava`: kotlin.Int
+    , 
+    var `code`: kotlin.String
+    , 
+    var `name`: kotlin.String
+    , 
+    var `signIndex`: kotlin.Int
+    , 
+    var `signName`: kotlin.String
+    , 
+    var `houseFromLagna`: kotlin.Int
+    
+){
+    
+
+    
+
+    
+    companion object
+}
+
+/**
+ * @suppress
+ */
+public object FfiConverterTypeFfiVedicArudhaPada: FfiConverterRustBuffer<FfiVedicArudhaPada> {
+    override fun read(buf: ByteBuffer): FfiVedicArudhaPada {
+        return FfiVedicArudhaPada(
+            FfiConverterInt.read(buf),
+            FfiConverterString.read(buf),
+            FfiConverterString.read(buf),
+            FfiConverterInt.read(buf),
+            FfiConverterString.read(buf),
+            FfiConverterInt.read(buf),
+        )
+    }
+
+    override fun allocationSize(value: FfiVedicArudhaPada) = (
+            FfiConverterInt.allocationSize(value.`bhava`) +
+            FfiConverterString.allocationSize(value.`code`) +
+            FfiConverterString.allocationSize(value.`name`) +
+            FfiConverterInt.allocationSize(value.`signIndex`) +
+            FfiConverterString.allocationSize(value.`signName`) +
+            FfiConverterInt.allocationSize(value.`houseFromLagna`)
+    )
+
+    override fun write(value: FfiVedicArudhaPada, buf: ByteBuffer) {
+            FfiConverterInt.write(value.`bhava`, buf)
+            FfiConverterString.write(value.`code`, buf)
+            FfiConverterString.write(value.`name`, buf)
+            FfiConverterInt.write(value.`signIndex`, buf)
+            FfiConverterString.write(value.`signName`, buf)
+            FfiConverterInt.write(value.`houseFromLagna`, buf)
+    }
+}
+
+
+
+data class FfiVedicAshtakavarga (
+    var `bhinna`: List<FfiBhinnaAshtakavargaRow>
+    , 
+    var `sarva`: List<kotlin.Int>
+    , 
+    var `totalBindus`: kotlin.Int
+    
+){
+    
+
+    
+
+    
+    companion object
+}
+
+/**
+ * @suppress
+ */
+public object FfiConverterTypeFfiVedicAshtakavarga: FfiConverterRustBuffer<FfiVedicAshtakavarga> {
+    override fun read(buf: ByteBuffer): FfiVedicAshtakavarga {
+        return FfiVedicAshtakavarga(
+            FfiConverterSequenceTypeFfiBhinnaAshtakavargaRow.read(buf),
+            FfiConverterSequenceInt.read(buf),
+            FfiConverterInt.read(buf),
+        )
+    }
+
+    override fun allocationSize(value: FfiVedicAshtakavarga) = (
+            FfiConverterSequenceTypeFfiBhinnaAshtakavargaRow.allocationSize(value.`bhinna`) +
+            FfiConverterSequenceInt.allocationSize(value.`sarva`) +
+            FfiConverterInt.allocationSize(value.`totalBindus`)
+    )
+
+    override fun write(value: FfiVedicAshtakavarga, buf: ByteBuffer) {
+            FfiConverterSequenceTypeFfiBhinnaAshtakavargaRow.write(value.`bhinna`, buf)
+            FfiConverterSequenceInt.write(value.`sarva`, buf)
+            FfiConverterInt.write(value.`totalBindus`, buf)
+    }
+}
+
+
+
+data class FfiVedicCalculationOutput (
+    var `timezoneId`: kotlin.String
+    , 
+    var `utcOffsetHours`: kotlin.Double
+    , 
+    var `vedic`: FfiVedicChart
+    
+){
+    
+
+    
+
+    
+    companion object
+}
+
+/**
+ * @suppress
+ */
+public object FfiConverterTypeFfiVedicCalculationOutput: FfiConverterRustBuffer<FfiVedicCalculationOutput> {
+    override fun read(buf: ByteBuffer): FfiVedicCalculationOutput {
+        return FfiVedicCalculationOutput(
+            FfiConverterString.read(buf),
+            FfiConverterDouble.read(buf),
+            FfiConverterTypeFfiVedicChart.read(buf),
+        )
+    }
+
+    override fun allocationSize(value: FfiVedicCalculationOutput) = (
+            FfiConverterString.allocationSize(value.`timezoneId`) +
+            FfiConverterDouble.allocationSize(value.`utcOffsetHours`) +
+            FfiConverterTypeFfiVedicChart.allocationSize(value.`vedic`)
+    )
+
+    override fun write(value: FfiVedicCalculationOutput, buf: ByteBuffer) {
+            FfiConverterString.write(value.`timezoneId`, buf)
+            FfiConverterDouble.write(value.`utcOffsetHours`, buf)
+            FfiConverterTypeFfiVedicChart.write(value.`vedic`, buf)
+    }
+}
+
+
+
+data class FfiVedicChart (
+    var `lagnaSidereal`: kotlin.Double
+    , 
+    var `lagnaSign`: kotlin.Int
+    , 
+    var `wholesignBhavas`: List<kotlin.Double>
+    , 
+    var `planets`: List<FfiVedicPlanet>
+    , 
+    var `vargas`: Map<kotlin.String, FfiVargaChart>
+    , 
+    var `vimshottariDashas`: List<FfiDashaPeriod>
+    , 
+    var `charaKarakas`: List<FfiVedicKaraka>
+    , 
+    var `drishti`: List<FfiVedicDrishti>
+    , 
+    var `arudhaPadas`: List<FfiVedicArudhaPada>
+    , 
+    var `ashtakavarga`: FfiVedicAshtakavarga
+    , 
+    var `panchanga`: FfiVedicPanchanga
+    , 
+    var `ayanamshaName`: kotlin.String
+    , 
+    var `ayanamshaDeg`: kotlin.Double
+    
+){
+    
+
+    
+
+    
+    companion object
+}
+
+/**
+ * @suppress
+ */
+public object FfiConverterTypeFfiVedicChart: FfiConverterRustBuffer<FfiVedicChart> {
+    override fun read(buf: ByteBuffer): FfiVedicChart {
+        return FfiVedicChart(
+            FfiConverterDouble.read(buf),
+            FfiConverterInt.read(buf),
+            FfiConverterSequenceDouble.read(buf),
+            FfiConverterSequenceTypeFfiVedicPlanet.read(buf),
+            FfiConverterMapStringTypeFfiVargaChart.read(buf),
+            FfiConverterSequenceTypeFfiDashaPeriod.read(buf),
+            FfiConverterSequenceTypeFfiVedicKaraka.read(buf),
+            FfiConverterSequenceTypeFfiVedicDrishti.read(buf),
+            FfiConverterSequenceTypeFfiVedicArudhaPada.read(buf),
+            FfiConverterTypeFfiVedicAshtakavarga.read(buf),
+            FfiConverterTypeFfiVedicPanchanga.read(buf),
+            FfiConverterString.read(buf),
+            FfiConverterDouble.read(buf),
+        )
+    }
+
+    override fun allocationSize(value: FfiVedicChart) = (
+            FfiConverterDouble.allocationSize(value.`lagnaSidereal`) +
+            FfiConverterInt.allocationSize(value.`lagnaSign`) +
+            FfiConverterSequenceDouble.allocationSize(value.`wholesignBhavas`) +
+            FfiConverterSequenceTypeFfiVedicPlanet.allocationSize(value.`planets`) +
+            FfiConverterMapStringTypeFfiVargaChart.allocationSize(value.`vargas`) +
+            FfiConverterSequenceTypeFfiDashaPeriod.allocationSize(value.`vimshottariDashas`) +
+            FfiConverterSequenceTypeFfiVedicKaraka.allocationSize(value.`charaKarakas`) +
+            FfiConverterSequenceTypeFfiVedicDrishti.allocationSize(value.`drishti`) +
+            FfiConverterSequenceTypeFfiVedicArudhaPada.allocationSize(value.`arudhaPadas`) +
+            FfiConverterTypeFfiVedicAshtakavarga.allocationSize(value.`ashtakavarga`) +
+            FfiConverterTypeFfiVedicPanchanga.allocationSize(value.`panchanga`) +
+            FfiConverterString.allocationSize(value.`ayanamshaName`) +
+            FfiConverterDouble.allocationSize(value.`ayanamshaDeg`)
+    )
+
+    override fun write(value: FfiVedicChart, buf: ByteBuffer) {
+            FfiConverterDouble.write(value.`lagnaSidereal`, buf)
+            FfiConverterInt.write(value.`lagnaSign`, buf)
+            FfiConverterSequenceDouble.write(value.`wholesignBhavas`, buf)
+            FfiConverterSequenceTypeFfiVedicPlanet.write(value.`planets`, buf)
+            FfiConverterMapStringTypeFfiVargaChart.write(value.`vargas`, buf)
+            FfiConverterSequenceTypeFfiDashaPeriod.write(value.`vimshottariDashas`, buf)
+            FfiConverterSequenceTypeFfiVedicKaraka.write(value.`charaKarakas`, buf)
+            FfiConverterSequenceTypeFfiVedicDrishti.write(value.`drishti`, buf)
+            FfiConverterSequenceTypeFfiVedicArudhaPada.write(value.`arudhaPadas`, buf)
+            FfiConverterTypeFfiVedicAshtakavarga.write(value.`ashtakavarga`, buf)
+            FfiConverterTypeFfiVedicPanchanga.write(value.`panchanga`, buf)
+            FfiConverterString.write(value.`ayanamshaName`, buf)
+            FfiConverterDouble.write(value.`ayanamshaDeg`, buf)
+    }
+}
+
+
+
+data class FfiVedicDrishti (
+    var `fromPlanet`: kotlin.String
+    , 
+    var `fromSign`: kotlin.Int
+    , 
+    var `fromHouse`: kotlin.Int
+    , 
+    var `aspectOffset`: kotlin.Int
+    , 
+    var `targetSign`: kotlin.Int
+    , 
+    var `targetHouse`: kotlin.Int
+    , 
+    var `aspectedPlanets`: List<kotlin.String>
+    
+){
+    
+
+    
+
+    
+    companion object
+}
+
+/**
+ * @suppress
+ */
+public object FfiConverterTypeFfiVedicDrishti: FfiConverterRustBuffer<FfiVedicDrishti> {
+    override fun read(buf: ByteBuffer): FfiVedicDrishti {
+        return FfiVedicDrishti(
+            FfiConverterString.read(buf),
+            FfiConverterInt.read(buf),
+            FfiConverterInt.read(buf),
+            FfiConverterInt.read(buf),
+            FfiConverterInt.read(buf),
+            FfiConverterInt.read(buf),
+            FfiConverterSequenceString.read(buf),
+        )
+    }
+
+    override fun allocationSize(value: FfiVedicDrishti) = (
+            FfiConverterString.allocationSize(value.`fromPlanet`) +
+            FfiConverterInt.allocationSize(value.`fromSign`) +
+            FfiConverterInt.allocationSize(value.`fromHouse`) +
+            FfiConverterInt.allocationSize(value.`aspectOffset`) +
+            FfiConverterInt.allocationSize(value.`targetSign`) +
+            FfiConverterInt.allocationSize(value.`targetHouse`) +
+            FfiConverterSequenceString.allocationSize(value.`aspectedPlanets`)
+    )
+
+    override fun write(value: FfiVedicDrishti, buf: ByteBuffer) {
+            FfiConverterString.write(value.`fromPlanet`, buf)
+            FfiConverterInt.write(value.`fromSign`, buf)
+            FfiConverterInt.write(value.`fromHouse`, buf)
+            FfiConverterInt.write(value.`aspectOffset`, buf)
+            FfiConverterInt.write(value.`targetSign`, buf)
+            FfiConverterInt.write(value.`targetHouse`, buf)
+            FfiConverterSequenceString.write(value.`aspectedPlanets`, buf)
+    }
+}
+
+
+
+data class FfiVedicKaraka (
+    var `karaka`: kotlin.String
+    , 
+    var `planet`: kotlin.String
+    , 
+    var `effectiveDegree`: kotlin.Double
+    
+){
+    
+
+    
+
+    
+    companion object
+}
+
+/**
+ * @suppress
+ */
+public object FfiConverterTypeFfiVedicKaraka: FfiConverterRustBuffer<FfiVedicKaraka> {
+    override fun read(buf: ByteBuffer): FfiVedicKaraka {
+        return FfiVedicKaraka(
+            FfiConverterString.read(buf),
+            FfiConverterString.read(buf),
+            FfiConverterDouble.read(buf),
+        )
+    }
+
+    override fun allocationSize(value: FfiVedicKaraka) = (
+            FfiConverterString.allocationSize(value.`karaka`) +
+            FfiConverterString.allocationSize(value.`planet`) +
+            FfiConverterDouble.allocationSize(value.`effectiveDegree`)
+    )
+
+    override fun write(value: FfiVedicKaraka, buf: ByteBuffer) {
+            FfiConverterString.write(value.`karaka`, buf)
+            FfiConverterString.write(value.`planet`, buf)
+            FfiConverterDouble.write(value.`effectiveDegree`, buf)
+    }
+}
+
+
+
+data class FfiVedicMarkdownOptions (
+    var `includeMeta`: kotlin.Boolean
+    , 
+    var `includeRasi`: kotlin.Boolean
+    , 
+    var `includeIndicators`: kotlin.Boolean
+    , 
+    var `includeVargas`: kotlin.Boolean
+    , 
+    var `includeDasha`: kotlin.Boolean
+    
+){
+    
+
+    
+
+    
+    companion object
+}
+
+/**
+ * @suppress
+ */
+public object FfiConverterTypeFfiVedicMarkdownOptions: FfiConverterRustBuffer<FfiVedicMarkdownOptions> {
+    override fun read(buf: ByteBuffer): FfiVedicMarkdownOptions {
+        return FfiVedicMarkdownOptions(
+            FfiConverterBoolean.read(buf),
+            FfiConverterBoolean.read(buf),
+            FfiConverterBoolean.read(buf),
+            FfiConverterBoolean.read(buf),
+            FfiConverterBoolean.read(buf),
+        )
+    }
+
+    override fun allocationSize(value: FfiVedicMarkdownOptions) = (
+            FfiConverterBoolean.allocationSize(value.`includeMeta`) +
+            FfiConverterBoolean.allocationSize(value.`includeRasi`) +
+            FfiConverterBoolean.allocationSize(value.`includeIndicators`) +
+            FfiConverterBoolean.allocationSize(value.`includeVargas`) +
+            FfiConverterBoolean.allocationSize(value.`includeDasha`)
+    )
+
+    override fun write(value: FfiVedicMarkdownOptions, buf: ByteBuffer) {
+            FfiConverterBoolean.write(value.`includeMeta`, buf)
+            FfiConverterBoolean.write(value.`includeRasi`, buf)
+            FfiConverterBoolean.write(value.`includeIndicators`, buf)
+            FfiConverterBoolean.write(value.`includeVargas`, buf)
+            FfiConverterBoolean.write(value.`includeDasha`, buf)
+    }
+}
+
+
+
+data class FfiVedicPanchanga (
+    var `tithiName`: kotlin.String
+    , 
+    var `tithiNumber`: kotlin.Int
+    , 
+    var `paksha`: kotlin.String
+    , 
+    var `varaName`: kotlin.String
+    , 
+    var `varaLord`: kotlin.String
+    , 
+    var `nakshatraName`: kotlin.String
+    , 
+    var `nakshatraPada`: kotlin.Int
+    , 
+    var `nakshatraLord`: kotlin.String
+    , 
+    var `yogaName`: kotlin.String
+    , 
+    var `karanaName`: kotlin.String
+    
+){
+    
+
+    
+
+    
+    companion object
+}
+
+/**
+ * @suppress
+ */
+public object FfiConverterTypeFfiVedicPanchanga: FfiConverterRustBuffer<FfiVedicPanchanga> {
+    override fun read(buf: ByteBuffer): FfiVedicPanchanga {
+        return FfiVedicPanchanga(
+            FfiConverterString.read(buf),
+            FfiConverterInt.read(buf),
+            FfiConverterString.read(buf),
+            FfiConverterString.read(buf),
+            FfiConverterString.read(buf),
+            FfiConverterString.read(buf),
+            FfiConverterInt.read(buf),
+            FfiConverterString.read(buf),
+            FfiConverterString.read(buf),
+            FfiConverterString.read(buf),
+        )
+    }
+
+    override fun allocationSize(value: FfiVedicPanchanga) = (
+            FfiConverterString.allocationSize(value.`tithiName`) +
+            FfiConverterInt.allocationSize(value.`tithiNumber`) +
+            FfiConverterString.allocationSize(value.`paksha`) +
+            FfiConverterString.allocationSize(value.`varaName`) +
+            FfiConverterString.allocationSize(value.`varaLord`) +
+            FfiConverterString.allocationSize(value.`nakshatraName`) +
+            FfiConverterInt.allocationSize(value.`nakshatraPada`) +
+            FfiConverterString.allocationSize(value.`nakshatraLord`) +
+            FfiConverterString.allocationSize(value.`yogaName`) +
+            FfiConverterString.allocationSize(value.`karanaName`)
+    )
+
+    override fun write(value: FfiVedicPanchanga, buf: ByteBuffer) {
+            FfiConverterString.write(value.`tithiName`, buf)
+            FfiConverterInt.write(value.`tithiNumber`, buf)
+            FfiConverterString.write(value.`paksha`, buf)
+            FfiConverterString.write(value.`varaName`, buf)
+            FfiConverterString.write(value.`varaLord`, buf)
+            FfiConverterString.write(value.`nakshatraName`, buf)
+            FfiConverterInt.write(value.`nakshatraPada`, buf)
+            FfiConverterString.write(value.`nakshatraLord`, buf)
+            FfiConverterString.write(value.`yogaName`, buf)
+            FfiConverterString.write(value.`karanaName`, buf)
+    }
+}
+
+
+
+data class FfiVedicPlanet (
+    var `name`: kotlin.String
+    , 
+    var `siderealLongitude`: kotlin.Double
+    , 
+    var `signIndex`: kotlin.Int
+    , 
+    var `signDegree`: kotlin.Double
+    , 
+    var `nakshatraName`: kotlin.String
+    , 
+    var `nakshatraPada`: kotlin.Int
+    , 
+    var `isRetrograde`: kotlin.Boolean
+    , 
+    var `latitude`: kotlin.Double
+    , 
+    var `house`: kotlin.Int
+    , 
+    var `dignity`: kotlin.String
+    , 
+    var `combustion`: kotlin.String
+    
+){
+    
+
+    
+
+    
+    companion object
+}
+
+/**
+ * @suppress
+ */
+public object FfiConverterTypeFfiVedicPlanet: FfiConverterRustBuffer<FfiVedicPlanet> {
+    override fun read(buf: ByteBuffer): FfiVedicPlanet {
+        return FfiVedicPlanet(
+            FfiConverterString.read(buf),
+            FfiConverterDouble.read(buf),
+            FfiConverterInt.read(buf),
+            FfiConverterDouble.read(buf),
+            FfiConverterString.read(buf),
+            FfiConverterInt.read(buf),
+            FfiConverterBoolean.read(buf),
+            FfiConverterDouble.read(buf),
+            FfiConverterInt.read(buf),
+            FfiConverterString.read(buf),
+            FfiConverterString.read(buf),
+        )
+    }
+
+    override fun allocationSize(value: FfiVedicPlanet) = (
+            FfiConverterString.allocationSize(value.`name`) +
+            FfiConverterDouble.allocationSize(value.`siderealLongitude`) +
+            FfiConverterInt.allocationSize(value.`signIndex`) +
+            FfiConverterDouble.allocationSize(value.`signDegree`) +
+            FfiConverterString.allocationSize(value.`nakshatraName`) +
+            FfiConverterInt.allocationSize(value.`nakshatraPada`) +
+            FfiConverterBoolean.allocationSize(value.`isRetrograde`) +
+            FfiConverterDouble.allocationSize(value.`latitude`) +
+            FfiConverterInt.allocationSize(value.`house`) +
+            FfiConverterString.allocationSize(value.`dignity`) +
+            FfiConverterString.allocationSize(value.`combustion`)
+    )
+
+    override fun write(value: FfiVedicPlanet, buf: ByteBuffer) {
+            FfiConverterString.write(value.`name`, buf)
+            FfiConverterDouble.write(value.`siderealLongitude`, buf)
+            FfiConverterInt.write(value.`signIndex`, buf)
+            FfiConverterDouble.write(value.`signDegree`, buf)
+            FfiConverterString.write(value.`nakshatraName`, buf)
+            FfiConverterInt.write(value.`nakshatraPada`, buf)
+            FfiConverterBoolean.write(value.`isRetrograde`, buf)
+            FfiConverterDouble.write(value.`latitude`, buf)
+            FfiConverterInt.write(value.`house`, buf)
+            FfiConverterString.write(value.`dignity`, buf)
+            FfiConverterString.write(value.`combustion`, buf)
+    }
+}
+
+
+
+data class FfiWesternAspect (
+    var `planet1`: kotlin.String
+    , 
+    var `planet2`: kotlin.String
+    , 
+    var `aspectType`: kotlin.String
+    , 
+    var `exactAngle`: kotlin.Double
+    , 
+    var `actualAngle`: kotlin.Double
+    , 
+    var `orb`: kotlin.Double
+    , 
+    var `isApplying`: kotlin.Boolean
+    
+){
+    
+
+    
+
+    
+    companion object
+}
+
+/**
+ * @suppress
+ */
+public object FfiConverterTypeFfiWesternAspect: FfiConverterRustBuffer<FfiWesternAspect> {
+    override fun read(buf: ByteBuffer): FfiWesternAspect {
+        return FfiWesternAspect(
+            FfiConverterString.read(buf),
+            FfiConverterString.read(buf),
+            FfiConverterString.read(buf),
+            FfiConverterDouble.read(buf),
+            FfiConverterDouble.read(buf),
+            FfiConverterDouble.read(buf),
+            FfiConverterBoolean.read(buf),
+        )
+    }
+
+    override fun allocationSize(value: FfiWesternAspect) = (
+            FfiConverterString.allocationSize(value.`planet1`) +
+            FfiConverterString.allocationSize(value.`planet2`) +
+            FfiConverterString.allocationSize(value.`aspectType`) +
+            FfiConverterDouble.allocationSize(value.`exactAngle`) +
+            FfiConverterDouble.allocationSize(value.`actualAngle`) +
+            FfiConverterDouble.allocationSize(value.`orb`) +
+            FfiConverterBoolean.allocationSize(value.`isApplying`)
+    )
+
+    override fun write(value: FfiWesternAspect, buf: ByteBuffer) {
+            FfiConverterString.write(value.`planet1`, buf)
+            FfiConverterString.write(value.`planet2`, buf)
+            FfiConverterString.write(value.`aspectType`, buf)
+            FfiConverterDouble.write(value.`exactAngle`, buf)
+            FfiConverterDouble.write(value.`actualAngle`, buf)
+            FfiConverterDouble.write(value.`orb`, buf)
+            FfiConverterBoolean.write(value.`isApplying`, buf)
+    }
+}
+
+
+
+data class FfiWesternCalculationOutput (
+    var `timezoneId`: kotlin.String
+    , 
+    var `utcOffsetHours`: kotlin.Double
+    , 
+    var `western`: FfiWesternChart
+    
+){
+    
+
+    
+
+    
+    companion object
+}
+
+/**
+ * @suppress
+ */
+public object FfiConverterTypeFfiWesternCalculationOutput: FfiConverterRustBuffer<FfiWesternCalculationOutput> {
+    override fun read(buf: ByteBuffer): FfiWesternCalculationOutput {
+        return FfiWesternCalculationOutput(
+            FfiConverterString.read(buf),
+            FfiConverterDouble.read(buf),
+            FfiConverterTypeFfiWesternChart.read(buf),
+        )
+    }
+
+    override fun allocationSize(value: FfiWesternCalculationOutput) = (
+            FfiConverterString.allocationSize(value.`timezoneId`) +
+            FfiConverterDouble.allocationSize(value.`utcOffsetHours`) +
+            FfiConverterTypeFfiWesternChart.allocationSize(value.`western`)
+    )
+
+    override fun write(value: FfiWesternCalculationOutput, buf: ByteBuffer) {
+            FfiConverterString.write(value.`timezoneId`, buf)
+            FfiConverterDouble.write(value.`utcOffsetHours`, buf)
+            FfiConverterTypeFfiWesternChart.write(value.`western`, buf)
+    }
+}
+
+
+
+data class FfiWesternChart (
+    var `ascendant`: kotlin.Double
+    , 
+    var `midheaven`: kotlin.Double
+    , 
+    var `houseCusps`: List<kotlin.Double>
+    , 
+    var `houseCuspRulers`: List<kotlin.String>
+    , 
+    var `houseSystem`: kotlin.String
+    , 
+    var `tradition`: kotlin.String
+    , 
+    var `planets`: List<FfiWesternPlanet>
+    , 
+    var `nodes`: List<FfiWesternNode>
+    , 
+    var `aspects`: List<FfiWesternAspect>
+    , 
+    var `traditional`: FfiWesternTraditionalData?
+    , 
+    var `hellenistic`: FfiHellenisticData?
+    
+){
+    
+
+    
+
+    
+    companion object
+}
+
+/**
+ * @suppress
+ */
+public object FfiConverterTypeFfiWesternChart: FfiConverterRustBuffer<FfiWesternChart> {
+    override fun read(buf: ByteBuffer): FfiWesternChart {
+        return FfiWesternChart(
+            FfiConverterDouble.read(buf),
+            FfiConverterDouble.read(buf),
+            FfiConverterSequenceDouble.read(buf),
+            FfiConverterSequenceString.read(buf),
+            FfiConverterString.read(buf),
+            FfiConverterString.read(buf),
+            FfiConverterSequenceTypeFfiWesternPlanet.read(buf),
+            FfiConverterSequenceTypeFfiWesternNode.read(buf),
+            FfiConverterSequenceTypeFfiWesternAspect.read(buf),
+            FfiConverterOptionalTypeFfiWesternTraditionalData.read(buf),
+            FfiConverterOptionalTypeFfiHellenisticData.read(buf),
+        )
+    }
+
+    override fun allocationSize(value: FfiWesternChart) = (
+            FfiConverterDouble.allocationSize(value.`ascendant`) +
+            FfiConverterDouble.allocationSize(value.`midheaven`) +
+            FfiConverterSequenceDouble.allocationSize(value.`houseCusps`) +
+            FfiConverterSequenceString.allocationSize(value.`houseCuspRulers`) +
+            FfiConverterString.allocationSize(value.`houseSystem`) +
+            FfiConverterString.allocationSize(value.`tradition`) +
+            FfiConverterSequenceTypeFfiWesternPlanet.allocationSize(value.`planets`) +
+            FfiConverterSequenceTypeFfiWesternNode.allocationSize(value.`nodes`) +
+            FfiConverterSequenceTypeFfiWesternAspect.allocationSize(value.`aspects`) +
+            FfiConverterOptionalTypeFfiWesternTraditionalData.allocationSize(value.`traditional`) +
+            FfiConverterOptionalTypeFfiHellenisticData.allocationSize(value.`hellenistic`)
+    )
+
+    override fun write(value: FfiWesternChart, buf: ByteBuffer) {
+            FfiConverterDouble.write(value.`ascendant`, buf)
+            FfiConverterDouble.write(value.`midheaven`, buf)
+            FfiConverterSequenceDouble.write(value.`houseCusps`, buf)
+            FfiConverterSequenceString.write(value.`houseCuspRulers`, buf)
+            FfiConverterString.write(value.`houseSystem`, buf)
+            FfiConverterString.write(value.`tradition`, buf)
+            FfiConverterSequenceTypeFfiWesternPlanet.write(value.`planets`, buf)
+            FfiConverterSequenceTypeFfiWesternNode.write(value.`nodes`, buf)
+            FfiConverterSequenceTypeFfiWesternAspect.write(value.`aspects`, buf)
+            FfiConverterOptionalTypeFfiWesternTraditionalData.write(value.`traditional`, buf)
+            FfiConverterOptionalTypeFfiHellenisticData.write(value.`hellenistic`, buf)
+    }
+}
+
+
+
+data class FfiWesternMarkdownOptions (
+    var `includeMeta`: kotlin.Boolean
+    , 
+    var `includePlanets`: kotlin.Boolean
+    , 
+    var `includeAspects`: kotlin.Boolean
+    , 
+    var `includeDignities`: kotlin.Boolean
+    , 
+    var `includeMoon`: kotlin.Boolean
+    , 
+    var `includeHours`: kotlin.Boolean
+    , 
+    var `includeDynamicAspects`: kotlin.Boolean
+    , 
+    var `includeReceptions`: kotlin.Boolean
+    , 
+    var `includeStars`: kotlin.Boolean
+    , 
+    var `includeParts`: kotlin.Boolean
+    , 
+    var `includeProfection`: kotlin.Boolean
+    , 
+    var `includeReturns`: kotlin.Boolean
+    , 
+    var `includeProgressions`: kotlin.Boolean
+    , 
+    var `includeTransitsDirections`: kotlin.Boolean
+    
+){
+    
+
+    
+
+    
+    companion object
+}
+
+/**
+ * @suppress
+ */
+public object FfiConverterTypeFfiWesternMarkdownOptions: FfiConverterRustBuffer<FfiWesternMarkdownOptions> {
+    override fun read(buf: ByteBuffer): FfiWesternMarkdownOptions {
+        return FfiWesternMarkdownOptions(
+            FfiConverterBoolean.read(buf),
+            FfiConverterBoolean.read(buf),
+            FfiConverterBoolean.read(buf),
+            FfiConverterBoolean.read(buf),
+            FfiConverterBoolean.read(buf),
+            FfiConverterBoolean.read(buf),
+            FfiConverterBoolean.read(buf),
+            FfiConverterBoolean.read(buf),
+            FfiConverterBoolean.read(buf),
+            FfiConverterBoolean.read(buf),
+            FfiConverterBoolean.read(buf),
+            FfiConverterBoolean.read(buf),
+            FfiConverterBoolean.read(buf),
+            FfiConverterBoolean.read(buf),
+        )
+    }
+
+    override fun allocationSize(value: FfiWesternMarkdownOptions) = (
+            FfiConverterBoolean.allocationSize(value.`includeMeta`) +
+            FfiConverterBoolean.allocationSize(value.`includePlanets`) +
+            FfiConverterBoolean.allocationSize(value.`includeAspects`) +
+            FfiConverterBoolean.allocationSize(value.`includeDignities`) +
+            FfiConverterBoolean.allocationSize(value.`includeMoon`) +
+            FfiConverterBoolean.allocationSize(value.`includeHours`) +
+            FfiConverterBoolean.allocationSize(value.`includeDynamicAspects`) +
+            FfiConverterBoolean.allocationSize(value.`includeReceptions`) +
+            FfiConverterBoolean.allocationSize(value.`includeStars`) +
+            FfiConverterBoolean.allocationSize(value.`includeParts`) +
+            FfiConverterBoolean.allocationSize(value.`includeProfection`) +
+            FfiConverterBoolean.allocationSize(value.`includeReturns`) +
+            FfiConverterBoolean.allocationSize(value.`includeProgressions`) +
+            FfiConverterBoolean.allocationSize(value.`includeTransitsDirections`)
+    )
+
+    override fun write(value: FfiWesternMarkdownOptions, buf: ByteBuffer) {
+            FfiConverterBoolean.write(value.`includeMeta`, buf)
+            FfiConverterBoolean.write(value.`includePlanets`, buf)
+            FfiConverterBoolean.write(value.`includeAspects`, buf)
+            FfiConverterBoolean.write(value.`includeDignities`, buf)
+            FfiConverterBoolean.write(value.`includeMoon`, buf)
+            FfiConverterBoolean.write(value.`includeHours`, buf)
+            FfiConverterBoolean.write(value.`includeDynamicAspects`, buf)
+            FfiConverterBoolean.write(value.`includeReceptions`, buf)
+            FfiConverterBoolean.write(value.`includeStars`, buf)
+            FfiConverterBoolean.write(value.`includeParts`, buf)
+            FfiConverterBoolean.write(value.`includeProfection`, buf)
+            FfiConverterBoolean.write(value.`includeReturns`, buf)
+            FfiConverterBoolean.write(value.`includeProgressions`, buf)
+            FfiConverterBoolean.write(value.`includeTransitsDirections`, buf)
+    }
+}
+
+
+
+data class FfiWesternNode (
+    var `name`: kotlin.String
+    , 
+    var `longitude`: kotlin.Double
+    , 
+    var `signIndex`: kotlin.Int
+    , 
+    var `signDegree`: kotlin.Double
+    , 
+    var `houseNumber`: kotlin.Int
+    , 
+    var `isRetrograde`: kotlin.Boolean
+    
+){
+    
+
+    
+
+    
+    companion object
+}
+
+/**
+ * @suppress
+ */
+public object FfiConverterTypeFfiWesternNode: FfiConverterRustBuffer<FfiWesternNode> {
+    override fun read(buf: ByteBuffer): FfiWesternNode {
+        return FfiWesternNode(
+            FfiConverterString.read(buf),
+            FfiConverterDouble.read(buf),
+            FfiConverterInt.read(buf),
+            FfiConverterDouble.read(buf),
+            FfiConverterInt.read(buf),
+            FfiConverterBoolean.read(buf),
+        )
+    }
+
+    override fun allocationSize(value: FfiWesternNode) = (
+            FfiConverterString.allocationSize(value.`name`) +
+            FfiConverterDouble.allocationSize(value.`longitude`) +
+            FfiConverterInt.allocationSize(value.`signIndex`) +
+            FfiConverterDouble.allocationSize(value.`signDegree`) +
+            FfiConverterInt.allocationSize(value.`houseNumber`) +
+            FfiConverterBoolean.allocationSize(value.`isRetrograde`)
+    )
+
+    override fun write(value: FfiWesternNode, buf: ByteBuffer) {
+            FfiConverterString.write(value.`name`, buf)
+            FfiConverterDouble.write(value.`longitude`, buf)
+            FfiConverterInt.write(value.`signIndex`, buf)
+            FfiConverterDouble.write(value.`signDegree`, buf)
+            FfiConverterInt.write(value.`houseNumber`, buf)
+            FfiConverterBoolean.write(value.`isRetrograde`, buf)
+    }
+}
+
+
+
+data class FfiWesternPlanet (
+    var `name`: kotlin.String
+    , 
+    var `longitude`: kotlin.Double
+    , 
+    var `signIndex`: kotlin.Int
+    , 
+    var `signDegree`: kotlin.Double
+    , 
+    var `houseNumber`: kotlin.Int
+    , 
+    var `isRetrograde`: kotlin.Boolean
+    , 
+    var `speed`: kotlin.Double
+    , 
+    var `latitude`: kotlin.Double
+    
+){
+    
+
+    
+
+    
+    companion object
+}
+
+/**
+ * @suppress
+ */
+public object FfiConverterTypeFfiWesternPlanet: FfiConverterRustBuffer<FfiWesternPlanet> {
+    override fun read(buf: ByteBuffer): FfiWesternPlanet {
+        return FfiWesternPlanet(
+            FfiConverterString.read(buf),
+            FfiConverterDouble.read(buf),
+            FfiConverterInt.read(buf),
+            FfiConverterDouble.read(buf),
+            FfiConverterInt.read(buf),
+            FfiConverterBoolean.read(buf),
+            FfiConverterDouble.read(buf),
+            FfiConverterDouble.read(buf),
+        )
+    }
+
+    override fun allocationSize(value: FfiWesternPlanet) = (
+            FfiConverterString.allocationSize(value.`name`) +
+            FfiConverterDouble.allocationSize(value.`longitude`) +
+            FfiConverterInt.allocationSize(value.`signIndex`) +
+            FfiConverterDouble.allocationSize(value.`signDegree`) +
+            FfiConverterInt.allocationSize(value.`houseNumber`) +
+            FfiConverterBoolean.allocationSize(value.`isRetrograde`) +
+            FfiConverterDouble.allocationSize(value.`speed`) +
+            FfiConverterDouble.allocationSize(value.`latitude`)
+    )
+
+    override fun write(value: FfiWesternPlanet, buf: ByteBuffer) {
+            FfiConverterString.write(value.`name`, buf)
+            FfiConverterDouble.write(value.`longitude`, buf)
+            FfiConverterInt.write(value.`signIndex`, buf)
+            FfiConverterDouble.write(value.`signDegree`, buf)
+            FfiConverterInt.write(value.`houseNumber`, buf)
+            FfiConverterBoolean.write(value.`isRetrograde`, buf)
+            FfiConverterDouble.write(value.`speed`, buf)
+            FfiConverterDouble.write(value.`latitude`, buf)
+    }
+}
+
+
+
+data class FfiWesternTraditionalData (
+    var `planetDignities`: List<FfiPlanetDignity>
+    , 
+    var `moonCondition`: FfiMoonCondition
+    , 
+    var `planetaryHours`: FfiPlanetaryHours
+    , 
+    var `traditionalAspects`: List<FfiTraditionalAspect>
+    , 
+    var `antiscia`: List<FfiAntisciaPoint>
+    , 
+    var `mutualReceptions`: List<FfiMutualReception>
+    , 
+    var `perfection`: FfiPerfectionReport
+    , 
+    var `cuspDignities`: List<FfiHouseCuspDignity>
+    , 
+    var `arabicParts`: List<FfiArabicPart>
+    , 
+    var `fixedStars`: List<FfiFixedStarInfo>
+    , 
+    var `fixedStarConjunctions`: List<FfiFixedStarConjunction>
+    , 
+    var `prenatalSyzygy`: FfiPrenatalSyzygy?
+    
+){
+    
+
+    
+
+    
+    companion object
+}
+
+/**
+ * @suppress
+ */
+public object FfiConverterTypeFfiWesternTraditionalData: FfiConverterRustBuffer<FfiWesternTraditionalData> {
+    override fun read(buf: ByteBuffer): FfiWesternTraditionalData {
+        return FfiWesternTraditionalData(
+            FfiConverterSequenceTypeFfiPlanetDignity.read(buf),
+            FfiConverterTypeFfiMoonCondition.read(buf),
+            FfiConverterTypeFfiPlanetaryHours.read(buf),
+            FfiConverterSequenceTypeFfiTraditionalAspect.read(buf),
+            FfiConverterSequenceTypeFfiAntisciaPoint.read(buf),
+            FfiConverterSequenceTypeFfiMutualReception.read(buf),
+            FfiConverterTypeFfiPerfectionReport.read(buf),
+            FfiConverterSequenceTypeFfiHouseCuspDignity.read(buf),
+            FfiConverterSequenceTypeFfiArabicPart.read(buf),
+            FfiConverterSequenceTypeFfiFixedStarInfo.read(buf),
+            FfiConverterSequenceTypeFfiFixedStarConjunction.read(buf),
+            FfiConverterOptionalTypeFfiPrenatalSyzygy.read(buf),
+        )
+    }
+
+    override fun allocationSize(value: FfiWesternTraditionalData) = (
+            FfiConverterSequenceTypeFfiPlanetDignity.allocationSize(value.`planetDignities`) +
+            FfiConverterTypeFfiMoonCondition.allocationSize(value.`moonCondition`) +
+            FfiConverterTypeFfiPlanetaryHours.allocationSize(value.`planetaryHours`) +
+            FfiConverterSequenceTypeFfiTraditionalAspect.allocationSize(value.`traditionalAspects`) +
+            FfiConverterSequenceTypeFfiAntisciaPoint.allocationSize(value.`antiscia`) +
+            FfiConverterSequenceTypeFfiMutualReception.allocationSize(value.`mutualReceptions`) +
+            FfiConverterTypeFfiPerfectionReport.allocationSize(value.`perfection`) +
+            FfiConverterSequenceTypeFfiHouseCuspDignity.allocationSize(value.`cuspDignities`) +
+            FfiConverterSequenceTypeFfiArabicPart.allocationSize(value.`arabicParts`) +
+            FfiConverterSequenceTypeFfiFixedStarInfo.allocationSize(value.`fixedStars`) +
+            FfiConverterSequenceTypeFfiFixedStarConjunction.allocationSize(value.`fixedStarConjunctions`) +
+            FfiConverterOptionalTypeFfiPrenatalSyzygy.allocationSize(value.`prenatalSyzygy`)
+    )
+
+    override fun write(value: FfiWesternTraditionalData, buf: ByteBuffer) {
+            FfiConverterSequenceTypeFfiPlanetDignity.write(value.`planetDignities`, buf)
+            FfiConverterTypeFfiMoonCondition.write(value.`moonCondition`, buf)
+            FfiConverterTypeFfiPlanetaryHours.write(value.`planetaryHours`, buf)
+            FfiConverterSequenceTypeFfiTraditionalAspect.write(value.`traditionalAspects`, buf)
+            FfiConverterSequenceTypeFfiAntisciaPoint.write(value.`antiscia`, buf)
+            FfiConverterSequenceTypeFfiMutualReception.write(value.`mutualReceptions`, buf)
+            FfiConverterTypeFfiPerfectionReport.write(value.`perfection`, buf)
+            FfiConverterSequenceTypeFfiHouseCuspDignity.write(value.`cuspDignities`, buf)
+            FfiConverterSequenceTypeFfiArabicPart.write(value.`arabicParts`, buf)
+            FfiConverterSequenceTypeFfiFixedStarInfo.write(value.`fixedStars`, buf)
+            FfiConverterSequenceTypeFfiFixedStarConjunction.write(value.`fixedStarConjunctions`, buf)
+            FfiConverterOptionalTypeFfiPrenatalSyzygy.write(value.`prenatalSyzygy`, buf)
     }
 }
 
@@ -2146,6 +6780,38 @@ public object FfiConverterTypeFortuneBackendFfiError : FfiConverterRustBuffer<Fo
 /**
  * @suppress
  */
+public object FfiConverterOptionalInt: FfiConverterRustBuffer<kotlin.Int?> {
+    override fun read(buf: ByteBuffer): kotlin.Int? {
+        if (buf.get().toInt() == 0) {
+            return null
+        }
+        return FfiConverterInt.read(buf)
+    }
+
+    override fun allocationSize(value: kotlin.Int?): ULong {
+        if (value == null) {
+            return 1UL
+        } else {
+            return 1UL + FfiConverterInt.allocationSize(value)
+        }
+    }
+
+    override fun write(value: kotlin.Int?, buf: ByteBuffer) {
+        if (value == null) {
+            buf.put(0)
+        } else {
+            buf.put(1)
+            FfiConverterInt.write(value, buf)
+        }
+    }
+}
+
+
+
+
+/**
+ * @suppress
+ */
 public object FfiConverterOptionalString: FfiConverterRustBuffer<kotlin.String?> {
     override fun read(buf: ByteBuffer): kotlin.String? {
         if (buf.get().toInt() == 0) {
@@ -2170,10 +6836,1353 @@ public object FfiConverterOptionalString: FfiConverterRustBuffer<kotlin.String?>
             FfiConverterString.write(value, buf)
         }
     }
+}
+
+
+
+
+/**
+ * @suppress
+ */
+public object FfiConverterOptionalTypeFfiCalendarDate: FfiConverterRustBuffer<FfiCalendarDate?> {
+    override fun read(buf: ByteBuffer): FfiCalendarDate? {
+        if (buf.get().toInt() == 0) {
+            return null
+        }
+        return FfiConverterTypeFfiCalendarDate.read(buf)
+    }
+
+    override fun allocationSize(value: FfiCalendarDate?): ULong {
+        if (value == null) {
+            return 1UL
+        } else {
+            return 1UL + FfiConverterTypeFfiCalendarDate.allocationSize(value)
+        }
+    }
+
+    override fun write(value: FfiCalendarDate?, buf: ByteBuffer) {
+        if (value == null) {
+            buf.put(0)
+        } else {
+            buf.put(1)
+            FfiConverterTypeFfiCalendarDate.write(value, buf)
+        }
+    }
+}
+
+
+
+
+/**
+ * @suppress
+ */
+public object FfiConverterOptionalTypeFfiHellenisticData: FfiConverterRustBuffer<FfiHellenisticData?> {
+    override fun read(buf: ByteBuffer): FfiHellenisticData? {
+        if (buf.get().toInt() == 0) {
+            return null
+        }
+        return FfiConverterTypeFfiHellenisticData.read(buf)
+    }
+
+    override fun allocationSize(value: FfiHellenisticData?): ULong {
+        if (value == null) {
+            return 1UL
+        } else {
+            return 1UL + FfiConverterTypeFfiHellenisticData.allocationSize(value)
+        }
+    }
+
+    override fun write(value: FfiHellenisticData?, buf: ByteBuffer) {
+        if (value == null) {
+            buf.put(0)
+        } else {
+            buf.put(1)
+            FfiConverterTypeFfiHellenisticData.write(value, buf)
+        }
+    }
+}
+
+
+
+
+/**
+ * @suppress
+ */
+public object FfiConverterOptionalTypeFfiHoraryQuestion: FfiConverterRustBuffer<FfiHoraryQuestion?> {
+    override fun read(buf: ByteBuffer): FfiHoraryQuestion? {
+        if (buf.get().toInt() == 0) {
+            return null
+        }
+        return FfiConverterTypeFfiHoraryQuestion.read(buf)
+    }
+
+    override fun allocationSize(value: FfiHoraryQuestion?): ULong {
+        if (value == null) {
+            return 1UL
+        } else {
+            return 1UL + FfiConverterTypeFfiHoraryQuestion.allocationSize(value)
+        }
+    }
+
+    override fun write(value: FfiHoraryQuestion?, buf: ByteBuffer) {
+        if (value == null) {
+            buf.put(0)
+        } else {
+            buf.put(1)
+            FfiConverterTypeFfiHoraryQuestion.write(value, buf)
+        }
+    }
+}
+
+
+
+
+/**
+ * @suppress
+ */
+public object FfiConverterOptionalTypeFfiPrenatalSyzygy: FfiConverterRustBuffer<FfiPrenatalSyzygy?> {
+    override fun read(buf: ByteBuffer): FfiPrenatalSyzygy? {
+        if (buf.get().toInt() == 0) {
+            return null
+        }
+        return FfiConverterTypeFfiPrenatalSyzygy.read(buf)
+    }
+
+    override fun allocationSize(value: FfiPrenatalSyzygy?): ULong {
+        if (value == null) {
+            return 1UL
+        } else {
+            return 1UL + FfiConverterTypeFfiPrenatalSyzygy.allocationSize(value)
+        }
+    }
+
+    override fun write(value: FfiPrenatalSyzygy?, buf: ByteBuffer) {
+        if (value == null) {
+            buf.put(0)
+        } else {
+            buf.put(1)
+            FfiConverterTypeFfiPrenatalSyzygy.write(value, buf)
+        }
+    }
+}
+
+
+
+
+/**
+ * @suppress
+ */
+public object FfiConverterOptionalTypeFfiProfile: FfiConverterRustBuffer<FfiProfile?> {
+    override fun read(buf: ByteBuffer): FfiProfile? {
+        if (buf.get().toInt() == 0) {
+            return null
+        }
+        return FfiConverterTypeFfiProfile.read(buf)
+    }
+
+    override fun allocationSize(value: FfiProfile?): ULong {
+        if (value == null) {
+            return 1UL
+        } else {
+            return 1UL + FfiConverterTypeFfiProfile.allocationSize(value)
+        }
+    }
+
+    override fun write(value: FfiProfile?, buf: ByteBuffer) {
+        if (value == null) {
+            buf.put(0)
+        } else {
+            buf.put(1)
+            FfiConverterTypeFfiProfile.write(value, buf)
+        }
+    }
+}
+
+
+
+
+/**
+ * @suppress
+ */
+public object FfiConverterOptionalTypeFfiSecondaryProgression: FfiConverterRustBuffer<FfiSecondaryProgression?> {
+    override fun read(buf: ByteBuffer): FfiSecondaryProgression? {
+        if (buf.get().toInt() == 0) {
+            return null
+        }
+        return FfiConverterTypeFfiSecondaryProgression.read(buf)
+    }
+
+    override fun allocationSize(value: FfiSecondaryProgression?): ULong {
+        if (value == null) {
+            return 1UL
+        } else {
+            return 1UL + FfiConverterTypeFfiSecondaryProgression.allocationSize(value)
+        }
+    }
+
+    override fun write(value: FfiSecondaryProgression?, buf: ByteBuffer) {
+        if (value == null) {
+            buf.put(0)
+        } else {
+            buf.put(1)
+            FfiConverterTypeFfiSecondaryProgression.write(value, buf)
+        }
+    }
+}
+
+
+
+
+/**
+ * @suppress
+ */
+public object FfiConverterOptionalTypeFfiSolarReturn: FfiConverterRustBuffer<FfiSolarReturn?> {
+    override fun read(buf: ByteBuffer): FfiSolarReturn? {
+        if (buf.get().toInt() == 0) {
+            return null
+        }
+        return FfiConverterTypeFfiSolarReturn.read(buf)
+    }
+
+    override fun allocationSize(value: FfiSolarReturn?): ULong {
+        if (value == null) {
+            return 1UL
+        } else {
+            return 1UL + FfiConverterTypeFfiSolarReturn.allocationSize(value)
+        }
+    }
+
+    override fun write(value: FfiSolarReturn?, buf: ByteBuffer) {
+        if (value == null) {
+            buf.put(0)
+        } else {
+            buf.put(1)
+            FfiConverterTypeFfiSolarReturn.write(value, buf)
+        }
+    }
+}
+
+
+
+
+/**
+ * @suppress
+ */
+public object FfiConverterOptionalTypeFfiWesternTraditionalData: FfiConverterRustBuffer<FfiWesternTraditionalData?> {
+    override fun read(buf: ByteBuffer): FfiWesternTraditionalData? {
+        if (buf.get().toInt() == 0) {
+            return null
+        }
+        return FfiConverterTypeFfiWesternTraditionalData.read(buf)
+    }
+
+    override fun allocationSize(value: FfiWesternTraditionalData?): ULong {
+        if (value == null) {
+            return 1UL
+        } else {
+            return 1UL + FfiConverterTypeFfiWesternTraditionalData.allocationSize(value)
+        }
+    }
+
+    override fun write(value: FfiWesternTraditionalData?, buf: ByteBuffer) {
+        if (value == null) {
+            buf.put(0)
+        } else {
+            buf.put(1)
+            FfiConverterTypeFfiWesternTraditionalData.write(value, buf)
+        }
+    }
+}
+
+
+
+
+/**
+ * @suppress
+ */
+public object FfiConverterSequenceInt: FfiConverterRustBuffer<List<kotlin.Int>> {
+    override fun read(buf: ByteBuffer): List<kotlin.Int> {
+        val len = buf.getInt()
+        return List<kotlin.Int>(len) {
+            FfiConverterInt.read(buf)
+        }
+    }
+
+    override fun allocationSize(value: List<kotlin.Int>): ULong {
+        val sizeForLength = 4UL
+        val sizeForItems = value.map { FfiConverterInt.allocationSize(it) }.sum()
+        return sizeForLength + sizeForItems
+    }
+
+    override fun write(value: List<kotlin.Int>, buf: ByteBuffer) {
+        buf.putInt(value.size)
+        value.iterator().forEach {
+            FfiConverterInt.write(it, buf)
+        }
+    }
+}
+
+
+
+
+/**
+ * @suppress
+ */
+public object FfiConverterSequenceDouble: FfiConverterRustBuffer<List<kotlin.Double>> {
+    override fun read(buf: ByteBuffer): List<kotlin.Double> {
+        val len = buf.getInt()
+        return List<kotlin.Double>(len) {
+            FfiConverterDouble.read(buf)
+        }
+    }
+
+    override fun allocationSize(value: List<kotlin.Double>): ULong {
+        val sizeForLength = 4UL
+        val sizeForItems = value.map { FfiConverterDouble.allocationSize(it) }.sum()
+        return sizeForLength + sizeForItems
+    }
+
+    override fun write(value: List<kotlin.Double>, buf: ByteBuffer) {
+        buf.putInt(value.size)
+        value.iterator().forEach {
+            FfiConverterDouble.write(it, buf)
+        }
+    }
+}
+
+
+
+
+/**
+ * @suppress
+ */
+public object FfiConverterSequenceString: FfiConverterRustBuffer<List<kotlin.String>> {
+    override fun read(buf: ByteBuffer): List<kotlin.String> {
+        val len = buf.getInt()
+        return List<kotlin.String>(len) {
+            FfiConverterString.read(buf)
+        }
+    }
+
+    override fun allocationSize(value: List<kotlin.String>): ULong {
+        val sizeForLength = 4UL
+        val sizeForItems = value.map { FfiConverterString.allocationSize(it) }.sum()
+        return sizeForLength + sizeForItems
+    }
+
+    override fun write(value: List<kotlin.String>, buf: ByteBuffer) {
+        buf.putInt(value.size)
+        value.iterator().forEach {
+            FfiConverterString.write(it, buf)
+        }
+    }
+}
+
+
+
+
+/**
+ * @suppress
+ */
+public object FfiConverterSequenceTypeFfiAntardashaPeriod: FfiConverterRustBuffer<List<FfiAntardashaPeriod>> {
+    override fun read(buf: ByteBuffer): List<FfiAntardashaPeriod> {
+        val len = buf.getInt()
+        return List<FfiAntardashaPeriod>(len) {
+            FfiConverterTypeFfiAntardashaPeriod.read(buf)
+        }
+    }
+
+    override fun allocationSize(value: List<FfiAntardashaPeriod>): ULong {
+        val sizeForLength = 4UL
+        val sizeForItems = value.map { FfiConverterTypeFfiAntardashaPeriod.allocationSize(it) }.sum()
+        return sizeForLength + sizeForItems
+    }
+
+    override fun write(value: List<FfiAntardashaPeriod>, buf: ByteBuffer) {
+        buf.putInt(value.size)
+        value.iterator().forEach {
+            FfiConverterTypeFfiAntardashaPeriod.write(it, buf)
+        }
+    }
+}
+
+
+
+
+/**
+ * @suppress
+ */
+public object FfiConverterSequenceTypeFfiAntisciaPoint: FfiConverterRustBuffer<List<FfiAntisciaPoint>> {
+    override fun read(buf: ByteBuffer): List<FfiAntisciaPoint> {
+        val len = buf.getInt()
+        return List<FfiAntisciaPoint>(len) {
+            FfiConverterTypeFfiAntisciaPoint.read(buf)
+        }
+    }
+
+    override fun allocationSize(value: List<FfiAntisciaPoint>): ULong {
+        val sizeForLength = 4UL
+        val sizeForItems = value.map { FfiConverterTypeFfiAntisciaPoint.allocationSize(it) }.sum()
+        return sizeForLength + sizeForItems
+    }
+
+    override fun write(value: List<FfiAntisciaPoint>, buf: ByteBuffer) {
+        buf.putInt(value.size)
+        value.iterator().forEach {
+            FfiConverterTypeFfiAntisciaPoint.write(it, buf)
+        }
+    }
+}
+
+
+
+
+/**
+ * @suppress
+ */
+public object FfiConverterSequenceTypeFfiArabicPart: FfiConverterRustBuffer<List<FfiArabicPart>> {
+    override fun read(buf: ByteBuffer): List<FfiArabicPart> {
+        val len = buf.getInt()
+        return List<FfiArabicPart>(len) {
+            FfiConverterTypeFfiArabicPart.read(buf)
+        }
+    }
+
+    override fun allocationSize(value: List<FfiArabicPart>): ULong {
+        val sizeForLength = 4UL
+        val sizeForItems = value.map { FfiConverterTypeFfiArabicPart.allocationSize(it) }.sum()
+        return sizeForLength + sizeForItems
+    }
+
+    override fun write(value: List<FfiArabicPart>, buf: ByteBuffer) {
+        buf.putInt(value.size)
+        value.iterator().forEach {
+            FfiConverterTypeFfiArabicPart.write(it, buf)
+        }
+    }
+}
+
+
+
+
+/**
+ * @suppress
+ */
+public object FfiConverterSequenceTypeFfiBhinnaAshtakavargaRow: FfiConverterRustBuffer<List<FfiBhinnaAshtakavargaRow>> {
+    override fun read(buf: ByteBuffer): List<FfiBhinnaAshtakavargaRow> {
+        val len = buf.getInt()
+        return List<FfiBhinnaAshtakavargaRow>(len) {
+            FfiConverterTypeFfiBhinnaAshtakavargaRow.read(buf)
+        }
+    }
+
+    override fun allocationSize(value: List<FfiBhinnaAshtakavargaRow>): ULong {
+        val sizeForLength = 4UL
+        val sizeForItems = value.map { FfiConverterTypeFfiBhinnaAshtakavargaRow.allocationSize(it) }.sum()
+        return sizeForLength + sizeForItems
+    }
+
+    override fun write(value: List<FfiBhinnaAshtakavargaRow>, buf: ByteBuffer) {
+        buf.putInt(value.size)
+        value.iterator().forEach {
+            FfiConverterTypeFfiBhinnaAshtakavargaRow.write(it, buf)
+        }
+    }
+}
+
+
+
+
+/**
+ * @suppress
+ */
+public object FfiConverterSequenceTypeFfiBodyPositionInput: FfiConverterRustBuffer<List<FfiBodyPositionInput>> {
+    override fun read(buf: ByteBuffer): List<FfiBodyPositionInput> {
+        val len = buf.getInt()
+        return List<FfiBodyPositionInput>(len) {
+            FfiConverterTypeFfiBodyPositionInput.read(buf)
+        }
+    }
+
+    override fun allocationSize(value: List<FfiBodyPositionInput>): ULong {
+        val sizeForLength = 4UL
+        val sizeForItems = value.map { FfiConverterTypeFfiBodyPositionInput.allocationSize(it) }.sum()
+        return sizeForLength + sizeForItems
+    }
+
+    override fun write(value: List<FfiBodyPositionInput>, buf: ByteBuffer) {
+        buf.putInt(value.size)
+        value.iterator().forEach {
+            FfiConverterTypeFfiBodyPositionInput.write(it, buf)
+        }
+    }
+}
+
+
+
+
+/**
+ * @suppress
+ */
+public object FfiConverterSequenceTypeFfiDaeUnPeriod: FfiConverterRustBuffer<List<FfiDaeUnPeriod>> {
+    override fun read(buf: ByteBuffer): List<FfiDaeUnPeriod> {
+        val len = buf.getInt()
+        return List<FfiDaeUnPeriod>(len) {
+            FfiConverterTypeFfiDaeUnPeriod.read(buf)
+        }
+    }
+
+    override fun allocationSize(value: List<FfiDaeUnPeriod>): ULong {
+        val sizeForLength = 4UL
+        val sizeForItems = value.map { FfiConverterTypeFfiDaeUnPeriod.allocationSize(it) }.sum()
+        return sizeForLength + sizeForItems
+    }
+
+    override fun write(value: List<FfiDaeUnPeriod>, buf: ByteBuffer) {
+        buf.putInt(value.size)
+        value.iterator().forEach {
+            FfiConverterTypeFfiDaeUnPeriod.write(it, buf)
+        }
+    }
+}
+
+
+
+
+/**
+ * @suppress
+ */
+public object FfiConverterSequenceTypeFfiDashaPeriod: FfiConverterRustBuffer<List<FfiDashaPeriod>> {
+    override fun read(buf: ByteBuffer): List<FfiDashaPeriod> {
+        val len = buf.getInt()
+        return List<FfiDashaPeriod>(len) {
+            FfiConverterTypeFfiDashaPeriod.read(buf)
+        }
+    }
+
+    override fun allocationSize(value: List<FfiDashaPeriod>): ULong {
+        val sizeForLength = 4UL
+        val sizeForItems = value.map { FfiConverterTypeFfiDashaPeriod.allocationSize(it) }.sum()
+        return sizeForLength + sizeForItems
+    }
+
+    override fun write(value: List<FfiDashaPeriod>, buf: ByteBuffer) {
+        buf.putInt(value.size)
+        value.iterator().forEach {
+            FfiConverterTypeFfiDashaPeriod.write(it, buf)
+        }
+    }
+}
+
+
+
+
+/**
+ * @suppress
+ */
+public object FfiConverterSequenceTypeFfiFixedStarConjunction: FfiConverterRustBuffer<List<FfiFixedStarConjunction>> {
+    override fun read(buf: ByteBuffer): List<FfiFixedStarConjunction> {
+        val len = buf.getInt()
+        return List<FfiFixedStarConjunction>(len) {
+            FfiConverterTypeFfiFixedStarConjunction.read(buf)
+        }
+    }
+
+    override fun allocationSize(value: List<FfiFixedStarConjunction>): ULong {
+        val sizeForLength = 4UL
+        val sizeForItems = value.map { FfiConverterTypeFfiFixedStarConjunction.allocationSize(it) }.sum()
+        return sizeForLength + sizeForItems
+    }
+
+    override fun write(value: List<FfiFixedStarConjunction>, buf: ByteBuffer) {
+        buf.putInt(value.size)
+        value.iterator().forEach {
+            FfiConverterTypeFfiFixedStarConjunction.write(it, buf)
+        }
+    }
+}
+
+
+
+
+/**
+ * @suppress
+ */
+public object FfiConverterSequenceTypeFfiFixedStarInfo: FfiConverterRustBuffer<List<FfiFixedStarInfo>> {
+    override fun read(buf: ByteBuffer): List<FfiFixedStarInfo> {
+        val len = buf.getInt()
+        return List<FfiFixedStarInfo>(len) {
+            FfiConverterTypeFfiFixedStarInfo.read(buf)
+        }
+    }
+
+    override fun allocationSize(value: List<FfiFixedStarInfo>): ULong {
+        val sizeForLength = 4UL
+        val sizeForItems = value.map { FfiConverterTypeFfiFixedStarInfo.allocationSize(it) }.sum()
+        return sizeForLength + sizeForItems
+    }
+
+    override fun write(value: List<FfiFixedStarInfo>, buf: ByteBuffer) {
+        buf.putInt(value.size)
+        value.iterator().forEach {
+            FfiConverterTypeFfiFixedStarInfo.write(it, buf)
+        }
+    }
+}
+
+
+
+
+/**
+ * @suppress
+ */
+public object FfiConverterSequenceTypeFfiHellenisticPlanetCondition: FfiConverterRustBuffer<List<FfiHellenisticPlanetCondition>> {
+    override fun read(buf: ByteBuffer): List<FfiHellenisticPlanetCondition> {
+        val len = buf.getInt()
+        return List<FfiHellenisticPlanetCondition>(len) {
+            FfiConverterTypeFfiHellenisticPlanetCondition.read(buf)
+        }
+    }
+
+    override fun allocationSize(value: List<FfiHellenisticPlanetCondition>): ULong {
+        val sizeForLength = 4UL
+        val sizeForItems = value.map { FfiConverterTypeFfiHellenisticPlanetCondition.allocationSize(it) }.sum()
+        return sizeForLength + sizeForItems
+    }
+
+    override fun write(value: List<FfiHellenisticPlanetCondition>, buf: ByteBuffer) {
+        buf.putInt(value.size)
+        value.iterator().forEach {
+            FfiConverterTypeFfiHellenisticPlanetCondition.write(it, buf)
+        }
+    }
+}
+
+
+
+
+/**
+ * @suppress
+ */
+public object FfiConverterSequenceTypeFfiHoraryQuestion: FfiConverterRustBuffer<List<FfiHoraryQuestion>> {
+    override fun read(buf: ByteBuffer): List<FfiHoraryQuestion> {
+        val len = buf.getInt()
+        return List<FfiHoraryQuestion>(len) {
+            FfiConverterTypeFfiHoraryQuestion.read(buf)
+        }
+    }
+
+    override fun allocationSize(value: List<FfiHoraryQuestion>): ULong {
+        val sizeForLength = 4UL
+        val sizeForItems = value.map { FfiConverterTypeFfiHoraryQuestion.allocationSize(it) }.sum()
+        return sizeForLength + sizeForItems
+    }
+
+    override fun write(value: List<FfiHoraryQuestion>, buf: ByteBuffer) {
+        buf.putInt(value.size)
+        value.iterator().forEach {
+            FfiConverterTypeFfiHoraryQuestion.write(it, buf)
+        }
+    }
+}
+
+
+
+
+/**
+ * @suppress
+ */
+public object FfiConverterSequenceTypeFfiHouseCuspDignity: FfiConverterRustBuffer<List<FfiHouseCuspDignity>> {
+    override fun read(buf: ByteBuffer): List<FfiHouseCuspDignity> {
+        val len = buf.getInt()
+        return List<FfiHouseCuspDignity>(len) {
+            FfiConverterTypeFfiHouseCuspDignity.read(buf)
+        }
+    }
+
+    override fun allocationSize(value: List<FfiHouseCuspDignity>): ULong {
+        val sizeForLength = 4UL
+        val sizeForItems = value.map { FfiConverterTypeFfiHouseCuspDignity.allocationSize(it) }.sum()
+        return sizeForLength + sizeForItems
+    }
+
+    override fun write(value: List<FfiHouseCuspDignity>, buf: ByteBuffer) {
+        buf.putInt(value.size)
+        value.iterator().forEach {
+            FfiConverterTypeFfiHouseCuspDignity.write(it, buf)
+        }
+    }
+}
+
+
+
+
+/**
+ * @suppress
+ */
+public object FfiConverterSequenceTypeFfiMutualReception: FfiConverterRustBuffer<List<FfiMutualReception>> {
+    override fun read(buf: ByteBuffer): List<FfiMutualReception> {
+        val len = buf.getInt()
+        return List<FfiMutualReception>(len) {
+            FfiConverterTypeFfiMutualReception.read(buf)
+        }
+    }
+
+    override fun allocationSize(value: List<FfiMutualReception>): ULong {
+        val sizeForLength = 4UL
+        val sizeForItems = value.map { FfiConverterTypeFfiMutualReception.allocationSize(it) }.sum()
+        return sizeForLength + sizeForItems
+    }
+
+    override fun write(value: List<FfiMutualReception>, buf: ByteBuffer) {
+        buf.putInt(value.size)
+        value.iterator().forEach {
+            FfiConverterTypeFfiMutualReception.write(it, buf)
+        }
+    }
+}
+
+
+
+
+/**
+ * @suppress
+ */
+public object FfiConverterSequenceTypeFfiPlanetDignity: FfiConverterRustBuffer<List<FfiPlanetDignity>> {
+    override fun read(buf: ByteBuffer): List<FfiPlanetDignity> {
+        val len = buf.getInt()
+        return List<FfiPlanetDignity>(len) {
+            FfiConverterTypeFfiPlanetDignity.read(buf)
+        }
+    }
+
+    override fun allocationSize(value: List<FfiPlanetDignity>): ULong {
+        val sizeForLength = 4UL
+        val sizeForItems = value.map { FfiConverterTypeFfiPlanetDignity.allocationSize(it) }.sum()
+        return sizeForLength + sizeForItems
+    }
+
+    override fun write(value: List<FfiPlanetDignity>, buf: ByteBuffer) {
+        buf.putInt(value.size)
+        value.iterator().forEach {
+            FfiConverterTypeFfiPlanetDignity.write(it, buf)
+        }
+    }
+}
+
+
+
+
+/**
+ * @suppress
+ */
+public object FfiConverterSequenceTypeFfiPlanetaryReturn: FfiConverterRustBuffer<List<FfiPlanetaryReturn>> {
+    override fun read(buf: ByteBuffer): List<FfiPlanetaryReturn> {
+        val len = buf.getInt()
+        return List<FfiPlanetaryReturn>(len) {
+            FfiConverterTypeFfiPlanetaryReturn.read(buf)
+        }
+    }
+
+    override fun allocationSize(value: List<FfiPlanetaryReturn>): ULong {
+        val sizeForLength = 4UL
+        val sizeForItems = value.map { FfiConverterTypeFfiPlanetaryReturn.allocationSize(it) }.sum()
+        return sizeForLength + sizeForItems
+    }
+
+    override fun write(value: List<FfiPlanetaryReturn>, buf: ByteBuffer) {
+        buf.putInt(value.size)
+        value.iterator().forEach {
+            FfiConverterTypeFfiPlanetaryReturn.write(it, buf)
+        }
+    }
+}
+
+
+
+
+/**
+ * @suppress
+ */
+public object FfiConverterSequenceTypeFfiPredictiveAspect: FfiConverterRustBuffer<List<FfiPredictiveAspect>> {
+    override fun read(buf: ByteBuffer): List<FfiPredictiveAspect> {
+        val len = buf.getInt()
+        return List<FfiPredictiveAspect>(len) {
+            FfiConverterTypeFfiPredictiveAspect.read(buf)
+        }
+    }
+
+    override fun allocationSize(value: List<FfiPredictiveAspect>): ULong {
+        val sizeForLength = 4UL
+        val sizeForItems = value.map { FfiConverterTypeFfiPredictiveAspect.allocationSize(it) }.sum()
+        return sizeForLength + sizeForItems
+    }
+
+    override fun write(value: List<FfiPredictiveAspect>, buf: ByteBuffer) {
+        buf.putInt(value.size)
+        value.iterator().forEach {
+            FfiConverterTypeFfiPredictiveAspect.write(it, buf)
+        }
+    }
+}
+
+
+
+
+/**
+ * @suppress
+ */
+public object FfiConverterSequenceTypeFfiPrimaryDirectionContact: FfiConverterRustBuffer<List<FfiPrimaryDirectionContact>> {
+    override fun read(buf: ByteBuffer): List<FfiPrimaryDirectionContact> {
+        val len = buf.getInt()
+        return List<FfiPrimaryDirectionContact>(len) {
+            FfiConverterTypeFfiPrimaryDirectionContact.read(buf)
+        }
+    }
+
+    override fun allocationSize(value: List<FfiPrimaryDirectionContact>): ULong {
+        val sizeForLength = 4UL
+        val sizeForItems = value.map { FfiConverterTypeFfiPrimaryDirectionContact.allocationSize(it) }.sum()
+        return sizeForLength + sizeForItems
+    }
+
+    override fun write(value: List<FfiPrimaryDirectionContact>, buf: ByteBuffer) {
+        buf.putInt(value.size)
+        value.iterator().forEach {
+            FfiConverterTypeFfiPrimaryDirectionContact.write(it, buf)
+        }
+    }
+}
+
+
+
+
+/**
+ * @suppress
+ */
+public object FfiConverterSequenceTypeFfiProfile: FfiConverterRustBuffer<List<FfiProfile>> {
+    override fun read(buf: ByteBuffer): List<FfiProfile> {
+        val len = buf.getInt()
+        return List<FfiProfile>(len) {
+            FfiConverterTypeFfiProfile.read(buf)
+        }
+    }
+
+    override fun allocationSize(value: List<FfiProfile>): ULong {
+        val sizeForLength = 4UL
+        val sizeForItems = value.map { FfiConverterTypeFfiProfile.allocationSize(it) }.sum()
+        return sizeForLength + sizeForItems
+    }
+
+    override fun write(value: List<FfiProfile>, buf: ByteBuffer) {
+        buf.putInt(value.size)
+        value.iterator().forEach {
+            FfiConverterTypeFfiProfile.write(it, buf)
+        }
+    }
+}
+
+
+
+
+/**
+ * @suppress
+ */
+public object FfiConverterSequenceTypeFfiProgressedBody: FfiConverterRustBuffer<List<FfiProgressedBody>> {
+    override fun read(buf: ByteBuffer): List<FfiProgressedBody> {
+        val len = buf.getInt()
+        return List<FfiProgressedBody>(len) {
+            FfiConverterTypeFfiProgressedBody.read(buf)
+        }
+    }
+
+    override fun allocationSize(value: List<FfiProgressedBody>): ULong {
+        val sizeForLength = 4UL
+        val sizeForItems = value.map { FfiConverterTypeFfiProgressedBody.allocationSize(it) }.sum()
+        return sizeForLength + sizeForItems
+    }
+
+    override fun write(value: List<FfiProgressedBody>, buf: ByteBuffer) {
+        buf.putInt(value.size)
+        value.iterator().forEach {
+            FfiConverterTypeFfiProgressedBody.write(it, buf)
+        }
+    }
+}
+
+
+
+
+/**
+ * @suppress
+ */
+public object FfiConverterSequenceTypeFfiReturnAspectContact: FfiConverterRustBuffer<List<FfiReturnAspectContact>> {
+    override fun read(buf: ByteBuffer): List<FfiReturnAspectContact> {
+        val len = buf.getInt()
+        return List<FfiReturnAspectContact>(len) {
+            FfiConverterTypeFfiReturnAspectContact.read(buf)
+        }
+    }
+
+    override fun allocationSize(value: List<FfiReturnAspectContact>): ULong {
+        val sizeForLength = 4UL
+        val sizeForItems = value.map { FfiConverterTypeFfiReturnAspectContact.allocationSize(it) }.sum()
+        return sizeForLength + sizeForItems
+    }
+
+    override fun write(value: List<FfiReturnAspectContact>, buf: ByteBuffer) {
+        buf.putInt(value.size)
+        value.iterator().forEach {
+            FfiConverterTypeFfiReturnAspectContact.write(it, buf)
+        }
+    }
+}
+
+
+
+
+/**
+ * @suppress
+ */
+public object FfiConverterSequenceTypeFfiSolarArcBody: FfiConverterRustBuffer<List<FfiSolarArcBody>> {
+    override fun read(buf: ByteBuffer): List<FfiSolarArcBody> {
+        val len = buf.getInt()
+        return List<FfiSolarArcBody>(len) {
+            FfiConverterTypeFfiSolarArcBody.read(buf)
+        }
+    }
+
+    override fun allocationSize(value: List<FfiSolarArcBody>): ULong {
+        val sizeForLength = 4UL
+        val sizeForItems = value.map { FfiConverterTypeFfiSolarArcBody.allocationSize(it) }.sum()
+        return sizeForLength + sizeForItems
+    }
+
+    override fun write(value: List<FfiSolarArcBody>, buf: ByteBuffer) {
+        buf.putInt(value.size)
+        value.iterator().forEach {
+            FfiConverterTypeFfiSolarArcBody.write(it, buf)
+        }
+    }
+}
+
+
+
+
+/**
+ * @suppress
+ */
+public object FfiConverterSequenceTypeFfiTraditionalAspect: FfiConverterRustBuffer<List<FfiTraditionalAspect>> {
+    override fun read(buf: ByteBuffer): List<FfiTraditionalAspect> {
+        val len = buf.getInt()
+        return List<FfiTraditionalAspect>(len) {
+            FfiConverterTypeFfiTraditionalAspect.read(buf)
+        }
+    }
+
+    override fun allocationSize(value: List<FfiTraditionalAspect>): ULong {
+        val sizeForLength = 4UL
+        val sizeForItems = value.map { FfiConverterTypeFfiTraditionalAspect.allocationSize(it) }.sum()
+        return sizeForLength + sizeForItems
+    }
+
+    override fun write(value: List<FfiTraditionalAspect>, buf: ByteBuffer) {
+        buf.putInt(value.size)
+        value.iterator().forEach {
+            FfiConverterTypeFfiTraditionalAspect.write(it, buf)
+        }
+    }
+}
+
+
+
+
+/**
+ * @suppress
+ */
+public object FfiConverterSequenceTypeFfiTransitContact: FfiConverterRustBuffer<List<FfiTransitContact>> {
+    override fun read(buf: ByteBuffer): List<FfiTransitContact> {
+        val len = buf.getInt()
+        return List<FfiTransitContact>(len) {
+            FfiConverterTypeFfiTransitContact.read(buf)
+        }
+    }
+
+    override fun allocationSize(value: List<FfiTransitContact>): ULong {
+        val sizeForLength = 4UL
+        val sizeForItems = value.map { FfiConverterTypeFfiTransitContact.allocationSize(it) }.sum()
+        return sizeForLength + sizeForItems
+    }
+
+    override fun write(value: List<FfiTransitContact>, buf: ByteBuffer) {
+        buf.putInt(value.size)
+        value.iterator().forEach {
+            FfiConverterTypeFfiTransitContact.write(it, buf)
+        }
+    }
+}
+
+
+
+
+/**
+ * @suppress
+ */
+public object FfiConverterSequenceTypeFfiVargaDefinition: FfiConverterRustBuffer<List<FfiVargaDefinition>> {
+    override fun read(buf: ByteBuffer): List<FfiVargaDefinition> {
+        val len = buf.getInt()
+        return List<FfiVargaDefinition>(len) {
+            FfiConverterTypeFfiVargaDefinition.read(buf)
+        }
+    }
+
+    override fun allocationSize(value: List<FfiVargaDefinition>): ULong {
+        val sizeForLength = 4UL
+        val sizeForItems = value.map { FfiConverterTypeFfiVargaDefinition.allocationSize(it) }.sum()
+        return sizeForLength + sizeForItems
+    }
+
+    override fun write(value: List<FfiVargaDefinition>, buf: ByteBuffer) {
+        buf.putInt(value.size)
+        value.iterator().forEach {
+            FfiConverterTypeFfiVargaDefinition.write(it, buf)
+        }
+    }
+}
+
+
+
+
+/**
+ * @suppress
+ */
+public object FfiConverterSequenceTypeFfiVargaPlacement: FfiConverterRustBuffer<List<FfiVargaPlacement>> {
+    override fun read(buf: ByteBuffer): List<FfiVargaPlacement> {
+        val len = buf.getInt()
+        return List<FfiVargaPlacement>(len) {
+            FfiConverterTypeFfiVargaPlacement.read(buf)
+        }
+    }
+
+    override fun allocationSize(value: List<FfiVargaPlacement>): ULong {
+        val sizeForLength = 4UL
+        val sizeForItems = value.map { FfiConverterTypeFfiVargaPlacement.allocationSize(it) }.sum()
+        return sizeForLength + sizeForItems
+    }
+
+    override fun write(value: List<FfiVargaPlacement>, buf: ByteBuffer) {
+        buf.putInt(value.size)
+        value.iterator().forEach {
+            FfiConverterTypeFfiVargaPlacement.write(it, buf)
+        }
+    }
+}
+
+
+
+
+/**
+ * @suppress
+ */
+public object FfiConverterSequenceTypeFfiVedicArudhaPada: FfiConverterRustBuffer<List<FfiVedicArudhaPada>> {
+    override fun read(buf: ByteBuffer): List<FfiVedicArudhaPada> {
+        val len = buf.getInt()
+        return List<FfiVedicArudhaPada>(len) {
+            FfiConverterTypeFfiVedicArudhaPada.read(buf)
+        }
+    }
+
+    override fun allocationSize(value: List<FfiVedicArudhaPada>): ULong {
+        val sizeForLength = 4UL
+        val sizeForItems = value.map { FfiConverterTypeFfiVedicArudhaPada.allocationSize(it) }.sum()
+        return sizeForLength + sizeForItems
+    }
+
+    override fun write(value: List<FfiVedicArudhaPada>, buf: ByteBuffer) {
+        buf.putInt(value.size)
+        value.iterator().forEach {
+            FfiConverterTypeFfiVedicArudhaPada.write(it, buf)
+        }
+    }
+}
+
+
+
+
+/**
+ * @suppress
+ */
+public object FfiConverterSequenceTypeFfiVedicDrishti: FfiConverterRustBuffer<List<FfiVedicDrishti>> {
+    override fun read(buf: ByteBuffer): List<FfiVedicDrishti> {
+        val len = buf.getInt()
+        return List<FfiVedicDrishti>(len) {
+            FfiConverterTypeFfiVedicDrishti.read(buf)
+        }
+    }
+
+    override fun allocationSize(value: List<FfiVedicDrishti>): ULong {
+        val sizeForLength = 4UL
+        val sizeForItems = value.map { FfiConverterTypeFfiVedicDrishti.allocationSize(it) }.sum()
+        return sizeForLength + sizeForItems
+    }
+
+    override fun write(value: List<FfiVedicDrishti>, buf: ByteBuffer) {
+        buf.putInt(value.size)
+        value.iterator().forEach {
+            FfiConverterTypeFfiVedicDrishti.write(it, buf)
+        }
+    }
+}
+
+
+
+
+/**
+ * @suppress
+ */
+public object FfiConverterSequenceTypeFfiVedicKaraka: FfiConverterRustBuffer<List<FfiVedicKaraka>> {
+    override fun read(buf: ByteBuffer): List<FfiVedicKaraka> {
+        val len = buf.getInt()
+        return List<FfiVedicKaraka>(len) {
+            FfiConverterTypeFfiVedicKaraka.read(buf)
+        }
+    }
+
+    override fun allocationSize(value: List<FfiVedicKaraka>): ULong {
+        val sizeForLength = 4UL
+        val sizeForItems = value.map { FfiConverterTypeFfiVedicKaraka.allocationSize(it) }.sum()
+        return sizeForLength + sizeForItems
+    }
+
+    override fun write(value: List<FfiVedicKaraka>, buf: ByteBuffer) {
+        buf.putInt(value.size)
+        value.iterator().forEach {
+            FfiConverterTypeFfiVedicKaraka.write(it, buf)
+        }
+    }
+}
+
+
+
+
+/**
+ * @suppress
+ */
+public object FfiConverterSequenceTypeFfiVedicPlanet: FfiConverterRustBuffer<List<FfiVedicPlanet>> {
+    override fun read(buf: ByteBuffer): List<FfiVedicPlanet> {
+        val len = buf.getInt()
+        return List<FfiVedicPlanet>(len) {
+            FfiConverterTypeFfiVedicPlanet.read(buf)
+        }
+    }
+
+    override fun allocationSize(value: List<FfiVedicPlanet>): ULong {
+        val sizeForLength = 4UL
+        val sizeForItems = value.map { FfiConverterTypeFfiVedicPlanet.allocationSize(it) }.sum()
+        return sizeForLength + sizeForItems
+    }
+
+    override fun write(value: List<FfiVedicPlanet>, buf: ByteBuffer) {
+        buf.putInt(value.size)
+        value.iterator().forEach {
+            FfiConverterTypeFfiVedicPlanet.write(it, buf)
+        }
+    }
+}
+
+
+
+
+/**
+ * @suppress
+ */
+public object FfiConverterSequenceTypeFfiWesternAspect: FfiConverterRustBuffer<List<FfiWesternAspect>> {
+    override fun read(buf: ByteBuffer): List<FfiWesternAspect> {
+        val len = buf.getInt()
+        return List<FfiWesternAspect>(len) {
+            FfiConverterTypeFfiWesternAspect.read(buf)
+        }
+    }
+
+    override fun allocationSize(value: List<FfiWesternAspect>): ULong {
+        val sizeForLength = 4UL
+        val sizeForItems = value.map { FfiConverterTypeFfiWesternAspect.allocationSize(it) }.sum()
+        return sizeForLength + sizeForItems
+    }
+
+    override fun write(value: List<FfiWesternAspect>, buf: ByteBuffer) {
+        buf.putInt(value.size)
+        value.iterator().forEach {
+            FfiConverterTypeFfiWesternAspect.write(it, buf)
+        }
+    }
+}
+
+
+
+
+/**
+ * @suppress
+ */
+public object FfiConverterSequenceTypeFfiWesternNode: FfiConverterRustBuffer<List<FfiWesternNode>> {
+    override fun read(buf: ByteBuffer): List<FfiWesternNode> {
+        val len = buf.getInt()
+        return List<FfiWesternNode>(len) {
+            FfiConverterTypeFfiWesternNode.read(buf)
+        }
+    }
+
+    override fun allocationSize(value: List<FfiWesternNode>): ULong {
+        val sizeForLength = 4UL
+        val sizeForItems = value.map { FfiConverterTypeFfiWesternNode.allocationSize(it) }.sum()
+        return sizeForLength + sizeForItems
+    }
+
+    override fun write(value: List<FfiWesternNode>, buf: ByteBuffer) {
+        buf.putInt(value.size)
+        value.iterator().forEach {
+            FfiConverterTypeFfiWesternNode.write(it, buf)
+        }
+    }
+}
+
+
+
+
+/**
+ * @suppress
+ */
+public object FfiConverterSequenceTypeFfiWesternPlanet: FfiConverterRustBuffer<List<FfiWesternPlanet>> {
+    override fun read(buf: ByteBuffer): List<FfiWesternPlanet> {
+        val len = buf.getInt()
+        return List<FfiWesternPlanet>(len) {
+            FfiConverterTypeFfiWesternPlanet.read(buf)
+        }
+    }
+
+    override fun allocationSize(value: List<FfiWesternPlanet>): ULong {
+        val sizeForLength = 4UL
+        val sizeForItems = value.map { FfiConverterTypeFfiWesternPlanet.allocationSize(it) }.sum()
+        return sizeForLength + sizeForItems
+    }
+
+    override fun write(value: List<FfiWesternPlanet>, buf: ByteBuffer) {
+        buf.putInt(value.size)
+        value.iterator().forEach {
+            FfiConverterTypeFfiWesternPlanet.write(it, buf)
+        }
+    }
+}
+
+
+
+
+/**
+ * @suppress
+ */
+public object FfiConverterMapStringTypeFfiVargaChart: FfiConverterRustBuffer<Map<kotlin.String, FfiVargaChart>> {
+    override fun read(buf: ByteBuffer): Map<kotlin.String, FfiVargaChart> {
+        val len = buf.getInt()
+        return buildMap<kotlin.String, FfiVargaChart>(len) {
+            repeat(len) {
+                val k = FfiConverterString.read(buf)
+                val v = FfiConverterTypeFfiVargaChart.read(buf)
+                this[k] = v
+            }
+        }
+    }
+
+    override fun allocationSize(value: Map<kotlin.String, FfiVargaChart>): ULong {
+        val spaceForMapSize = 4UL
+        val spaceForChildren = value.map { (k, v) ->
+            FfiConverterString.allocationSize(k) +
+            FfiConverterTypeFfiVargaChart.allocationSize(v)
+        }.sum()
+        return spaceForMapSize + spaceForChildren
+    }
+
+    override fun write(value: Map<kotlin.String, FfiVargaChart>, buf: ByteBuffer) {
+        buf.putInt(value.size)
+        // The parens on `(k, v)` here ensure we're calling the right method,
+        // which is important for compatibility with older android devices.
+        // Ref https://blog.danlew.net/2017/03/16/kotlin-puzzler-whose-line-is-it-anyways/
+        value.forEach { (k, v) ->
+            FfiConverterString.write(k, buf)
+            FfiConverterTypeFfiVargaChart.write(v, buf)
+        }
+    }
 } fun `fortuneBackendVersion`(): kotlin.String {
             return FfiConverterString.lift(
     uniffiRustCall() { _status ->
     UniffiLib.uniffi_fortune_backend_fn_func_fortune_backend_version(
+    
+        _status)
+}
+    )
+    }
+    
+
+        /**
+         * Compute completed age between `birth` and `target` dates via `fortune-core`.
+         */ fun `fortuneCompletedAge`(`birth`: FfiCalendarDate, `target`: FfiCalendarDate): kotlin.Int {
+            return FfiConverterInt.lift(
+    uniffiRustCall() { _status ->
+    UniffiLib.uniffi_fortune_backend_fn_func_fortune_completed_age(
+    
+        
+        FfiConverterTypeFfiCalendarDate.lower(`birth`),
+        FfiConverterTypeFfiCalendarDate.lower(`target`),_status)
+}
+    )
+    }
+    
+
+        /**
+         * Validate calendar date/time and observer coordinates via `fortune-backend` rules.
+         */
+    @Throws(FortuneBackendFfiException::class) fun `fortuneValidateDatetimeAndCoords`(`input`: FfiDateTimeCoordsInput)
+        = 
+    uniffiRustCallWithError(FortuneBackendFfiException) { _status ->
+    UniffiLib.uniffi_fortune_backend_fn_func_fortune_validate_datetime_and_coords(
+    
+        
+        FfiConverterTypeFfiDateTimeCoordsInput.lower(`input`),_status)
+}
+    
+    
+
+        /**
+         * Return canonical 19 divisional chart definitions (`D1..D60`) from Rust single source of truth.
+         */ fun `fortuneVargaDefinitions`(): List<FfiVargaDefinition> {
+            return FfiConverterSequenceTypeFfiVargaDefinition.lift(
+    uniffiRustCall() { _status ->
+    UniffiLib.uniffi_fortune_backend_fn_func_fortune_varga_definitions(
+    
+        _status)
+}
+    )
+    }
+    
+
+        /**
+         * Return canonical 12 sidereal Rashi short names (`Mesha`..`Meena`) from Rust single source of truth.
+         */ fun `fortuneVedicRashiNames`(): List<kotlin.String> {
+            return FfiConverterSequenceString.lift(
+    uniffiRustCall() { _status ->
+    UniffiLib.uniffi_fortune_backend_fn_func_fortune_vedic_rashi_names(
+    
+        _status)
+}
+    )
+    }
+    
+
+        /**
+         * Return canonical 12 tropical zodiac sign names (`Aries`..`Pisces`) from Rust single source of truth.
+         */ fun `fortuneZodiacSignNames`(): List<kotlin.String> {
+            return FfiConverterSequenceString.lift(
+    uniffiRustCall() { _status ->
+    UniffiLib.uniffi_fortune_backend_fn_func_fortune_zodiac_sign_names(
     
         _status)
 }

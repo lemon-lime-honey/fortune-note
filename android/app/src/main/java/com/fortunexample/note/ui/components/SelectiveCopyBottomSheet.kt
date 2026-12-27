@@ -19,15 +19,16 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.fortunexample.note.data.*
 import com.fortunexample.note.ui.theme.*
+import kotlinx.coroutines.launch
 
 data class SelectiveCopyPayload(
     val profile: ProfileDto,
+    val profileRepository: ProfileDataSource,
+    val houseSystem: String? = null,
     val saju: SajuChartData? = null,
     val western: WesternChartData? = null,
     val predictive: PredictiveSuiteData? = null,
-    val vedic: VedicChartData? = null,
-    val timezoneId: String = profile.timezone_id,
-    val utcOffsetHours: Double? = null
+    val vedic: VedicChartData? = null
 )
 
 data class SelectiveCopyOptions(
@@ -79,6 +80,57 @@ data class SelectiveCopyOptions(
     }
 }
 
+private suspend fun exportSelectiveMarkdownFromRust(
+    payload: SelectiveCopyPayload,
+    selectedDomainTab: Int,
+    options: SelectiveCopyOptions
+): Result<String> = when (selectedDomainTab) {
+    0 -> payload.profileRepository.exportSajuMarkdownSelective(
+        id = payload.profile.id,
+        options = SajuMarkdownOptionsDto(
+            includeMeta = options.incMeta,
+            includePillars = options.incSajuPillars,
+            includeDaeun = options.incSajuDaeun
+        )
+    )
+    1 -> {
+        val targetDate = payload.predictive?.let {
+            CalendarDateDto(year = it.targetYear, month = it.targetMonth, day = it.targetDay)
+        }
+        payload.profileRepository.exportWesternMarkdownSelective(
+            id = payload.profile.id,
+            houseSystem = payload.houseSystem,
+            targetDate = targetDate,
+            options = WesternMarkdownOptionsDto(
+                includeMeta = options.incMeta,
+                includePlanets = options.incWesternPlanets,
+                includeAspects = options.incWesternAspects,
+                includeDignities = options.incWesternDignities,
+                includeMoon = options.incWesternMoon,
+                includeHours = options.incWesternHours,
+                includeDynamicAspects = options.incWesternDynamicAspects,
+                includeReceptions = options.incWesternReceptions,
+                includeStars = options.incWesternStars,
+                includeParts = options.incWesternParts,
+                includeProfection = options.incWesternProfection && targetDate != null,
+                includeReturns = options.incWesternReturns && targetDate != null,
+                includeProgressions = options.incWesternProgressions && targetDate != null,
+                includeTransitsDirections = options.incWesternTransitsDirections && targetDate != null
+            )
+        )
+    }
+    else -> payload.profileRepository.exportVedicMarkdownSelective(
+        id = payload.profile.id,
+        options = VedicMarkdownOptionsDto(
+            includeMeta = options.incMeta,
+            includeRasi = options.incVedicRasi,
+            includeIndicators = options.incVedicIndicators,
+            includeVargas = options.incVedicVargas,
+            includeDasha = options.incVedicDasha
+        )
+    )
+}
+
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun SelectiveCopyBottomSheet(
@@ -96,7 +148,9 @@ fun SelectiveCopyBottomSheet(
     if (!isOpen || !isReady) return
 
     val context = LocalContext.current
+    val scope = rememberCoroutineScope()
     var options by remember { mutableStateOf(SelectiveCopyOptions.allSelected()) }
+    var isExporting by remember { mutableStateOf(false) }
 
     ModalBottomSheet(
         onDismissRequest = onDismiss,
@@ -145,12 +199,22 @@ fun SelectiveCopyBottomSheet(
             Spacer(modifier = Modifier.height(16.dp))
 
             Button(
+                enabled = !isExporting,
                 onClick = {
-                    val markdown = generateSelectiveMarkdown(payload, selectedDomainTab, options)
-                    val clipboard = context.getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
-                    clipboard.setPrimaryClip(ClipData.newPlainText("Fortune Note Data", markdown))
-                    Toast.makeText(context, "선택한 데이터가 클립보드에 복사되었습니다.", Toast.LENGTH_SHORT).show()
-                    onDismiss()
+                    scope.launch {
+                        isExporting = true
+                        exportSelectiveMarkdownFromRust(payload, selectedDomainTab, options)
+                            .onSuccess { markdown ->
+                                val clipboard = context.getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
+                                clipboard.setPrimaryClip(ClipData.newPlainText("Fortune Note Data", markdown))
+                                Toast.makeText(context, "선택한 데이터가 클립보드에 복사되었습니다.", Toast.LENGTH_SHORT).show()
+                                onDismiss()
+                            }
+                            .onFailure { err ->
+                                Toast.makeText(context, err.message ?: "마크다운 생성에 실패했습니다.", Toast.LENGTH_LONG).show()
+                            }
+                        isExporting = false
+                    }
                 },
                 modifier = Modifier
                     .fillMaxWidth()
@@ -194,7 +258,7 @@ private fun WesternCopyCheckboxes(
     isPredictiveLoading: Boolean,
     onChange: (SelectiveCopyOptions) -> Unit
 ) {
-    val isWholeSign = isWholeSignHouseSystem(payload.western)
+    val isWholeSign = isWholeSignHouseSystem(payload.western, payload.houseSystem)
     if (isWholeSign) {
         CopyCheckboxItem("천체 및 홀사인 하우스 배치 (Whole Sign Placements)", options.incWesternPlanets) { onChange(options.copy(incWesternPlanets = it)) }
         CopyCheckboxItem("메이저 애스펙트 (Major Aspects)", options.incWesternAspects) { onChange(options.copy(incWesternAspects = it)) }
@@ -218,8 +282,8 @@ private fun WesternCopyCheckboxes(
         Spacer(modifier = Modifier.height(6.dp))
         HorizontalDivider(color = BorderColor, thickness = 0.5.dp)
         Spacer(modifier = Modifier.height(6.dp))
-        CopyCheckboxItem("연간 프로펙션 (Annual Profection · ${pred.target_year})", options.incWesternProfection) { onChange(options.copy(incWesternProfection = it)) }
-        CopyCheckboxItem("태양 및 행성 회귀 (Solar & Planetary Returns · ${pred.target_year})", options.incWesternReturns) { onChange(options.copy(incWesternReturns = it)) }
+        CopyCheckboxItem("연간 프로펙션 (Annual Profection · ${pred.targetYear})", options.incWesternProfection) { onChange(options.copy(incWesternProfection = it)) }
+        CopyCheckboxItem("태양 및 행성 회귀 (Solar & Planetary Returns · ${pred.targetYear})", options.incWesternReturns) { onChange(options.copy(incWesternReturns = it)) }
         CopyCheckboxItem("솔라 아크 및 세컨더리 프로그레션 (Solar Arc & Progressions)", options.incWesternProgressions) { onChange(options.copy(incWesternProgressions = it)) }
         CopyCheckboxItem("트랜짓 및 프라이머리 디렉션 (Transits & Primary Directions)", options.incWesternTransitsDirections) { onChange(options.copy(incWesternTransitsDirections = it)) }
     } else if (isPredictiveLoading) {

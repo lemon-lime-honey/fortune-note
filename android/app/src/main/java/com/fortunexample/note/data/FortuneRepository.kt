@@ -2,7 +2,6 @@ package com.fortunexample.note.data
 
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
-import kotlinx.serialization.json.Json
 import uniffi.fortune_backend.FortuneClient
 
 interface ProfileDataSource {
@@ -17,6 +16,20 @@ interface ProfileDataSource {
         id: String,
         request: PredictiveSuiteRequestDto
     ): Result<PredictiveSuiteData>
+    suspend fun exportSajuMarkdownSelective(
+        id: String,
+        options: SajuMarkdownOptionsDto
+    ): Result<String>
+    suspend fun exportWesternMarkdownSelective(
+        id: String,
+        houseSystem: String?,
+        targetDate: CalendarDateDto?,
+        options: WesternMarkdownOptionsDto
+    ): Result<String>
+    suspend fun exportVedicMarkdownSelective(
+        id: String,
+        options: VedicMarkdownOptionsDto
+    ): Result<String>
 }
 
 interface HoraryDataSource {
@@ -24,9 +37,7 @@ interface HoraryDataSource {
     suspend fun updateHorary(id: String, request: UpdateHoraryRequest): Result<HoraryDto>
     suspend fun listHorary(category: String? = null, querentId: String? = null): Result<List<HoraryDto>>
     suspend fun deleteHorary(id: String): Result<Boolean>
-    suspend fun calculateChart(id: String): Result<FortuneChartOutput>
-    suspend fun exportWesternMarkdown(id: String): Result<String>
-    suspend fun exportPrashnaMarkdown(id: String): Result<String>
+    suspend fun calculateDetailBundle(id: String, houseSystem: String? = null): Result<HoraryDetailBundleDto>
 }
 
 interface BackupDataSource {
@@ -35,116 +46,84 @@ interface BackupDataSource {
 }
 
 private class RustProfileDataSource(
-    private val client: FortuneClient,
-    private val json: Json
+    private val client: FortuneClient
 ) : ProfileDataSource {
     override suspend fun createProfile(request: CreateProfileRequest): Result<ProfileDto> =
-        withContext(Dispatchers.IO) {
-            runCatching {
-                val reqJson = json.encodeToString(CreateProfileRequest.serializer(), request)
-                json.decodeFromString(ProfileDto.serializer(), client.createProfile(reqJson))
-            }
-        }
+        withContext(Dispatchers.IO) { runCatching { client.createProfile(request) } }
 
     override suspend fun updateProfile(id: String, request: UpdateProfileRequest): Result<ProfileDto> =
-        withContext(Dispatchers.IO) {
-            runCatching {
-                val reqJson = json.encodeToString(CreateProfileRequest.serializer(), request)
-                json.decodeFromString(ProfileDto.serializer(), client.updateProfile(id, reqJson))
-            }
-        }
+        withContext(Dispatchers.IO) { runCatching { client.updateProfile(id, request) } }
 
     override suspend fun listProfiles(search: String?): Result<List<ProfileDto>> =
-        withContext(Dispatchers.IO) {
-            runCatching { json.decodeFromString<List<ProfileDto>>(client.listProfiles(search)) }
-        }
+        withContext(Dispatchers.IO) { runCatching { client.listProfiles(search) } }
 
     override suspend fun deleteProfile(id: String): Result<Boolean> =
         withContext(Dispatchers.IO) { runCatching { client.deleteProfile(id) } }
 
     override suspend fun calculateSaju(id: String): Result<SajuCalculationOutputDto> =
-        withContext(Dispatchers.IO) {
-            runCatching {
-                json.decodeFromString(SajuCalculationOutputDto.serializer(), client.calculateProfileSaju(id))
-            }
-        }
+        withContext(Dispatchers.IO) { runCatching { client.calculateProfileSaju(id) } }
 
     override suspend fun calculateWestern(
         id: String,
         houseSystem: String?
-    ): Result<WesternCalculationOutputDto> = withContext(Dispatchers.IO) {
-        runCatching {
-            json.decodeFromString(
-                WesternCalculationOutputDto.serializer(),
-                client.calculateProfileWestern(id, houseSystem)
-            )
-        }
-    }
+    ): Result<WesternCalculationOutputDto> =
+        withContext(Dispatchers.IO) { runCatching { client.calculateProfileWestern(id, houseSystem) } }
 
     override suspend fun calculateVedic(id: String): Result<VedicCalculationOutputDto> =
-        withContext(Dispatchers.IO) {
-            runCatching {
-                json.decodeFromString(VedicCalculationOutputDto.serializer(), client.calculateProfileVedic(id))
-            }
-        }
+        withContext(Dispatchers.IO) { runCatching { client.calculateProfileVedic(id) } }
 
     override suspend fun calculatePredictiveSuite(
         id: String,
         request: PredictiveSuiteRequestDto
-    ): Result<PredictiveSuiteData> = withContext(Dispatchers.IO) {
-        runCatching {
-            val reqJson = json.encodeToString(PredictiveSuiteRequestDto.serializer(), request)
-            val resJson = client.calculateProfilePredictiveSuite(id, reqJson)
-            json.decodeFromString(PredictiveSuiteData.serializer(), resJson)
-        }
+    ): Result<PredictiveSuiteData> =
+        withContext(Dispatchers.IO) { runCatching { client.calculateProfilePredictiveSuite(id, request) } }
+
+    override suspend fun exportSajuMarkdownSelective(
+        id: String,
+        options: SajuMarkdownOptionsDto
+    ): Result<String> =
+        withContext(Dispatchers.IO) { runCatching { client.exportProfileSajuMarkdownSelective(id, options) } }
+
+    override suspend fun exportWesternMarkdownSelective(
+        id: String,
+        houseSystem: String?,
+        targetDate: CalendarDateDto?,
+        options: WesternMarkdownOptionsDto
+    ): Result<String> = withContext(Dispatchers.IO) {
+        runCatching { client.exportProfileWesternMarkdownSelective(id, houseSystem, targetDate, options) }
     }
+
+    override suspend fun exportVedicMarkdownSelective(
+        id: String,
+        options: VedicMarkdownOptionsDto
+    ): Result<String> =
+        withContext(Dispatchers.IO) { runCatching { client.exportProfileVedicMarkdownSelective(id, options) } }
 }
 
 private class RustHoraryDataSource(
-    private val client: FortuneClient,
-    private val json: Json
+    private val client: FortuneClient
 ) : HoraryDataSource {
     override suspend fun createHorary(request: CreateHoraryRequest): Result<HoraryDto> =
-        withContext(Dispatchers.IO) {
-            runCatching {
-                val reqJson = json.encodeToString(CreateHoraryRequest.serializer(), request)
-                json.decodeFromString(HoraryDto.serializer(), client.createHorary(reqJson))
-            }
-        }
+        withContext(Dispatchers.IO) { runCatching { client.createHorary(request) } }
 
     override suspend fun updateHorary(id: String, request: UpdateHoraryRequest): Result<HoraryDto> =
-        withContext(Dispatchers.IO) {
-            runCatching {
-                val reqJson = json.encodeToString(CreateHoraryRequest.serializer(), request)
-                json.decodeFromString(HoraryDto.serializer(), client.updateHorary(id, reqJson))
-            }
-        }
+        withContext(Dispatchers.IO) { runCatching { client.updateHorary(id, request) } }
 
     override suspend fun listHorary(category: String?, querentId: String?): Result<List<HoraryDto>> =
-        withContext(Dispatchers.IO) {
-            runCatching { json.decodeFromString<List<HoraryDto>>(client.listHorary(category, querentId)) }
-        }
+        withContext(Dispatchers.IO) { runCatching { client.listHorary(category, querentId) } }
 
     override suspend fun deleteHorary(id: String): Result<Boolean> =
         withContext(Dispatchers.IO) { runCatching { client.deleteHorary(id) } }
 
-    override suspend fun calculateChart(id: String): Result<FortuneChartOutput> =
-        withContext(Dispatchers.IO) {
-            runCatching {
-                json.decodeFromString(FortuneChartOutput.serializer(), client.calculateHoraryChart(id))
-            }
-        }
-
-    override suspend fun exportWesternMarkdown(id: String): Result<String> =
-        withContext(Dispatchers.IO) { runCatching { client.exportHoraryWesternMarkdown(id) } }
-
-    override suspend fun exportPrashnaMarkdown(id: String): Result<String> =
-        withContext(Dispatchers.IO) { runCatching { client.exportPrashnaVedicMarkdown(id) } }
+    override suspend fun calculateDetailBundle(
+        id: String,
+        houseSystem: String?
+    ): Result<HoraryDetailBundleDto> =
+        withContext(Dispatchers.IO) { runCatching { client.calculateHoraryDetailBundle(id, houseSystem) } }
 }
 
 private class RustBackupDataSource(
-    private val client: FortuneClient,
-    private val json: Json
+    private val client: FortuneClient
 ) : BackupDataSource {
     override suspend fun exportBackupJson(): Result<String> =
         withContext(Dispatchers.IO) { runCatching { client.exportBackupJson() } }
@@ -152,24 +131,14 @@ private class RustBackupDataSource(
     override suspend fun importBackupJson(
         jsonStr: String,
         replaceExisting: Boolean
-    ): Result<ImportSummaryDto> = withContext(Dispatchers.IO) {
-        runCatching {
-            val resJson = client.importBackupJson(jsonStr, replaceExisting)
-            json.decodeFromString(ImportSummaryDto.serializer(), resJson)
-        }
-    }
+    ): Result<ImportSummaryDto> =
+        withContext(Dispatchers.IO) { runCatching { client.importBackupJson(jsonStr, replaceExisting) } }
 }
 
 class FortuneRepository(
     client: FortuneClient
 ) {
-    private val json = Json {
-        ignoreUnknownKeys = true
-        isLenient = true
-        encodeDefaults = true
-    }
-
-    val profiles: ProfileDataSource = RustProfileDataSource(client, json)
-    val horary: HoraryDataSource = RustHoraryDataSource(client, json)
-    val backup: BackupDataSource = RustBackupDataSource(client, json)
+    val profiles: ProfileDataSource = RustProfileDataSource(client)
+    val horary: HoraryDataSource = RustHoraryDataSource(client)
+    val backup: BackupDataSource = RustBackupDataSource(client)
 }

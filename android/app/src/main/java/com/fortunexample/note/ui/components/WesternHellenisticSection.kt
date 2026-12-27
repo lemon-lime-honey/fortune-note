@@ -24,8 +24,8 @@ internal fun HellenisticSubSection(h: HellenisticData) {
             lots = h.lots,
             copyLabel = "Hellenistic Lots"
         )
-        h.prenatal_syzygy?.let { PrenatalSyzygyCard(it) }
-        FixedStarConjunctionsCard(h.fixed_star_conjunctions)
+        h.prenatalSyzygy?.let { PrenatalSyzygyCard(it) }
+        FixedStarConjunctionsCard(h.fixedStarConjunctions)
     }
 }
 
@@ -35,16 +35,16 @@ private fun HellenisticAnglesCard(h: HellenisticData) {
         title = "Hellenistic Angles (Whole Sign)",
         headerAction = {
             SectionCopyButton("Hellenistic Angles") {
-                "ASC: ${formatSignAndDeg(h.angles.ascendant_sign, h.angles.ascendant_degree)} (H1) | " +
-                    "MC: ${formatSignAndDeg(h.angles.midheaven_sign, h.angles.midheaven_degree)} (H${h.angles.midheaven_house})"
+                "ASC: ${formatSignAndDeg(h.angles.ascendantSign, h.angles.ascendantDegree)} (H1) | " +
+                    "MC: ${formatSignAndDeg(h.angles.midheavenSign, h.angles.midheavenDegree)} (H${h.angles.midheavenHouse})"
             }
         }
     ) {
         CompactMetricGrid(
             items = listOf(
-                MetricTileItem("ASCENDANT", formatSignAndDeg(h.angles.ascendant_sign, h.angles.ascendant_degree), "H1"),
-                MetricTileItem("MIDHEAVEN", formatSignAndDeg(h.angles.midheaven_sign, h.angles.midheaven_degree), "H${h.angles.midheaven_house}"),
-                MetricTileItem("MC IN 10TH", if (h.angles.is_mc_in_10th) "YES" else "NO (H${h.angles.midheaven_house})")
+                MetricTileItem("ASCENDANT", formatSignAndDeg(h.angles.ascendantSign, h.angles.ascendantDegree), "H1"),
+                MetricTileItem("MIDHEAVEN", formatSignAndDeg(h.angles.midheavenSign, h.angles.midheavenDegree), "H${h.angles.midheavenHouse}"),
+                MetricTileItem("MC IN 10TH", if (h.angles.isMcIn10th) "YES" else "NO (H${h.angles.midheavenHouse})")
             ),
             columns = 3
         )
@@ -53,7 +53,7 @@ private fun HellenisticAnglesCard(h: HellenisticData) {
 
 @Composable
 private fun HellenisticConditionsCard(h: HellenisticData) {
-    if (h.planet_conditions.isEmpty()) return
+    if (h.planetConditions.isEmpty()) return
     AstroPanelCard(
         title = "Planetary Conditions, Egyptian Bounds & Triplicity",
         contentPadding = PaddingValues(0.dp),
@@ -61,12 +61,12 @@ private fun HellenisticConditionsCard(h: HellenisticData) {
             SectionCopyButton("Hellenistic Conditions") {
                 buildString {
                     appendLine("[Hellenistic Conditions, Bounds & Triplicity]")
-                    h.planet_conditions.forEach { pc ->
-                        val tripTag = if (pc.is_in_triplicity) " · In Triplicity" else ""
-                        val lordTag = if (pc.is_ruler_of_asc) " · Lord of ASC" else ""
+                    h.planetConditions.forEach { pc ->
+                        val tripTag = if (pc.isInTriplicity) " · In Triplicity" else ""
+                        val lordTag = if (pc.isRulerOfAsc) " · Lord of ASC" else ""
                         appendLine(
-                            "${bodyCode(pc.name)} (${formatSignAndDeg(pc.sign_index, pc.sign_degree)}, H${pc.house_number}): " +
-                                "${pc.condition_label}, Bound ${bodyCode(pc.bound_ruler)}$tripTag$lordTag"
+                            "${bodyCode(pc.name)} (${formatSignAndDeg(pc.signIndex, pc.signDegree)}, H${pc.houseNumber}): " +
+                                "${pc.conditionLabel}, Bound ${bodyCode(pc.boundRuler)}$tripTag$lordTag"
                         )
                     }
                 }.trimEnd()
@@ -82,26 +82,26 @@ private fun HellenisticConditionsCard(h: HellenisticData) {
             TableColSpec("CONDITION", 1.35f, TextAlign.End)
         )
         AstroTableHeader(cols)
-        h.planet_conditions.forEachIndexed { idx, pc ->
+        h.planetConditions.forEachIndexed { idx, pc ->
             val condColor = when {
-                pc.is_in_domicile || pc.is_in_exaltation -> CelestialBlue
-                pc.is_in_fall -> CrimsonAlert
+                pc.isInDomicile || pc.isInExaltation -> CelestialBlue
+                pc.isInFall -> CrimsonAlert
                 else -> TextSecondary
             }
             AstroTableRow(
                 columns = cols,
                 striped = idx % 2 == 1,
                 cells = listOf(
-                    TableCellData(bodyCode(pc.name), if (pc.is_ruler_of_asc) CelestialBlue else TextPrimary, FontWeight.Bold),
-                    TableCellData(formatSignAndDeg(pc.sign_index, pc.sign_degree), TextPrimary),
-                    TableCellData("${pc.house_number}", TextSecondary),
-                    TableCellData(if (pc.bound_ruler.isNotBlank()) bodyCode(pc.bound_ruler) else "-", TextSecondary),
+                    TableCellData(bodyCode(pc.name), if (pc.isRulerOfAsc) CelestialBlue else TextPrimary, FontWeight.Bold),
+                    TableCellData(formatSignAndDeg(pc.signIndex, pc.signDegree), TextPrimary),
+                    TableCellData("${pc.houseNumber}", TextSecondary),
+                    TableCellData(if (pc.boundRuler.isNotBlank()) bodyCode(pc.boundRuler) else "-", TextSecondary),
                     TableCellData(
-                        text = if (pc.is_in_triplicity) "YES" else "-",
-                        color = if (pc.is_in_triplicity) CelestialBlue else TextSecondary,
-                        fontWeight = if (pc.is_in_triplicity) FontWeight.Bold else FontWeight.Normal
+                        text = if (pc.isInTriplicity) "YES" else "-",
+                        color = if (pc.isInTriplicity) CelestialBlue else TextSecondary,
+                        fontWeight = if (pc.isInTriplicity) FontWeight.Bold else FontWeight.Normal
                     ),
-                    TableCellData(pc.condition_label.ifBlank { "Peregrine" }, condColor, FontWeight.Medium)
+                    TableCellData(pc.conditionLabel.ifBlank { "Peregrine" }, condColor, FontWeight.Medium)
                 )
             )
         }

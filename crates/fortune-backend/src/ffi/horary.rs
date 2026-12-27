@@ -1,55 +1,70 @@
 use crate::models::{CreateHoraryParams, UpdateHoraryParams};
-use super::{from_json, to_json, FortuneBackendFfiError, FortuneClient};
+use super::{
+    validation_err, FfiCreateHoraryParams, FfiFortuneCalculationOutput, FfiHoraryDetailBundle,
+    FfiHoraryQuestion, FortuneBackendFfiError, FortuneClient,
+};
 
 #[uniffi::export]
 impl FortuneClient {
-    pub fn create_horary(&self, params_json: String) -> Result<String, FortuneBackendFfiError> {
-        let params: CreateHoraryParams = from_json(&params_json, "create horary params")?;
-        to_json(&self.service.create_horary(params)?, "horary")
+    pub fn create_horary(
+        &self,
+        params: FfiCreateHoraryParams,
+    ) -> Result<FfiHoraryQuestion, FortuneBackendFfiError> {
+        let core_params = CreateHoraryParams::try_from(params).map_err(validation_err)?;
+        Ok(self.service.create_horary(core_params)?.into())
     }
 
-    pub fn get_horary(&self, id: String) -> Result<Option<String>, FortuneBackendFfiError> {
-        self.service.get_horary(&id)?.map(|h| to_json(&h, "horary")).transpose()
+    pub fn get_horary(&self, id: String) -> Result<Option<FfiHoraryQuestion>, FortuneBackendFfiError> {
+        Ok(self.service.get_horary(&id)?.map(Into::into))
     }
 
     pub fn list_horary(
         &self,
         category: Option<String>,
         querent_id: Option<String>,
-    ) -> Result<String, FortuneBackendFfiError> {
-        to_json(&self.service.list_horary(category.as_deref(), querent_id.as_deref())?, "horary list")
+    ) -> Result<Vec<FfiHoraryQuestion>, FortuneBackendFfiError> {
+        Ok(self
+            .service
+            .list_horary(category.as_deref(), querent_id.as_deref())?
+            .into_iter()
+            .map(Into::into)
+            .collect())
     }
 
-    pub fn update_horary(&self, id: String, params_json: String) -> Result<String, FortuneBackendFfiError> {
-        let params: UpdateHoraryParams = from_json(&params_json, "update horary params")?;
-        to_json(&self.service.update_horary(&id, params)?, "horary")
+    pub fn update_horary(
+        &self,
+        id: String,
+        params: FfiCreateHoraryParams,
+    ) -> Result<FfiHoraryQuestion, FortuneBackendFfiError> {
+        let core_params = UpdateHoraryParams::try_from(params).map_err(validation_err)?;
+        Ok(self.service.update_horary(&id, core_params)?.into())
     }
 
     pub fn delete_horary(&self, id: String) -> Result<bool, FortuneBackendFfiError> {
         Ok(self.service.delete_horary(&id)?)
     }
 
-    pub fn calculate_horary_chart(&self, id: String) -> Result<String, FortuneBackendFfiError> {
-        to_json(&self.service.calculate_horary_chart(&id)?, "chart")
+    pub fn calculate_horary_chart(
+        &self,
+        id: String,
+    ) -> Result<FfiFortuneCalculationOutput, FortuneBackendFfiError> {
+        Ok(self.service.calculate_horary_chart(&id)?.into())
     }
 
     pub fn calculate_horary_chart_with_house(
         &self,
         id: String,
         house_system: Option<String>,
-    ) -> Result<String, FortuneBackendFfiError> {
-        to_json(&self.service.calculate_horary_chart_with_house(&id, house_system.as_deref())?, "chart")
+    ) -> Result<FfiFortuneCalculationOutput, FortuneBackendFfiError> {
+        Ok(self.service.calculate_horary_chart_with_house(&id, house_system.as_deref())?.into())
     }
 
     pub fn calculate_horary_detail_bundle(
         &self,
         id: String,
         house_system: Option<String>,
-    ) -> Result<String, FortuneBackendFfiError> {
-        to_json(
-            &self.service.calculate_horary_detail_bundle(&id, house_system.as_deref())?,
-            "horary detail bundle",
-        )
+    ) -> Result<FfiHoraryDetailBundle, FortuneBackendFfiError> {
+        Ok(self.service.calculate_horary_detail_bundle(&id, house_system.as_deref())?.into())
     }
 
     pub fn export_horary_western_markdown(&self, id: String) -> Result<String, FortuneBackendFfiError> {

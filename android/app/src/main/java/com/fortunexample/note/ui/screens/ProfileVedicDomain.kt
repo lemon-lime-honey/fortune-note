@@ -27,7 +27,7 @@ data class VedicDomainUiState(
     val error: String?,
     val selectedVarga: String,
     val selectedSubTab: Int,
-    val expandedDashaLord: String?
+    val expandedDashaKey: String?
 )
 
 @Composable
@@ -35,7 +35,7 @@ internal fun VedicDomainContent(
     state: VedicDomainUiState,
     onOpenVargaPicker: () -> Unit,
     onSelectSubTab: (Int) -> Unit,
-    onToggleDashaLord: (String) -> Unit,
+    onToggleDashaKey: (String) -> Unit,
     onRetry: () -> Unit
 ) {
     when {
@@ -46,7 +46,7 @@ internal fun VedicDomainContent(
             state = state,
             onOpenVargaPicker = onOpenVargaPicker,
             onSelectSubTab = onSelectSubTab,
-            onToggleDashaLord = onToggleDashaLord
+            onToggleDashaKey = onToggleDashaKey
         )
     }
 }
@@ -57,10 +57,10 @@ private fun VedicLoadedBody(
     state: VedicDomainUiState,
     onOpenVargaPicker: () -> Unit,
     onSelectSubTab: (Int) -> Unit,
-    onToggleDashaLord: (String) -> Unit
+    onToggleDashaKey: (String) -> Unit
 ) {
     val activeVargaChart = v.vargas[state.selectedVarga]
-    val vargaTitle = VARGA_DEFINITIONS.find { it.first == state.selectedVarga }?.let { "${it.first} · ${it.second}" } ?: state.selectedVarga
+    val vargaTitle = VARGA_DEFINITIONS.find { it.code == state.selectedVarga }?.let { "${it.code} · ${it.name}" } ?: state.selectedVarga
 
     Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
         VargaHeaderButton(vargaTitle = vargaTitle, onClick = onOpenVargaPicker)
@@ -74,14 +74,14 @@ private fun VedicLoadedBody(
             0 -> VedicPlacementsTab(v, state.selectedVarga, activeVargaChart)
             1 -> Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
                 VedicPanchangaCard(v.panchanga, title = "Natal Panchanga")
-                VedicCharaKarakasCard(v.chara_karakas)
+                VedicCharaKarakasCard(v.charaKarakas)
             }
             2 -> Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                VedicArudhaPadasCard(v.arudha_padas, title = "Arudha Padas (AL ~ UL)")
+                VedicArudhaPadasCard(v.arudhaPadas, title = "Arudha Padas (AL ~ UL)")
                 VedicDrishtiCard(v.drishti, title = "Graha Drishti (Parashari Full & Special Aspects)", targetColumnHeader = "TARGET BHAVA")
             }
             3 -> VedicAshtakavargaSubSection(v)
-            4 -> VedicDashaSubSection(v, state.expandedDashaLord, onToggleDashaLord)
+            4 -> VedicDashaSubSection(v, state.expandedDashaKey, onToggleDashaKey)
         }
     }
 }
@@ -116,19 +116,19 @@ private fun VedicPlacementsTab(
     selectedVarga: String,
     activeVargaChart: VargaChartData?
 ) {
-    val ayanamshaInfo = if (v.ayanamsha_deg > 0.0) {
-        " · ${v.ayanamsha_name} ${String.format(Locale.US, "%.2f°", v.ayanamsha_deg)}"
+    val ayanamshaInfo = if (v.ayanamshaDeg > 0.0) {
+        " · ${v.ayanamshaName} ${String.format(Locale.US, "%.2f°", v.ayanamshaDeg)}"
     } else ""
     Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
         VedicPlacementsTableCard(
             v = v,
             title = "Sidereal Graha Placements (D1 Rasi)",
-            subtitle = "Lagna: ${vedicRasiCode(v.lagna_sign)} ${formatDegMin(v.lagna_sidereal % 30.0)}$ayanamshaInfo"
+            subtitle = "Lagna: ${vedicRasiCode(v.lagnaSign)} ${formatDegMin(v.lagnaSidereal % 30.0)}$ayanamshaInfo"
         )
         if (selectedVarga != "D1" && activeVargaChart != null) {
             AstroPanelCard(
                 title = "$selectedVarga Divisional Placements",
-                subtitle = "$selectedVarga Lagna: ${vedicRasiCode(activeVargaChart.lagna_sign)}",
+                subtitle = "$selectedVarga Lagna: ${vedicRasiCode(activeVargaChart.lagnaSign)}",
                 contentPadding = PaddingValues(0.dp)
             ) {
                 val cols = listOf(
@@ -142,8 +142,8 @@ private fun VedicPlacementsTab(
                         columns = cols,
                         striped = idx % 2 == 1,
                         cells = listOf(
-                            TableCellData(vedicGrahaCode(vp.planet_name), TextPrimary, FontWeight.Bold),
-                            TableCellData(vedicRasiCode(vp.sign_index), TextPrimary),
+                            TableCellData(vedicGrahaCode(vp.planetName), TextPrimary, FontWeight.Bold),
+                            TableCellData(vedicRasiCode(vp.signIndex), TextPrimary),
                             TableCellData("H${vp.house}", CelestialBlue, FontWeight.Bold)
                         )
                     )
@@ -172,7 +172,7 @@ private fun VedicCharaKarakasCard(karakas: List<VedicKarakaData>) {
                 cells = listOf(
                     TableCellData(ck.karaka, col, FontWeight.Bold),
                     TableCellData(vedicGrahaCode(ck.planet), col, FontWeight.Bold),
-                    TableCellData(formatDegMin(ck.effective_degree), TextSecondary)
+                    TableCellData(formatDegMin(ck.effectiveDegree), TextSecondary)
                 )
             )
         }
@@ -182,7 +182,7 @@ private fun VedicCharaKarakasCard(karakas: List<VedicKarakaData>) {
 @Composable
 private fun VedicAshtakavargaSubSection(v: VedicChartData) {
     val av = v.ashtakavarga
-    if (av.total_bindus == 0) {
+    if (av.totalBindus == 0) {
         AstroPanelCard(title = "Ashtakavarga") {
             Text("Ashtakavarga data unavailable.", fontSize = 12.sp, color = TextSecondary)
         }
@@ -191,10 +191,10 @@ private fun VedicAshtakavargaSubSection(v: VedicChartData) {
     Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
         AstroPanelCard(
             title = "Sarvashtakavarga (SAV)",
-            headerAction = { AstroStatusBadge("TOTAL ${av.total_bindus}", CelestialBlue) }
+            headerAction = { AstroStatusBadge("TOTAL ${av.totalBindus}", CelestialBlue) }
         ) {
             val tiles = av.sarva.mapIndexed { sIdx, pts ->
-                val bhava = ((sIdx - v.lagna_sign + 12) % 12) + 1
+                val bhava = ((sIdx - v.lagnaSign + 12) % 12) + 1
                 val highlight = when { pts >= 30 -> CelestialBlue; pts < 25 -> CrimsonAlert; else -> null }
                 MetricTileItem(signCode(sIdx), "$pts PTS", "H$bhava", highlight)
             }
@@ -233,8 +233,8 @@ private fun BhinnaAshtakavargaCard(bhinna: List<BhinnaAshtakavargaRowData>) {
 @Composable
 private fun VedicDashaSubSection(
     v: VedicChartData,
-    expandedDashaLord: String?,
-    onToggleDashaLord: (String) -> Unit
+    expandedDashaKey: String?,
+    onToggleDashaKey: (String) -> Unit
 ) {
     AstroPanelCard(
         title = "Vimshottari Dasha Sequence",
@@ -247,19 +247,20 @@ private fun VedicDashaSubSection(
             TableColSpec("END DATE", 1.3f, TextAlign.End, monospace = true)
         )
         AstroTableHeader(cols)
-        v.vimshottari_dashas.forEachIndexed { idx, d ->
-            val isExpanded = expandedDashaLord == d.lord
+        v.vimshottariDashas.forEachIndexed { idx, d ->
+            val rowKey = "${idx}_${d.lord}"
+            val isExpanded = expandedDashaKey == rowKey
             AstroTableRow(
                 columns = cols,
                 striped = idx % 2 == 1,
-                onClick = { onToggleDashaLord(d.lord) },
+                onClick = { onToggleDashaKey(rowKey) },
                 cells = listOf(
                     TableCellData("${vedicGrahaCode(d.lord)} · ${d.lord}", if (isExpanded) CelestialBlue else TextPrimary, FontWeight.Bold),
                     TableCellData(d.startDateFormatted, TextSecondary),
                     TableCellData(d.endDateFormatted, TextPrimary, FontWeight.SemiBold)
                 )
             )
-            if (isExpanded && d.sub_periods.isNotEmpty()) {
+            if (isExpanded && d.subPeriods.isNotEmpty()) {
                 AntardashaSubList(d)
             }
         }
@@ -269,7 +270,7 @@ private fun VedicDashaSubSection(
 @Composable
 private fun AntardashaSubList(d: DashaPeriodData) {
     Column(modifier = Modifier.fillMaxWidth().background(SurfaceLight).padding(vertical = 4.dp)) {
-        d.sub_periods.forEach { sub ->
+        d.subPeriods.forEach { sub ->
             Row(
                 modifier = Modifier.fillMaxWidth().height(28.dp).padding(horizontal = 20.dp),
                 horizontalArrangement = Arrangement.SpaceBetween,
@@ -305,7 +306,7 @@ internal fun VargaPickerModalSheet(
                     for (i in 0 until 3) {
                         val item = rowItems.getOrNull(i)
                         if (item != null) {
-                            VargaTileButton(item.first, item.second, item.first == selectedVarga, { onSelect(item.first) }, Modifier.weight(1f))
+                            VargaTileButton(item.code, item.name, item.code == selectedVarga, { onSelect(item.code) }, Modifier.weight(1f))
                         } else {
                             Spacer(modifier = Modifier.weight(1f))
                         }

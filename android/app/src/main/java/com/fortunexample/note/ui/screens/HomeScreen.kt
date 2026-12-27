@@ -249,19 +249,19 @@ private fun ProfileCard(
                     text = String.format(
                         Locale.US,
                         "%04d-%02d-%02d %02d:%02d:%02d",
-                        profile.birth_year,
-                        profile.birth_month,
-                        profile.birth_day,
-                        profile.birth_hour,
-                        profile.birth_minute,
-                        profile.birth_second.toInt()
+                        profile.birthYear,
+                        profile.birthMonth,
+                        profile.birthDay,
+                        profile.birthHour,
+                        profile.birthMinute,
+                        profile.birthSecond.toInt()
                     ),
                     color = TextSecondary,
                     fontSize = 12.sp,
                     style = TabularMonoStyle
                 )
                 Text(
-                    text = profile.timezone_id,
+                    text = profile.timezoneId,
                     color = TextSecondary,
                     fontSize = 11.sp,
                     style = TabularMonoStyle,
@@ -321,33 +321,33 @@ private fun HoraryCard(
                 text = String.format(
                     Locale.US,
                     "%04d-%02d-%02d %02d:%02d:%02d · %s",
-                    horary.query_year,
-                    horary.query_month,
-                    horary.query_day,
-                    horary.query_hour,
-                    horary.query_minute,
-                    horary.query_second.toInt(),
-                    horary.timezone_id
+                    horary.queryYear,
+                    horary.queryMonth,
+                    horary.queryDay,
+                    horary.queryHour,
+                    horary.queryMinute,
+                    horary.querySecond.toInt(),
+                    horary.timezoneId
                 ),
                 color = TextSecondary,
                 fontSize = 12.sp,
                 style = TabularMonoStyle,
                 maxLines = 1
             )
-            if (horary.question_text.isNotBlank()) {
+            if (horary.questionText.isNotBlank()) {
                 Spacer(modifier = Modifier.height(4.dp))
                 Text(
-                    text = horary.question_text,
+                    text = horary.questionText,
                     color = TextPrimary,
                     fontSize = 12.sp,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis
                 )
             }
-            if (horary.result_notes.isNotEmpty()) {
+            if (horary.resultNotes.isNotEmpty()) {
                 Spacer(modifier = Modifier.height(4.dp))
                 Text(
-                    text = horary.result_notes,
+                    text = horary.resultNotes,
                     color = TextSecondary,
                     fontSize = 12.sp,
                     maxLines = 1,

@@ -41,9 +41,9 @@ fun VedicPlacementsTableCard(
                 striped = idx % 2 == 1,
                 cells = listOf(
                     TableCellData(vedicGrahaCode(p.name), TextPrimary, FontWeight.Bold),
-                    TableCellData(formatSignAndDeg(p.sign_index, p.sign_degree), TextPrimary),
+                    TableCellData(formatSignAndDeg(p.signIndex, p.signDegree), TextPrimary),
                     TableCellData("${p.house}", TextSecondary),
-                    TableCellData("${p.nakshatra_name.take(8)} P${p.nakshatra_pada}", TextSecondary),
+                    TableCellData("${p.nakshatraName.take(8)} P${p.nakshatraPada}", TextSecondary),
                     TableCellData(status.tag, status.color, FontWeight.Bold)
                 )
             )
@@ -56,7 +56,7 @@ fun VedicPanchangaCard(
     pan: VedicPanchangaData,
     title: String
 ) {
-    if (pan.tithi_name.isEmpty()) return
+    if (pan.tithiName.isEmpty()) return
     AstroPanelCard(title = title, contentPadding = PaddingValues(0.dp)) {
         val cols = listOf(
             TableColSpec("LIMB", 1.1f, TextAlign.Start, monospace = true),
@@ -65,11 +65,11 @@ fun VedicPanchangaCard(
         )
         AstroTableHeader(cols)
         val rows = listOf(
-            Triple("TITHI", pan.tithi_name, "#${pan.tithi_number} · ${pan.paksha.take(6).uppercase(Locale.US)}" to CelestialBlue),
-            Triple("VARA", pan.vara_name, "LORD ${vedicGrahaCode(pan.vara_lord)}" to TextSecondary),
-            Triple("NAKSHATRA", "${pan.nakshatra_name} (Pada ${pan.nakshatra_pada})", "LORD ${vedicGrahaCode(pan.nakshatra_lord)}" to CelestialBlue),
-            Triple("YOGA", pan.yoga_name, "-" to TextSecondary),
-            Triple("KARANA", pan.karana_name, "-" to TextSecondary)
+            Triple("TITHI", pan.tithiName, "#${pan.tithiNumber} · ${pan.paksha.take(6).uppercase(Locale.US)}" to CelestialBlue),
+            Triple("VARA", pan.varaName, "LORD ${vedicGrahaCode(pan.varaLord)}" to TextSecondary),
+            Triple("NAKSHATRA", "${pan.nakshatraName} (Pada ${pan.nakshatraPada})", "LORD ${vedicGrahaCode(pan.nakshatraLord)}" to CelestialBlue),
+            Triple("YOGA", pan.yogaName, "-" to TextSecondary),
+            Triple("KARANA", pan.karanaName, "-" to TextSecondary)
         )
         rows.forEachIndexed { idx, (limb, value, meta) ->
             AstroTableRow(
@@ -95,8 +95,8 @@ fun VedicArudhaPadasCard(
         val tiles = padas.map { ap ->
             MetricTileItem(
                 tag = ap.code,
-                primary = signCode(ap.sign_index),
-                secondary = "H${ap.house_from_lagna}",
+                primary = signCode(ap.signIndex),
+                secondary = "H${ap.houseFromLagna}",
                 highlightColor = if (ap.code == "AL" || ap.code == "UL") CelestialBlue else null
             )
         }
@@ -110,7 +110,7 @@ fun VedicDrishtiCard(
     title: String,
     targetColumnHeader: String
 ) {
-    val notable = drishti.filter { it.aspected_planets.isNotEmpty() || it.aspect_offset != 7 }
+    val notable = drishti.filter { it.aspectedPlanets.isNotEmpty() || it.aspectOffset != 7 }
     AstroPanelCard(title = title, contentPadding = PaddingValues(0.dp)) {
         if (notable.isEmpty()) {
             Box(modifier = Modifier.padding(12.dp)) {
@@ -126,18 +126,18 @@ fun VedicDrishtiCard(
         )
         AstroTableHeader(cols)
         notable.forEachIndexed { idx, d ->
-            val occText = if (d.aspected_planets.isEmpty()) "- (EMPTY)" else d.aspected_planets.joinToString(" ") { vedicGrahaCode(it) }
+            val occText = if (d.aspectedPlanets.isEmpty()) "- (EMPTY)" else d.aspectedPlanets.joinToString(" ") { vedicGrahaCode(it) }
             AstroTableRow(
                 columns = cols,
                 striped = idx % 2 == 1,
                 cells = listOf(
-                    TableCellData("${vedicGrahaCode(d.from_planet)} (H${d.from_house})", TextPrimary, FontWeight.Bold),
-                    TableCellData("${d.aspect_offset}TH", CelestialBlue, FontWeight.Bold),
-                    TableCellData("H${d.target_house}·${signCode(d.target_sign)}", TextSecondary),
+                    TableCellData("${vedicGrahaCode(d.fromPlanet)} (H${d.fromHouse})", TextPrimary, FontWeight.Bold),
+                    TableCellData("${d.aspectOffset}TH", CelestialBlue, FontWeight.Bold),
+                    TableCellData("H${d.targetHouse}·${signCode(d.targetSign)}", TextSecondary),
                     TableCellData(
                         text = occText,
-                        color = if (d.aspected_planets.isEmpty()) TextSecondary else TextPrimary,
-                        fontWeight = if (d.aspected_planets.isEmpty()) FontWeight.Normal else FontWeight.SemiBold
+                        color = if (d.aspectedPlanets.isEmpty()) TextSecondary else TextPrimary,
+                        fontWeight = if (d.aspectedPlanets.isEmpty()) FontWeight.Normal else FontWeight.SemiBold
                     )
                 )
             )

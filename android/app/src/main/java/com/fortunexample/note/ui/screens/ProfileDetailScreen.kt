@@ -149,22 +149,24 @@ fun ProfileDetailScreen(
     var selectedVarga by rememberSaveable { mutableStateOf("D1") }
     var selectedHouse by rememberSaveable { mutableStateOf(DEFAULT_HOUSE_SYSTEM) }
     var showVargaPickerSheet by remember { mutableStateOf(false) }
-    var expandedDashaLord by remember { mutableStateOf<String?>(null) }
+    var expandedDashaKey by remember { mutableStateOf<String?>(null) }
     var showSelectiveCopySheet by remember { mutableStateOf(false) }
 
     val todayCal = remember { Calendar.getInstance() }
     var predRequest by remember {
         mutableStateOf(
             PredictiveSuiteRequestDto(
-                target_year = todayCal.get(Calendar.YEAR),
-                target_month = todayCal.get(Calendar.MONTH) + 1,
-                target_day = todayCal.get(Calendar.DAY_OF_MONTH),
-                house_system = selectedHouse
+                targetYear = todayCal.get(Calendar.YEAR),
+                targetMonth = todayCal.get(Calendar.MONTH) + 1,
+                targetDay = todayCal.get(Calendar.DAY_OF_MONTH),
+                targetHour = null,
+                targetMinute = null,
+                houseSystem = selectedHouse
             )
         )
     }
 
-    val effectivePredReq = predRequest.copy(house_system = selectedHouse)
+    val effectivePredReq = predRequest.copy(houseSystem = selectedHouse)
     val shouldLoadPredictive = selectedDomainTab == 1 && (selectedWesternSubTab == 3 || showSelectiveCopySheet)
     val charts = rememberProfileChartHolder(
         profile = profile,
@@ -211,15 +213,15 @@ fun ProfileDetailScreen(
                             selectedSubTab = selectedWesternSubTab,
                             predictiveData = charts.predictiveData,
                             predictiveControl = PredictiveControlState(
-                                targetYear = effectivePredReq.target_year,
-                                targetMonth = effectivePredReq.target_month,
-                                targetDay = effectivePredReq.target_day,
+                                targetYear = effectivePredReq.targetYear,
+                                targetMonth = effectivePredReq.targetMonth,
+                                targetDay = effectivePredReq.targetDay,
                                 isLoading = charts.isPredictiveLoading,
-                                onYearChange = { yr -> predRequest = predRequest.copy(target_year = yr) },
+                                onYearChange = { yr -> predRequest = predRequest.copy(targetYear = yr) },
                                 onDateTimeChange = { y, m, d, hr, min ->
                                     predRequest = predRequest.copy(
-                                        target_year = y, target_month = m, target_day = d,
-                                        target_hour = hr, target_minute = min
+                                        targetYear = y, targetMonth = m, targetDay = d,
+                                        targetHour = hr, targetMinute = min
                                     )
                                 }
                             )
@@ -235,12 +237,12 @@ fun ProfileDetailScreen(
                             error = charts.vedicError,
                             selectedVarga = selectedVarga,
                             selectedSubTab = selectedVedicSubTab,
-                            expandedDashaLord = expandedDashaLord
+                            expandedDashaKey = expandedDashaKey
                         ),
                         onOpenVargaPicker = { showVargaPickerSheet = true },
                         onSelectSubTab = { selectedVedicSubTab = it },
-                        onToggleDashaLord = { lord ->
-                            expandedDashaLord = if (expandedDashaLord == lord) null else lord
+                        onToggleDashaKey = { key ->
+                            expandedDashaKey = if (expandedDashaKey == key) null else key
                         },
                         onRetry = { charts.vedicRetryKey++ }
                     )
@@ -261,17 +263,12 @@ fun ProfileDetailScreen(
             onDismiss = { showSelectiveCopySheet = false },
             payload = SelectiveCopyPayload(
                 profile = profile,
+                profileRepository = profileRepository,
+                houseSystem = selectedHouse,
                 saju = charts.sajuOutput?.saju,
                 western = charts.westernOutput?.western,
                 predictive = charts.predictiveData,
-                vedic = charts.vedicOutput?.vedic,
-                timezoneId = charts.sajuOutput?.timezone_id
-                    ?: charts.westernOutput?.timezone_id
-                    ?: charts.vedicOutput?.timezone_id
-                    ?: profile.timezone_id,
-                utcOffsetHours = charts.sajuOutput?.utc_offset_hours
-                    ?: charts.westernOutput?.utc_offset_hours
-                    ?: charts.vedicOutput?.utc_offset_hours
+                vedic = charts.vedicOutput?.vedic
             ),
             selectedDomainTab = selectedDomainTab,
             isPredictiveLoading = charts.isPredictiveLoading
@@ -304,8 +301,8 @@ private fun ProfileDetailTopBar(
                     text = String.format(
                         Locale.US,
                         "%04d-%02d-%02d %02d:%02d:%02d · %s",
-                        profile.birth_year, profile.birth_month, profile.birth_day,
-                        profile.birth_hour, profile.birth_minute, profile.birth_second.toInt(),
+                        profile.birthYear, profile.birthMonth, profile.birthDay,
+                        profile.birthHour, profile.birthMinute, profile.birthSecond.toInt(),
                         if (profile.gender == "male") "M" else "F"
                     ),
                     fontSize = 11.sp,

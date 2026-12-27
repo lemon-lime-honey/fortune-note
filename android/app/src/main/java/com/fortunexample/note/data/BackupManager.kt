@@ -75,6 +75,9 @@ object BackupManager {
             }
 
             val version = jsonObj["version"]?.jsonPrimitive?.intOrNull ?: 1
+            if (version < 1 || version > 1) {
+                throw IllegalArgumentException("지원하지 않는 백업 버전입니다 (version: $version)")
+            }
             val exportedAt = jsonObj["exported_at"]?.jsonPrimitive?.content ?: "알 수 없음"
             val profileCount = jsonObj["profiles"]?.jsonArray?.size ?: 0
             val horaryCount = jsonObj["horary_questions"]?.jsonArray?.size ?: 0

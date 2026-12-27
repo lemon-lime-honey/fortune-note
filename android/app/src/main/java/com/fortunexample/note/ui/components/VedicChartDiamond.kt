@@ -45,7 +45,7 @@ fun VedicChartDiamond(
     selectedVarga: VargaChartData? = null,
     modifier: Modifier = Modifier
 ) {
-    val activeLagnaSign = selectedVarga?.lagna_sign ?: data.lagna_sign
+    val activeLagnaSign = selectedVarga?.lagnaSign ?: data.lagnaSign
     val housePlanets = groupDiamondPlanets(data, selectedVarga, activeLagnaSign)
 
     Box(
@@ -77,12 +77,12 @@ private fun groupDiamondPlanets(
     val grouped = Array(13) { mutableListOf<String>() }
     if (selectedVarga != null) {
         selectedVarga.placements.forEach { p ->
-            grouped[p.house.coerceIn(1, 12)].add(formatDiamondGrahaToken(p.planet_name, p.is_retrograde))
+            grouped[p.house.coerceIn(1, 12)].add(formatDiamondGrahaToken(p.planetName, p.isRetrograde))
         }
     } else {
         data.planets.forEach { p ->
-            val bhava = if (p.house in 1..12) p.house else ((p.sign_index - activeLagnaSign + 12) % 12) + 1
-            grouped[bhava].add(formatDiamondGrahaToken(p.name, p.is_retrograde))
+            val bhava = if (p.house in 1..12) p.house else ((p.signIndex - activeLagnaSign + 12) % 12) + 1
+            grouped[bhava].add(formatDiamondGrahaToken(p.name, p.isRetrograde))
         }
     }
     return grouped

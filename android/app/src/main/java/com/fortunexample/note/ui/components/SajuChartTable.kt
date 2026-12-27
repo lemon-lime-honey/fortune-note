@@ -38,18 +38,18 @@ fun SajuChartTable(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.spacedBy(8.dp)
             ) {
-                PillarBox("HOUR · 시주", chart.hour_pillar, Modifier.weight(1f))
-                PillarBox("DAY · 일주", chart.day_pillar, Modifier.weight(1f))
-                PillarBox("MONTH · 월주", chart.month_pillar, Modifier.weight(1f))
-                PillarBox("YEAR · 연주", chart.year_pillar, Modifier.weight(1f))
+                PillarBox("HOUR · 시주", chart.hourPillar, Modifier.weight(1f))
+                PillarBox("DAY · 일주", chart.dayPillar, Modifier.weight(1f))
+                PillarBox("MONTH · 월주", chart.monthPillar, Modifier.weight(1f))
+                PillarBox("YEAR · 연주", chart.yearPillar, Modifier.weight(1f))
             }
         }
 
         AstroPanelCard(
-            title = "Major Cycles (대운 · ${if (chart.is_forward_daeun) "순행" else "역행"})",
+            title = "Major Cycles (대운 · ${if (chart.isForwardDaeun) "순행" else "역행"})",
             headerAction = {
                 AstroStatusBadge(
-                    text = "DAEUN ${chart.daeun_number}",
+                    text = "DAEUN ${chart.daeunNumber}",
                     color = CelestialBlue
                 )
             }
@@ -60,7 +60,7 @@ fun SajuChartTable(
                     .horizontalScroll(rememberScrollState()),
                 horizontalArrangement = Arrangement.spacedBy(6.dp)
             ) {
-                chart.daeun_periods.forEach { period ->
+                chart.daeunPeriods.forEach { period ->
                     Column(
                         modifier = Modifier
                             .width(56.dp)
@@ -70,7 +70,7 @@ fun SajuChartTable(
                         horizontalAlignment = Alignment.CenterHorizontally
                     ) {
                         Text(
-                            text = "${period.start_age}",
+                            text = "${period.startAge}",
                             fontSize = 11.sp,
                             fontWeight = FontWeight.Bold,
                             color = CelestialBlue,
@@ -122,14 +122,14 @@ private fun PillarBox(
         )
         Spacer(modifier = Modifier.height(8.dp))
         Text(
-            text = PillarData.STEMS_HANJA[pillar.stem_index % 10],
+            text = pillar.stemHanja,
             fontSize = 22.sp,
             fontWeight = FontWeight.Bold,
             color = TextPrimary,
             textAlign = TextAlign.Center
         )
         Text(
-            text = PillarData.STEMS[pillar.stem_index % 10],
+            text = pillar.stemKorean,
             fontSize = 11.sp,
             color = TextSecondary,
             textAlign = TextAlign.Center
@@ -140,14 +140,14 @@ private fun PillarBox(
             modifier = Modifier.padding(vertical = 6.dp, horizontal = 10.dp)
         )
         Text(
-            text = PillarData.BRANCHES_HANJA[pillar.branch_index % 12],
+            text = pillar.branchHanja,
             fontSize = 22.sp,
             fontWeight = FontWeight.Bold,
             color = TextPrimary,
             textAlign = TextAlign.Center
         )
         Text(
-            text = PillarData.BRANCHES[pillar.branch_index % 12],
+            text = pillar.branchKorean,
             fontSize = 11.sp,
             color = TextSecondary,
             textAlign = TextAlign.Center

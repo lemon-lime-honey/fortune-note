@@ -1,55 +1,139 @@
 use super::*;
 
-#[test]
-fn test_client_ffi_calculations() {
-    assert_eq!(fortune_backend_version(), "0.1.0");
-    let client = FortuneClient::new(":memory:".to_string()).expect("client init failed");
-
-    let direct_req = r#"{"year":2024,"month":3,"day":20,"hour":12,"minute":0,"second":0.0,"latitude":37.5665,"longitude":126.9780,"is_male":true}"#;
-    let json = client.calculate_direct(direct_req.to_string()).expect("direct calculation failed");
-    assert!(json.contains("\"timezone_id\"") && json.contains("\"western\"") && json.contains("\"vedic\"") && json.contains("\"saju\""));
-
-    let prof_req = r#"{"birth_year":1990,"birth_month":5,"birth_day":15,"target_year":2026,"target_month":5,"target_day":15,"natal_ascendant":15.0,"natal_planets":[["Sun",50.0]]}"#;
-    let prof_json = client.calculate_annual_profection(prof_req.to_string()).expect("profection ffi failed");
-    assert!(prof_json.contains("\"target_age\":36") && prof_json.contains("\"profected_house\":1"));
-
-    let sa_req = r#"{"birth_year":1990,"birth_month":5,"birth_day":15,"target_year":2026,"target_month":5,"target_day":15,"natal_planets":[["Sun",54.0]]}"#;
-    let sa_json = client.calculate_solar_arc(sa_req.to_string()).expect("solar arc ffi failed");
-    assert!(sa_json.contains("\"solar_arc_degrees\""));
+fn create_sample_ffi_profile(client: &FortuneClient, label: &str, is_male: bool) -> FfiProfile {
+    let gender = if is_male { "male" } else { "female" }.to_string();
+    let params = FfiCreateProfileParams {
+        name: label.to_string(),
+        gender,
+        birth_year: 1991,
+        birth_month: 7,
+        birth_day: 21,
+        birth_hour: 11,
+        birth_minute: 45,
+        birth_second: 0.0,
+        latitude: 35.1796,
+        longitude: 129.0756,
+        timezone_id: Some("Asia/Seoul".to_string()),
+        notes: None,
+    };
+    client.create_profile(params).expect("sample profile creation should succeed")
 }
 
 #[test]
-fn test_client_ffi_crud_and_exports() {
+fn test_client_ffi_typed_calculations_and_domain_helpers() {
+    assert_eq!(fortune_backend_version(), "0.1.0");
+    assert_eq!(fortune_varga_definitions().len(), 19);
+    assert_eq!(fortune_zodiac_sign_names().len(), 12);
+    assert_eq!(fortune_vedic_rashi_names()[0], "Mesha");
+    assert_eq!(
+        fortune_completed_age(
+            FfiCalendarDate { year: 1990, month: 5, day: 15 },
+            FfiCalendarDate { year: 2026, month: 5, day: 14 },
+        ),
+        35
+    );
+    assert!(
+        fortune_validate_datetime_and_coords(FfiDateTimeCoordsInput {
+            year: 2024, month: 3, day: 20, hour: 12, minute: 0, second: 0.0,
+            latitude: 37.5665, longitude: 126.9780,
+        })
+        .is_ok()
+    );
+    assert!(
+        fortune_validate_datetime_and_coords(FfiDateTimeCoordsInput {
+            year: 2024, month: 2, day: 30, hour: 12, minute: 0, second: 0.0,
+            latitude: 37.5665, longitude: 126.9780,
+        })
+        .is_err()
+    );
+
     let client = FortuneClient::new(":memory:".to_string()).expect("client init failed");
-    let profile_str = client.create_profile(r#"{
-        "name": "홍길동", "gender": "male", "birth_year": 1990, "birth_month": 5, "birth_day": 15,
-        "birth_hour": 9, "birth_minute": 30, "latitude": 37.5665, "longitude": 126.9780
-    }"#.to_string()).unwrap();
-    let profile_id = serde_json::from_str::<serde_json::Value>(&profile_str).unwrap()["id"].as_str().unwrap().to_string();
+    let out = client
+        .calculate_direct(FfiDirectCalcRequest {
+            year: 2024, month: 3, day: 20, hour: 12, minute: 0, second: 0.0,
+            latitude: 37.5665, longitude: 126.9780, is_male: true,
+        })
+        .expect("direct calculation failed");
+    assert_eq!(out.timezone_id, "Asia/Seoul");
+    assert_eq!(out.western.house_cusp_rulers.len(), 12);
+    assert!(!out.saju.day_pillar.stem_hanja.is_empty());
+    assert!(!out.vedic.vimshottari_dashas[0].start_date_formatted.is_empty());
 
-    assert!(client.get_profile(profile_id.clone()).unwrap().unwrap().contains("홍길동"));
-    assert!(client.list_profiles(Some("길동".to_string())).unwrap().contains("홍길동"));
-    assert!(client.calculate_profile_chart(profile_id.clone()).unwrap().contains("\"western\""));
+    let birth_date = FfiCalendarDate { year: 1990, month: 5, day: 15 };
+    let target_date = FfiCalendarDate { year: 2026, month: 5, day: 15 };
+    let prof = client
+        .calculate_annual_profection(FfiProfectionRequest {
+            birth_date,
+            target_date,
+            natal_ascendant: 15.0,
+            natal_planets: vec![FfiBodyPositionInput { name: "Sun".to_string(), longitude: 50.0 }],
+        })
+        .expect("profection ffi failed");
+    assert_eq!((prof.target_age, prof.profected_house), (36, 1));
 
-    let pred_json = client.calculate_profile_predictive_suite(
-        profile_id.clone(),
-        r#"{"target_year":2026,"target_month":5,"target_day":15,"target_hour":12,"target_minute":0,"house_system":"Regiomontanus"}"#.to_string(),
-    ).unwrap();
-    assert!(pred_json.contains("\"profection\"") && pred_json.contains("\"solar_return\""));
+    let sa = client
+        .calculate_solar_arc(FfiSolarArcRequest {
+            birth_date,
+            target_date,
+            natal_planets: vec![FfiBodyPositionInput { name: "Sun".to_string(), longitude: 54.0 }],
+        })
+        .expect("solar arc ffi failed");
+    assert!(sa.arc_degrees > 30.0);
+}
 
-    assert!(client.export_profile_saju_markdown(profile_id.clone()).unwrap().contains("사주팔자"));
-    assert!(client.export_profile_western_markdown(profile_id.clone(), None).unwrap().contains("Western Tropical Natal Chart"));
-    assert!(client.export_profile_vedic_markdown(profile_id.clone()).unwrap().contains("Vedic Sidereal & Vargas"));
+#[test]
+fn test_client_ffi_typed_profile_and_selective_markdown() {
+    let client = FortuneClient::new(":memory:".to_string()).expect("client init failed");
+    let profile = create_sample_ffi_profile(&client, "홍길동", true);
 
-    let horary_str = client.create_horary(format!(
-        r#"{{"title":"이직 문의","category":"career","question_text":"이직 가능?","query_year":2026,"query_month":9,"query_day":21,"query_hour":16,"query_minute":0,"query_second":0.0,"latitude":37.5665,"longitude":126.9780,"querent_profile_id":"{}"}}"#,
-        profile_id
-    )).unwrap();
-    let horary_id = serde_json::from_str::<serde_json::Value>(&horary_str).unwrap()["id"].as_str().unwrap().to_string();
+    assert_eq!(client.get_profile(profile.id.clone()).unwrap().unwrap().name, "홍길동");
+    assert_eq!(client.list_profiles(Some("길동".to_string())).unwrap().len(), 1);
+    assert_eq!(client.calculate_profile_chart(profile.id.clone()).unwrap().western.planets.len(), 7);
 
-    assert!(client.calculate_horary_chart(horary_id.clone()).unwrap().contains("\"ephemeris\""));
-    assert!(client.export_horary_western_markdown(horary_id.clone()).unwrap().contains("Western Tropical"));
-    assert!(client.export_prashna_vedic_markdown(horary_id.clone()).unwrap().contains("Vedic Sidereal"));
-    assert!(client.delete_horary(horary_id).unwrap());
-    assert!(client.delete_profile(profile_id).unwrap());
+    let pred = client
+        .calculate_profile_predictive_suite(
+            profile.id.clone(),
+            FfiPredictiveSuiteRequest {
+                target_year: 2026, target_month: 5, target_day: 15,
+                target_hour: Some(12), target_minute: Some(0),
+                house_system: Some("Regiomontanus".to_string()),
+            },
+        )
+        .unwrap();
+    assert!(pred.solar_return.is_some());
+
+    let saju_sel = client
+        .export_profile_saju_markdown_selective(
+            profile.id.clone(),
+            FfiSajuMarkdownOptions { include_meta: true, include_pillars: true, include_daeun: false },
+        )
+        .unwrap();
+    assert!(saju_sel.contains("사주팔자") && !saju_sel.contains("10년 주기 대운 흐름"));
+    assert!(client.delete_profile(profile.id).unwrap());
+}
+
+#[test]
+fn test_client_ffi_typed_horary_bundle_and_v1_backup() {
+    let client = FortuneClient::new(":memory:".to_string()).expect("client init failed");
+    let profile = create_sample_ffi_profile(&client, "의뢰인", false);
+    let horary = client
+        .create_horary(FfiCreateHoraryParams {
+            title: "이직 문의".to_string(),
+            category: "career".to_string(),
+            question_text: "이직 가능?".to_string(),
+            query_year: 2026, query_month: 9, query_day: 21, query_hour: 16, query_minute: 0, query_second: 0.0,
+            latitude: 37.5665, longitude: 126.9780, timezone_id: None,
+            querent_profile_id: Some(profile.id.clone()), result_notes: None,
+        })
+        .unwrap();
+
+    let bundle = client.calculate_horary_detail_bundle(horary.id.clone(), None).unwrap();
+    assert!(bundle.western_markdown.contains("Western Tropical"));
+    assert!(bundle.prashna_markdown.contains("Prashna Lagna"));
+
+    let backup_json = client.export_backup_json().unwrap();
+    assert!(backup_json.contains("\"app\": \"fortune-note\""));
+    let summary = client.import_backup_json(backup_json, true).unwrap();
+    assert_eq!((summary.imported_profiles, summary.imported_horary), (1, 1));
+    assert!(client.delete_horary(horary.id).unwrap());
 }

@@ -1,13 +1,29 @@
 mod horary;
 mod markdown;
 mod predictive;
+pub mod types_crud_saju;
+pub mod types_hellenistic;
+pub mod types_predictive;
+pub mod types_traditional;
+pub mod types_vedic;
+pub mod types_western;
 
 #[cfg(test)]
 mod tests;
 
-use crate::models::{CreateProfileParams, UpdateProfileParams};
-use crate::service::{FortuneBackendError, FortuneBackendService};
 use std::sync::Arc;
+use fortune_core::celestial::{completed_age, CalendarDate, CalendarDateTime, GeoCoordinate, ZODIAC_SIGNS};
+use fortune_core::vedic::RASHI_NAMES;
+use fortune_core::VargaDivision;
+
+use crate::models::{CreateProfileParams, UpdateProfileParams};
+use crate::service::{validate_datetime_and_coords, FortuneBackendError, FortuneBackendService};
+pub use types_crud_saju::*;
+pub use types_hellenistic::*;
+pub use types_predictive::*;
+pub use types_traditional::*;
+pub use types_vedic::*;
+pub use types_western::*;
 
 #[derive(Debug, thiserror::Error, uniffi::Error)]
 pub enum FortuneBackendFfiError {
@@ -35,24 +51,15 @@ impl From<FortuneBackendError> for FortuneBackendFfiError {
     }
 }
 
-#[inline]
-pub(crate) fn from_json<T: serde::de::DeserializeOwned>(
-    json_str: &str,
-    entity: &str,
-) -> Result<T, FortuneBackendFfiError> {
-    serde_json::from_str(json_str).map_err(|e| FortuneBackendFfiError::SerializationError {
-        detail: format!("Invalid {} JSON: {}", entity, e),
-    })
+pub(crate) fn validation_err(detail: impl Into<String>) -> FortuneBackendFfiError {
+    FortuneBackendFfiError::ValidationError { detail: detail.into() }
 }
 
-#[inline]
-pub(crate) fn to_json<T: serde::Serialize>(
-    data: &T,
-    entity: &str,
-) -> Result<String, FortuneBackendFfiError> {
-    serde_json::to_string(data).map_err(|e| FortuneBackendFfiError::SerializationError {
-        detail: format!("Failed to serialize {}: {}", entity, e),
-    })
+pub(crate) fn parse_calendar_date(y: i32, m: i32, d: i32) -> Result<CalendarDate, FortuneBackendFfiError> {
+    if !(1..=12).contains(&m) || !(1..=31).contains(&d) {
+        return Err(validation_err(format!("Invalid calendar date: {y:04}-{m:02}-{d:02}")));
+    }
+    Ok(CalendarDate::new(y, m as u32, d as u32))
 }
 
 #[derive(uniffi::Object)]
@@ -68,58 +75,125 @@ impl FortuneClient {
         Ok(Arc::new(Self { service }))
     }
 
-    pub fn create_profile(&self, params_json: String) -> Result<String, FortuneBackendFfiError> {
-        let params: CreateProfileParams = from_json(&params_json, "create profile params")?;
-        to_json(&self.service.create_profile(params)?, "profile")
+    pub fn create_profile(&self, params: FfiCreateProfileParams) -> Result<FfiProfile, FortuneBackendFfiError> {
+        let core_params = CreateProfileParams::try_from(params).map_err(validation_err)?;
+        Ok(self.service.create_profile(core_params)?.into())
     }
 
-    pub fn get_profile(&self, id: String) -> Result<Option<String>, FortuneBackendFfiError> {
-        self.service.get_profile(&id)?.map(|p| to_json(&p, "profile")).transpose()
+    pub fn get_profile(&self, id: String) -> Result<Option<FfiProfile>, FortuneBackendFfiError> {
+        Ok(self.service.get_profile(&id)?.map(Into::into))
     }
 
-    pub fn list_profiles(&self, search: Option<String>) -> Result<String, FortuneBackendFfiError> {
-        to_json(&self.service.list_profiles(search.as_deref())?, "profiles")
+    pub fn list_profiles(&self, search: Option<String>) -> Result<Vec<FfiProfile>, FortuneBackendFfiError> {
+        Ok(self.service.list_profiles(search.as_deref())?.into_iter().map(Into::into).collect())
     }
 
-    pub fn update_profile(&self, id: String, params_json: String) -> Result<String, FortuneBackendFfiError> {
-        let params: UpdateProfileParams = from_json(&params_json, "update profile params")?;
-        to_json(&self.service.update_profile(&id, params)?, "profile")
+    pub fn update_profile(
+        &self,
+        id: String,
+        params: FfiCreateProfileParams,
+    ) -> Result<FfiProfile, FortuneBackendFfiError> {
+        let core_params = UpdateProfileParams::try_from(params).map_err(validation_err)?;
+        Ok(self.service.update_profile(&id, core_params)?.into())
     }
 
     pub fn delete_profile(&self, id: String) -> Result<bool, FortuneBackendFfiError> {
         Ok(self.service.delete_profile(&id)?)
     }
 
-    pub fn calculate_profile_chart(&self, id: String) -> Result<String, FortuneBackendFfiError> {
-        to_json(&self.service.calculate_profile_chart(&id)?, "chart")
+    pub fn calculate_profile_chart(&self, id: String) -> Result<FfiFortuneCalculationOutput, FortuneBackendFfiError> {
+        Ok(self.service.calculate_profile_chart(&id)?.into())
     }
 
     pub fn calculate_profile_chart_with_house(
         &self,
         id: String,
         house_system: Option<String>,
-    ) -> Result<String, FortuneBackendFfiError> {
-        to_json(&self.service.calculate_profile_chart_with_house(&id, house_system.as_deref())?, "chart")
+    ) -> Result<FfiFortuneCalculationOutput, FortuneBackendFfiError> {
+        Ok(self.service.calculate_profile_chart_with_house(&id, house_system.as_deref())?.into())
     }
 
-    pub fn calculate_profile_saju(&self, id: String) -> Result<String, FortuneBackendFfiError> {
-        to_json(&self.service.calculate_profile_saju(&id)?, "saju output")
+    pub fn calculate_profile_saju(&self, id: String) -> Result<FfiSajuCalculationOutput, FortuneBackendFfiError> {
+        Ok(self.service.calculate_profile_saju(&id)?.into())
     }
 
     pub fn calculate_profile_western(
         &self,
         id: String,
         house_system: Option<String>,
-    ) -> Result<String, FortuneBackendFfiError> {
-        to_json(&self.service.calculate_profile_western(&id, house_system.as_deref())?, "western output")
+    ) -> Result<FfiWesternCalculationOutput, FortuneBackendFfiError> {
+        Ok(self.service.calculate_profile_western(&id, house_system.as_deref())?.into())
     }
 
-    pub fn calculate_profile_vedic(&self, id: String) -> Result<String, FortuneBackendFfiError> {
-        to_json(&self.service.calculate_profile_vedic(&id)?, "vedic output")
+    pub fn calculate_profile_vedic(&self, id: String) -> Result<FfiVedicCalculationOutput, FortuneBackendFfiError> {
+        Ok(self.service.calculate_profile_vedic(&id)?.into())
     }
 }
 
 #[uniffi::export]
 pub fn fortune_backend_version() -> String {
     env!("CARGO_PKG_VERSION").to_string()
+}
+
+/// Return canonical 19 divisional chart definitions (`D1..D60`) from Rust single source of truth.
+#[uniffi::export]
+pub fn fortune_varga_definitions() -> Vec<FfiVargaDefinition> {
+    VargaDivision::ALL
+        .into_iter()
+        .map(|div| {
+            let code = types_vedic::varga_code(div);
+            let title = div.title().to_string();
+            let name = title.split(" (").next().unwrap_or(&title).to_string();
+            FfiVargaDefinition { code, name, title }
+        })
+        .collect()
+}
+
+/// Return canonical 12 tropical zodiac sign names (`Aries`..`Pisces`) from Rust single source of truth.
+#[uniffi::export]
+pub fn fortune_zodiac_sign_names() -> Vec<String> {
+    ZODIAC_SIGNS.into_iter().map(str::to_string).collect()
+}
+
+/// Return canonical 12 sidereal Rashi short names (`Mesha`..`Meena`) from Rust single source of truth.
+#[uniffi::export]
+pub fn fortune_vedic_rashi_names() -> Vec<String> {
+    RASHI_NAMES
+        .into_iter()
+        .map(|full| full.split(" (").next().unwrap_or(full).to_string())
+        .collect()
+}
+
+/// Compute completed age between `birth` and `target` dates via `fortune-core`.
+#[uniffi::export]
+pub fn fortune_completed_age(birth: FfiCalendarDate, target: FfiCalendarDate) -> i32 {
+    let (Ok(b), Ok(t)) = (
+        parse_calendar_date(birth.year, birth.month, birth.day),
+        parse_calendar_date(target.year, target.month, target.day),
+    ) else {
+        return 0;
+    };
+    completed_age(b, t).0 as i32
+}
+
+/// Validate calendar date/time and observer coordinates via `fortune-backend` rules.
+#[uniffi::export]
+pub fn fortune_validate_datetime_and_coords(
+    input: FfiDateTimeCoordsInput,
+) -> Result<(), FortuneBackendFfiError> {
+    if input.month < 1 || input.day < 1 || input.hour < 0 || input.minute < 0 {
+        return Err(validation_err("Date/time components out of range"));
+    }
+    validate_datetime_and_coords(
+        CalendarDateTime::new(
+            input.year,
+            input.month as u32,
+            input.day as u32,
+            input.hour as u32,
+            input.minute as u32,
+            input.second,
+        ),
+        GeoCoordinate::new(input.latitude, input.longitude),
+    )?;
+    Ok(())
 }

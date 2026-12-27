@@ -18,14 +18,14 @@ import com.fortunexample.note.ui.theme.*
 import java.util.Locale
 
 private fun essentialDignityTags(d: PlanetDignityData): String = buildList {
-    if (d.is_in_domicile) add("DOM")
-    if (d.is_in_exaltation) add("EXA")
-    if (d.is_in_triplicity) add("TRI")
-    if (d.is_in_term) add("TRM")
-    if (d.is_in_face) add("FAC")
-    if (d.is_in_detriment) add("DET")
-    if (d.is_in_fall) add("FAL")
-    if (d.is_peregrine && isEmpty()) add("PER")
+    if (d.isInDomicile) add("DOM")
+    if (d.isInExaltation) add("EXA")
+    if (d.isInTriplicity) add("TRI")
+    if (d.isInTerm) add("TRM")
+    if (d.isInFace) add("FAC")
+    if (d.isInDetriment) add("DET")
+    if (d.isInFall) add("FAL")
+    if (d.isPeregrine && isEmpty()) add("PER")
 }.joinToString("·").ifEmpty { "-" }
 
 @Composable
@@ -40,10 +40,10 @@ internal fun DignitiesMatrixSubSection(data: WesternTraditionalData) {
             SectionCopyButton("Dignities") {
                 buildString {
                     appendLine("[Essential & Accidental Dignities]")
-                    data.planet_dignities.forEach { d ->
+                    data.planetDignities.forEach { d ->
                         appendLine(
-                            "${bodyCode(d.planet)} (${formatSignAndDeg(d.sign_index, d.sign_degree)}, H${d.house_number}): " +
-                                "Ess ${formatSignedScore(d.essential_score)}, Acc ${formatSignedScore(d.accidental_score)}, Total ${formatSignedScore(d.total_lilly_score)}"
+                            "${bodyCode(d.planet)} (${formatSignAndDeg(d.signIndex, d.signDegree)}, H${d.houseNumber}): " +
+                                "Ess ${formatSignedScore(d.essentialScore)}, Acc ${formatSignedScore(d.accidentalScore)}, Total ${formatSignedScore(d.totalLillyScore)}"
                         )
                     }
                 }.trimEnd()
@@ -60,9 +60,9 @@ internal fun DignitiesMatrixSubSection(data: WesternTraditionalData) {
             TableColSpec("TOT", 0.75f, TextAlign.End, monospace = true)
         )
         AstroTableHeader(cols)
-        data.planet_dignities.forEachIndexed { idx, d ->
-            val essColor = when { d.essential_score > 0 -> CelestialBlue; d.essential_score < 0 -> CrimsonAlert; else -> TextSecondary }
-            val totColor = when { d.total_lilly_score >= 5 -> CelestialBlue; d.total_lilly_score <= -5 -> CrimsonAlert; else -> TextPrimary }
+        data.planetDignities.forEachIndexed { idx, d ->
+            val essColor = when { d.essentialScore > 0 -> CelestialBlue; d.essentialScore < 0 -> CrimsonAlert; else -> TextSecondary }
+            val totColor = when { d.totalLillyScore >= 5 -> CelestialBlue; d.totalLillyScore <= -5 -> CrimsonAlert; else -> TextPrimary }
             val isExpanded = expandedPlanet == d.planet
             AstroTableRow(
                 columns = cols,
@@ -70,12 +70,12 @@ internal fun DignitiesMatrixSubSection(data: WesternTraditionalData) {
                 onClick = { expandedPlanet = if (isExpanded) null else d.planet },
                 cells = listOf(
                     TableCellData(bodyCode(d.planet), TextPrimary, FontWeight.Bold),
-                    TableCellData(formatSignAndDeg(d.sign_index, d.sign_degree), TextPrimary),
-                    TableCellData("${d.house_number}", TextSecondary),
+                    TableCellData(formatSignAndDeg(d.signIndex, d.signDegree), TextPrimary),
+                    TableCellData("${d.houseNumber}", TextSecondary),
                     TableCellData(essentialDignityTags(d), essColor, FontWeight.SemiBold),
-                    TableCellData(formatSignedScore(d.essential_score), essColor, FontWeight.SemiBold),
-                    TableCellData(formatSignedScore(d.accidental_score), TextSecondary),
-                    TableCellData(formatSignedScore(d.total_lilly_score), totColor, FontWeight.Bold)
+                    TableCellData(formatSignedScore(d.essentialScore), essColor, FontWeight.SemiBold),
+                    TableCellData(formatSignedScore(d.accidentalScore), TextSecondary),
+                    TableCellData(formatSignedScore(d.totalLillyScore), totColor, FontWeight.Bold)
                 )
             )
             if (isExpanded) {
@@ -87,7 +87,7 @@ internal fun DignitiesMatrixSubSection(data: WesternTraditionalData) {
 
 @Composable
 private fun AccidentalBreakdownDrawer(d: PlanetDignityData) {
-    val reasons = d.accidental_reasons.ifEmpty { d.accidental_factors }
+    val reasons = d.accidentalFactors
     Column(
         modifier = Modifier
             .fillMaxWidth()
@@ -128,38 +128,38 @@ internal fun HoursAndMoonSubSection(
     Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
         PlanetaryHoursCard(data, isHorary)
         LunarConditionCard(data, isHorary)
-        data.prenatal_syzygy?.let { PrenatalSyzygyCard(it) }
+        data.prenatalSyzygy?.let { PrenatalSyzygyCard(it) }
     }
 }
 
 @Composable
 private fun PlanetaryHoursCard(data: WesternTraditionalData, isHorary: Boolean) {
-    val ph = data.planetary_hours
+    val ph = data.planetaryHours
     AstroPanelCard(
         title = if (isHorary) "Planetary Hours & Radicality" else "Planetary Hours",
         headerAction = if (isHorary) {
             {
                 AstroStatusBadge(
-                    text = if (ph.is_radical) "RADICAL" else "NON-RADICAL",
-                    color = if (ph.is_radical) CelestialBlue else CrimsonAlert
+                    text = if (ph.isRadical) "RADICAL" else "NON-RADICAL",
+                    color = if (ph.isRadical) CelestialBlue else CrimsonAlert
                 )
             }
         } else null
     ) {
         val baseItems = listOf(
-            MetricTileItem("DAY RULER", bodyCode(ph.day_ruler), ph.day_ruler),
-            MetricTileItem("HOUR RULER", bodyCode(ph.hour_ruler), ph.hour_ruler),
-            MetricTileItem("HOUR NO.", "#${ph.hour_number}", if (ph.is_day_hour) "DIURNAL" else "NOCTURNAL")
+            MetricTileItem("DAY RULER", bodyCode(ph.dayRuler), ph.dayRuler),
+            MetricTileItem("HOUR RULER", bodyCode(ph.hourRuler), ph.hourRuler),
+            MetricTileItem("HOUR NO.", "#${ph.hourNumber}", if (ph.isDayHour) "DIURNAL" else "NOCTURNAL")
         )
         val items = if (isHorary) {
-            baseItems + MetricTileItem("STATUS", if (ph.is_radical) "MATCH" else "WARN", "HORARY")
+            baseItems + MetricTileItem("STATUS", if (ph.isRadical) "MATCH" else "WARN", "HORARY")
         } else {
             baseItems
         }
         CompactMetricGrid(items = items, columns = items.size)
-        if (isHorary && ph.radicality_reason.isNotBlank()) {
+        if (isHorary && ph.radicalityReason.isNotBlank()) {
             Spacer(modifier = Modifier.height(8.dp))
-            Text(ph.radicality_reason, fontSize = 11.sp, color = TextSecondary, maxLines = 2, overflow = TextOverflow.Ellipsis)
+            Text(ph.radicalityReason, fontSize = 11.sp, color = TextSecondary, maxLines = 2, overflow = TextOverflow.Ellipsis)
         }
         if (isHorary && ph.considerations.isNotEmpty()) {
             Spacer(modifier = Modifier.height(6.dp))
@@ -172,24 +172,24 @@ private fun PlanetaryHoursCard(data: WesternTraditionalData, isHorary: Boolean) 
 
 @Composable
 private fun LunarConditionCard(data: WesternTraditionalData, isHorary: Boolean) {
-    val mc = data.moon_condition
+    val mc = data.moonCondition
     val baseItems = listOf(
-        MetricTileItem("PHASE", mc.lunar_phase_name.uppercase(Locale.US), if (mc.is_waxing) "WAX" else "WAN"),
-        MetricTileItem("ELONGATION", String.format(Locale.US, "%.1f°", mc.elongation_deg), "SUN-MON")
+        MetricTileItem("PHASE", mc.lunarPhaseName.uppercase(Locale.US), if (mc.isWaxing) "WAX" else "WAN"),
+        MetricTileItem("ELONGATION", String.format(Locale.US, "%.1f°", mc.elongationDeg), "SUN-MON")
     )
     val items = if (isHorary) {
         baseItems + listOf(
             MetricTileItem(
                 tag = "VOID OF COURSE",
-                primary = if (mc.is_void_of_course) "YES (VOC)" else "NO (ACTIVE)",
-                secondary = if (mc.is_in_tincture_exception) "EXEMPT" else "",
-                highlightColor = if (mc.is_void_of_course) CrimsonAlert else CelestialBlue
+                primary = if (mc.isVoidOfCourse) "YES (VOC)" else "NO (ACTIVE)",
+                secondary = if (mc.isInTinctureException) "EXEMPT" else "",
+                highlightColor = if (mc.isVoidOfCourse) CrimsonAlert else CelestialBlue
             ),
             MetricTileItem(
                 tag = "VIA COMBUSTA",
-                primary = if (mc.is_via_combusta) "YES" else "CLEAR",
+                primary = if (mc.isViaCombusta) "YES" else "CLEAR",
                 secondary = "15°LIB-15°SCO",
-                highlightColor = if (mc.is_via_combusta) CrimsonAlert else null
+                highlightColor = if (mc.isViaCombusta) CrimsonAlert else null
             )
         )
     } else {
@@ -207,7 +207,7 @@ private fun LunarConditionCard(data: WesternTraditionalData, isHorary: Boolean) 
             ) {
                 Text("NEXT APPLYING ASPECT", fontSize = 10.sp, fontWeight = FontWeight.Bold, color = TextSecondary, style = TabularMonoStyle)
                 Text(
-                    text = mc.next_applying_aspect ?: "None before sign exit",
+                    text = mc.nextApplyingAspect ?: "None before sign exit",
                     fontSize = 11.sp,
                     fontWeight = FontWeight.SemiBold,
                     color = TextPrimary,
@@ -231,9 +231,9 @@ internal fun ReceptionsAndCuspsSubSection(data: WesternTraditionalData) {
 @Composable
 private fun ReceptionsAndPerfectionCard(data: WesternTraditionalData) {
     val perf = data.perfection
-    val hasRows = data.mutual_receptions.isNotEmpty() ||
-        perf.translation_of_light.isNotEmpty() ||
-        perf.collection_of_light.isNotEmpty() ||
+    val hasRows = data.mutualReceptions.isNotEmpty() ||
+        perf.translationOfLight.isNotEmpty() ||
+        perf.collectionOfLight.isNotEmpty() ||
         perf.besiegement.isNotEmpty()
     if (!hasRows) return
 
@@ -243,20 +243,20 @@ private fun ReceptionsAndPerfectionCard(data: WesternTraditionalData) {
             TableColSpec("BODIES / DETAIL", 2.9f, TextAlign.Start)
         )
         AstroTableHeader(cols)
-        data.mutual_receptions.forEachIndexed { idx, mr ->
+        data.mutualReceptions.forEachIndexed { idx, mr ->
             AstroTableRow(
                 columns = cols,
                 striped = idx % 2 == 1,
                 cells = listOf(
-                    TableCellData(mr.reception_type.uppercase(Locale.US), CelestialBlue, FontWeight.Bold),
+                    TableCellData(mr.receptionType.uppercase(Locale.US), CelestialBlue, FontWeight.Bold),
                     TableCellData("${bodyCode(mr.planet1)} ↔ ${bodyCode(mr.planet2)} · ${mr.description}", TextPrimary)
                 )
             )
         }
-        perf.translation_of_light.forEach {
+        perf.translationOfLight.forEach {
             AstroTableRow(cols, listOf(TableCellData("TRANSLATION", CelestialBlue, FontWeight.Bold), TableCellData(it, TextPrimary)))
         }
-        perf.collection_of_light.forEach {
+        perf.collectionOfLight.forEach {
             AstroTableRow(cols, listOf(TableCellData("COLLECTION", CelestialBlue, FontWeight.Bold), TableCellData(it, TextPrimary)))
         }
         perf.besiegement.forEach {
@@ -267,7 +267,7 @@ private fun ReceptionsAndPerfectionCard(data: WesternTraditionalData) {
 
 @Composable
 private fun HouseCuspAlmutensCard(data: WesternTraditionalData) {
-    if (data.cusp_dignities.isEmpty()) return
+    if (data.cuspDignities.isEmpty()) return
     AstroPanelCard(title = "House Cusp Rulers & Almutens", contentPadding = PaddingValues(0.dp)) {
         val cols = listOf(
             TableColSpec("H", 0.55f, TextAlign.Start, monospace = true),
@@ -279,18 +279,18 @@ private fun HouseCuspAlmutensCard(data: WesternTraditionalData) {
             TableColSpec("ALM", 0.9f, TextAlign.End, monospace = true)
         )
         AstroTableHeader(cols)
-        data.cusp_dignities.forEachIndexed { idx, c ->
+        data.cuspDignities.forEachIndexed { idx, c ->
             AstroTableRow(
                 columns = cols,
                 striped = idx % 2 == 1,
                 cells = listOf(
-                    TableCellData("H${c.house_number}", TextPrimary, FontWeight.Bold),
-                    TableCellData(formatSignAndDeg(c.sign_index, c.sign_degree), TextPrimary),
+                    TableCellData("H${c.houseNumber}", TextPrimary, FontWeight.Bold),
+                    TableCellData(formatSignAndDeg(c.signIndex, c.signDegree), TextPrimary),
                     TableCellData(bodyCode(c.domicile), TextSecondary),
                     TableCellData(c.exaltation?.let { bodyCode(it) } ?: "-", TextSecondary),
                     TableCellData(bodyCode(c.triplicity), TextSecondary),
                     TableCellData(bodyCode(c.term), TextSecondary),
-                    TableCellData("${bodyCode(c.almuten)}(${c.almuten_score})", CelestialBlue, FontWeight.Bold)
+                    TableCellData("${bodyCode(c.almuten)}(${c.almutenScore})", CelestialBlue, FontWeight.Bold)
                 )
             )
         }
@@ -313,10 +313,10 @@ private fun AntisciaTableCard(data: WesternTraditionalData) {
                 columns = cols,
                 striped = idx % 2 == 1,
                 cells = listOf(
-                    TableCellData(bodyCode(a.body_name), TextPrimary, FontWeight.Bold),
-                    TableCellData(formatLongitudeSignDeg(a.true_longitude), TextSecondary),
-                    TableCellData(formatSignAndDeg(a.antiscion_sign_index, a.antiscion_degree), CelestialBlue, FontWeight.SemiBold),
-                    TableCellData(formatLongitudeSignDeg(a.contra_antiscion_longitude), TextSecondary)
+                    TableCellData(bodyCode(a.bodyName), TextPrimary, FontWeight.Bold),
+                    TableCellData(formatLongitudeSignDeg(a.trueLongitude), TextSecondary),
+                    TableCellData(formatSignAndDeg(a.antiscionSignIndex, a.antiscionDegree), CelestialBlue, FontWeight.SemiBold),
+                    TableCellData(formatLongitudeSignDeg(a.contraAntiscionLongitude), TextSecondary)
                 )
             )
         }
@@ -329,8 +329,8 @@ internal fun LotsAndStarsSubSection(data: WesternTraditionalData) {
         ArabicLotsTableCard(
             title = "Arabic Parts & Lots",
             rulerColumnHeader = "RULER",
-            lots = data.arabic_parts
+            lots = data.arabicParts
         )
-        FixedStarConjunctionsCard(data.fixed_star_conjunctions)
+        FixedStarConjunctionsCard(data.fixedStarConjunctions)
     }
 }

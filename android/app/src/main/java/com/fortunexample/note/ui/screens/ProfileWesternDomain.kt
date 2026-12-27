@@ -106,7 +106,7 @@ private fun WesternLoadedBody(
 ) {
     val isWholeSign = isWholeSignHouseSystem(w, state.selectedHouse)
     WesternChartWheel(data = w)
-    val mcHouseTag = if (isWholeSign && w.hellenistic != null) "H${w.hellenistic.angles.midheaven_house}" else "H10"
+    val mcHouseTag = if (isWholeSign && w.hellenistic != null) "H${w.hellenistic!!.angles.midheavenHouse}" else "H10"
     CompactMetricGrid(
         items = listOf(
             MetricTileItem("ASC", formatLongitudeSignDeg(w.ascendant), "H1", CrimsonAlert),
@@ -154,10 +154,10 @@ fun WesternPlacementsSubSection(w: WesternChartData) {
                     buildString {
                         appendLine("ASC: ${formatLongitudeSignDeg(w.ascendant)} | MC: ${formatLongitudeSignDeg(w.midheaven)}")
                         w.planets.forEach { p ->
-                            appendLine("${bodyCode(p.name)}: ${formatSignAndDeg(p.sign_index, p.sign_degree)} (H${p.house_number}) ${if (p.is_retrograde) "Rx" else ""}")
+                            appendLine("${bodyCode(p.name)}: ${formatSignAndDeg(p.signIndex, p.signDegree)} (H${p.houseNumber}) ${if (p.isRetrograde) "Rx" else ""}")
                         }
                         w.nodes.forEach { n ->
-                            appendLine("${bodyCode(n.name)}: ${formatSignAndDeg(n.sign_index, n.sign_degree)} (H${n.house_number})")
+                            appendLine("${bodyCode(n.name)}: ${formatSignAndDeg(n.signIndex, n.signDegree)} (H${n.houseNumber})")
                         }
                     }.trimEnd()
                 }
@@ -177,13 +177,13 @@ fun WesternPlacementsSubSection(w: WesternChartData) {
                     striped = idx % 2 == 1,
                     cells = listOf(
                         TableCellData(bodyCode(p.name), TextPrimary, FontWeight.Bold),
-                        TableCellData(formatSignAndDeg(p.sign_index, p.sign_degree), TextPrimary),
-                        TableCellData("H${p.house_number}", TextSecondary),
+                        TableCellData(formatSignAndDeg(p.signIndex, p.signDegree), TextPrimary),
+                        TableCellData("H${p.houseNumber}", TextSecondary),
                         TableCellData(String.format(Locale.US, "%+.2f°", p.speed), TextSecondary),
                         TableCellData(
-                            text = if (p.is_retrograde) "RETRO" else "DIR",
-                            color = if (p.is_retrograde) CrimsonAlert else TextSecondary,
-                            badgeColor = if (p.is_retrograde) CrimsonAlert else null
+                            text = if (p.isRetrograde) "RETRO" else "DIR",
+                            color = if (p.isRetrograde) CrimsonAlert else TextSecondary,
+                            badgeColor = if (p.isRetrograde) CrimsonAlert else null
                         )
                     )
                 )
@@ -194,8 +194,8 @@ fun WesternPlacementsSubSection(w: WesternChartData) {
                     striped = (w.planets.size + idx) % 2 == 1,
                     cells = listOf(
                         TableCellData(bodyCode(n.name), CelestialBlue, FontWeight.Bold),
-                        TableCellData(formatSignAndDeg(n.sign_index, n.sign_degree), TextPrimary),
-                        TableCellData("H${n.house_number}", TextSecondary),
+                        TableCellData(formatSignAndDeg(n.signIndex, n.signDegree), TextPrimary),
+                        TableCellData("H${n.houseNumber}", TextSecondary),
                         TableCellData("-", TextSecondary),
                         TableCellData("NODE", TextSecondary)
                     )
@@ -203,13 +203,13 @@ fun WesternPlacementsSubSection(w: WesternChartData) {
             }
         }
 
-        if (w.house_cusps.size == 12) {
-            AstroPanelCard(title = "12 House Cusps (${w.house_system ?: "Default"})") {
-                val tiles = w.house_cusps.mapIndexed { idx, cuspLon ->
+        if (w.houseCusps.size == 12) {
+            AstroPanelCard(title = "12 House Cusps (${w.houseSystem ?: "Default"})") {
+                val tiles = w.houseCusps.mapIndexed { idx, cuspLon ->
                     val hNum = idx + 1
-                    val sIdx = (((cuspLon % 360.0) + 360.0) % 360.0 / 30.0).toInt().coerceIn(0, 11)
+                    val ruler = w.houseCuspRulers.getOrElse(idx) { "" }
                     val highlight = when (hNum) { 1 -> CrimsonAlert; 10 -> CelestialBlue; 4, 7 -> TextPrimary; else -> null }
-                    MetricTileItem("H$hNum", formatLongitudeSignDeg(cuspLon), bodyCode(getZodiacSignRuler(sIdx)), highlight)
+                    MetricTileItem("H$hNum", formatLongitudeSignDeg(cuspLon), bodyCode(ruler), highlight)
                 }
                 CompactMetricGrid(items = tiles, columns = 3)
             }
@@ -220,15 +220,22 @@ fun WesternPlacementsSubSection(w: WesternChartData) {
 @Composable
 fun WesternAspectsSubSection(w: WesternChartData) {
     val isWholeSign = isWholeSignHouseSystem(w)
-    val tradAspects = if (isWholeSign) w.hellenistic?.aspects.orEmpty() else w.traditional?.traditional_aspects.orEmpty()
+    val tradAspects = if (isWholeSign) w.hellenistic?.aspects.orEmpty() else w.traditional?.traditionalAspects.orEmpty()
 
     AstroPanelCard(
         title = "Planetary Aspects",
         contentPadding = PaddingValues(0.dp),
         headerAction = {
             SectionCopyButton("Western Aspects") {
-                w.aspects.joinToString("\n") { a ->
-                    "${bodyCode(a.planet1)} ${aspectShortCode(a.aspect_type)} ${bodyCode(a.planet2)} (Orb ${formatOrb(a.orb)})"
+                if (tradAspects.isNotEmpty()) {
+                    tradAspects.joinToString("\n") { a ->
+                        val motionTag = (if (a.isApplying) "APP" else "SEP") + if (a.isPartile) "·PRT" else ""
+                        "${bodyCode(a.planet1)} ${aspectShortCode(a.aspectType)} ${bodyCode(a.planet2)} (Orb ${formatOrb(a.orb)}, $motionTag)"
+                    }
+                } else {
+                    w.aspects.joinToString("\n") { a ->
+                        "${bodyCode(a.planet1)} ${aspectShortCode(a.aspectType)} ${bodyCode(a.planet2)} (Orb ${formatOrb(a.orb)})"
+                    }
                 }
             }
         }
@@ -254,16 +261,16 @@ private fun TraditionalAspectsTable(aspects: List<TraditionalAspectData>) {
     )
     AstroTableHeader(cols)
     aspects.forEachIndexed { idx, a ->
-        val motionTag = (if (a.is_applying) "APP" else "SEP") + if (a.is_partile) "·PRT" else ""
+        val motionTag = (if (a.isApplying) "APP" else "SEP") + if (a.isPartile) "·PRT" else ""
         AstroTableRow(
             columns = cols,
             striped = idx % 2 == 1,
             cells = listOf(
                 TableCellData(bodyCode(a.planet1), TextPrimary, FontWeight.Bold),
-                TableCellData(aspectCode(a.aspect_type), aspectSemanticColor(a.aspect_type), FontWeight.Bold),
+                TableCellData(aspectCode(a.aspectType), aspectSemanticColor(a.aspectType), FontWeight.Bold),
                 TableCellData(bodyCode(a.planet2), TextPrimary, FontWeight.Bold),
                 TableCellData(formatOrb(a.orb), TextPrimary),
-                TableCellData(motionTag, if (a.is_applying) CelestialBlue else TextSecondary, badgeColor = if (a.is_partile) CelestialBlue else null)
+                TableCellData(motionTag, if (a.isApplying) CelestialBlue else TextSecondary, badgeColor = if (a.isPartile) CelestialBlue else null)
             )
         )
     }
@@ -284,7 +291,7 @@ private fun StandardAspectsTable(aspects: List<WesternAspectData>) {
             striped = idx % 2 == 1,
             cells = listOf(
                 TableCellData(bodyCode(a.planet1), TextPrimary, FontWeight.Bold),
-                TableCellData(aspectCode(a.aspect_type), aspectSemanticColor(a.aspect_type), FontWeight.Bold),
+                TableCellData(aspectCode(a.aspectType), aspectSemanticColor(a.aspectType), FontWeight.Bold),
                 TableCellData(bodyCode(a.planet2), TextPrimary, FontWeight.Bold),
                 TableCellData(formatOrb(a.orb), TextPrimary)
             )
