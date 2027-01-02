@@ -14,7 +14,7 @@ use fortune_core::{
 };
 
 use crate::models::{parse_core_gender, CalculationOptions, Profile};
-use crate::repository::{BackupRepositoryTrait, HoraryRepositoryTrait, ProfileRepositoryTrait};
+use crate::repository::ProfileRepositoryTrait;
 use super::{validate_datetime_and_coords, FortuneBackendError, FortuneBackendService};
 
 /// Request payload for computing a profile's unified predictive suite.
@@ -130,12 +130,7 @@ pub fn compute_solar_arc(
     )
 }
 
-impl<P, H, B> FortuneBackendService<P, H, B>
-where
-    P: ProfileRepositoryTrait,
-    H: HoraryRepositoryTrait,
-    B: BackupRepositoryTrait,
-{
+impl<P: ProfileRepositoryTrait, H, B> FortuneBackendService<P, H, B> {
     pub(crate) fn require_profile(&self, id: &str) -> Result<Profile, FortuneBackendError> {
         self.get_profile(id)?
             .ok_or_else(|| FortuneBackendError::NotFoundError(format!("Profile {} not found", id)))
@@ -204,7 +199,9 @@ where
         let (profile, input, _, ephem) = self.resolve_profile_ephem(req.profile_id, opts)?;
         Ok(compute_predictive_from_ephem(&profile, &input, &ephem, req))
     }
+}
 
+impl<P, H, B> FortuneBackendService<P, H, B> {
     pub fn calculate_annual_profection(
         &self,
         birth_date: CalendarDate,

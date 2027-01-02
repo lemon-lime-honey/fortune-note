@@ -18,8 +18,8 @@ use crate::models::{
     UpdateHoraryParams, UpdateProfileParams, VALID_YEAR_MAX, VALID_YEAR_MIN,
 };
 use crate::repository::{
-    BackupRepositoryTrait, HoraryRepository, HoraryRepositoryTrait, ProfileRepository,
-    ProfileRepositoryTrait, SqliteBackupRepository,
+    HoraryRepository, HoraryRepositoryTrait, ProfileRepository, ProfileRepositoryTrait,
+    SqliteBackupRepository,
 };
 
 pub use backup::validate_backup_json;
@@ -45,11 +45,7 @@ pub struct FortuneBackendService<
     P = ProfileRepository,
     H = HoraryRepository,
     B = SqliteBackupRepository,
-> where
-    P: ProfileRepositoryTrait,
-    H: HoraryRepositoryTrait,
-    B: BackupRepositoryTrait,
-{
+> {
     pub(crate) profile_repo: P,
     pub(crate) horary_repo: H,
     pub(crate) backup_repo: B,
@@ -202,16 +198,13 @@ fn build_horary(
     })
 }
 
-impl<P, H, B> FortuneBackendService<P, H, B>
-where
-    P: ProfileRepositoryTrait,
-    H: HoraryRepositoryTrait,
-    B: BackupRepositoryTrait,
-{
+impl<P, H, B> FortuneBackendService<P, H, B> {
     pub fn with_repositories(profile_repo: P, horary_repo: H, backup_repo: B) -> Self {
         Self { profile_repo, horary_repo, backup_repo }
     }
+}
 
+impl<P: ProfileRepositoryTrait, H, B> FortuneBackendService<P, H, B> {
     pub fn create_profile(&self, params: CreateProfileParams) -> Result<Profile, FortuneBackendError> {
         let profile = build_profile(Uuid::new_v4().to_string(), params, Utc::now().to_rfc3339(), "UTC", String::new())?;
         self.profile_repo.insert(&profile).map_err(db_err)?;
@@ -239,7 +232,9 @@ where
     pub fn delete_profile(&self, id: &str) -> Result<bool, FortuneBackendError> {
         self.profile_repo.delete(id).map_err(db_err)
     }
+}
 
+impl<P, H: HoraryRepositoryTrait, B> FortuneBackendService<P, H, B> {
     pub fn create_horary(&self, params: CreateHoraryParams) -> Result<HoraryQuestion, FortuneBackendError> {
         let item = build_horary(Uuid::new_v4().to_string(), params, Utc::now().to_rfc3339(), "UTC", String::new())?;
         self.horary_repo.insert(&item).map_err(db_err)?;

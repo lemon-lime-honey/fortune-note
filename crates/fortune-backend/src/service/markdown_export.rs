@@ -2,8 +2,8 @@
 
 use chrono::{Datelike, Utc};
 use fortune_core::{
-    calculate_saju_with_options, calculate_vedic_with_options, calculate_western_with_options,
-    CalendarDate, Gender, WesternHouseSystem,
+    calculate_saju_with_options, calculate_vedic_with_options, compute_western_for_input,
+    CalendarDate, WesternHouseSystem,
 };
 
 use crate::markdown::{
@@ -11,16 +11,11 @@ use crate::markdown::{
     MarkdownTimeMeta, SajuMarkdownOptions, VedicMarkdownOptions, WesternMarkdownOptions,
 };
 use crate::models::CalculationOptions;
-use crate::repository::{BackupRepositoryTrait, HoraryRepositoryTrait, ProfileRepositoryTrait};
+use crate::repository::ProfileRepositoryTrait;
 use super::calculation::{compute_predictive_from_ephem, PredictiveSuiteRequest};
 use super::{FortuneBackendError, FortuneBackendService};
 
-impl<P, H, B> FortuneBackendService<P, H, B>
-where
-    P: ProfileRepositoryTrait,
-    H: HoraryRepositoryTrait,
-    B: BackupRepositoryTrait,
-{
+impl<P: ProfileRepositoryTrait, H, B> FortuneBackendService<P, H, B> {
     pub fn export_profile_saju_markdown(&self, id: &str) -> Result<String, FortuneBackendError> {
         self.export_profile_saju_markdown_with_options(id, SajuMarkdownOptions::default())
     }
@@ -65,16 +60,7 @@ where
     ) -> Result<String, FortuneBackendError> {
         let calc_opts = CalculationOptions::with_house_system(house_system);
         let (profile, input, tz_res, ephem) = self.resolve_profile_ephem(id, calc_opts)?;
-        let system = input.western_house_system.unwrap_or_default();
-        let tradition = input.western_tradition.unwrap_or_else(|| system.default_tradition());
-        let western = calculate_western_with_options(
-            &ephem,
-            input.latitude,
-            system,
-            tradition,
-            input.gender == Gender::Male,
-            false,
-        );
+        let western = compute_western_for_input(&ephem, &input);
         let need_predictive = opts.include_profection
             || opts.include_returns
             || opts.include_progressions

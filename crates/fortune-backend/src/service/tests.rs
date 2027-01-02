@@ -172,6 +172,11 @@ fn test_backup_restore_and_rollback_on_fk_failure() {
     }).to_string();
     s2.import_backup_json(&dup_backup, true).expect("Duplicate ID in backup should upsert cleanly");
     assert_eq!(s2.get_profile("dup-1").unwrap().unwrap().name, "갱신");
+}
+
+#[test]
+fn test_backup_validation_and_v1_schema_compatibility() {
+    let s2 = FortuneBackendService::new(":memory:").unwrap();
 
     // Regression: out-of-range coordinates / invalid calendar dates must be rejected by CRUD and backup restore.
     let mut bad_p = sample_profile("오류좌표", "male", None);
@@ -217,7 +222,7 @@ fn test_backup_restore_and_rollback_on_fk_failure() {
 }
 
 #[test]
-fn test_horary_detail_bundle_and_selective_markdown_invariants() {
+fn test_horary_detail_bundle_invariants() {
     let service = FortuneBackendService::new(":memory:").unwrap();
     let p = service.create_profile(sample_profile("선택복사검증", "female", Some("Asia/Seoul"))).unwrap();
     let h = service.create_horary(sample_horary("프라슈나번들", Some(p.id.clone()))).unwrap();
@@ -233,6 +238,12 @@ fn test_horary_detail_bundle_and_selective_markdown_invariants() {
     assert!(!bundle.prashna_markdown.contains("Ashtakavarga"));
     assert!(!bundle.prashna_markdown.contains("Vimshottari Dasha"));
     assert!(!bundle.prashna_markdown.contains("Dashamsha (D10)"));
+}
+
+#[test]
+fn test_selective_markdown_invariants() {
+    let service = FortuneBackendService::new(":memory:").unwrap();
+    let p = service.create_profile(sample_profile("선택복사검증", "female", Some("Asia/Seoul"))).unwrap();
 
     // Selective Saju: pillars only (exclude meta and daeun).
     let saju_sel = service
@@ -308,4 +319,21 @@ fn test_horary_detail_bundle_and_selective_markdown_invariants() {
     assert!(!vedic_sel.contains("Vimshottari Dasha"));
     let d9_block = vedic_sel.split("Navamsha (D9)").nth(1).unwrap().lines().nth(1).unwrap();
     assert!(!d9_block.contains('°'), "Non-D1 Vargas must not render artificial degree values: {}", d9_block);
+}
+
+#[test]
+fn test_isp_segregated_repository_bounds() {
+    let pool = crate::db::init_db(":memory:").unwrap();
+    let profile_only = FortuneBackendService::with_repositories(
+        crate::repository::ProfileRepository::new(pool),
+        (),
+        (),
+    );
+    let created = profile_only
+        .create_profile(sample_profile("ISP분리검증", "male", Some("Asia/Seoul")))
+        .unwrap();
+    let saju_out = profile_only.calculate_profile_saju(&created.id).unwrap();
+    assert_eq!(saju_out.saju.daeun_periods.len(), 10);
+    let md = profile_only.export_profile_western_markdown(&created.id, None).unwrap();
+    assert!(md.contains("ISP분리검증"));
 }

@@ -99,7 +99,6 @@ impl<P, H, B> FortuneBackendService<P, H, B>
 where
     P: ProfileRepositoryTrait,
     H: HoraryRepositoryTrait,
-    B: BackupRepositoryTrait,
 {
     pub fn export_backup_json(&self) -> Result<String, FortuneBackendError> {
         let profiles = self.list_profiles(None)?;
@@ -114,7 +113,9 @@ where
         serde_json::to_string_pretty(&backup)
             .map_err(|e| FortuneBackendError::SerializationError(e.to_string()))
     }
+}
 
+impl<P, H, B: BackupRepositoryTrait> FortuneBackendService<P, H, B> {
     pub fn import_backup_json(
         &self,
         json_str: &str,
