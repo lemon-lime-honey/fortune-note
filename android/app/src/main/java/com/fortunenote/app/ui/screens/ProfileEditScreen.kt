@@ -17,7 +17,18 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.fortunenote.app.R
-import com.fortunenote.app.data.*
+import com.fortunenote.app.data.CreateProfileRequest
+import com.fortunenote.app.data.DEFAULT_BIRTH_DAY
+import com.fortunenote.app.data.DEFAULT_BIRTH_HOUR
+import com.fortunenote.app.data.DEFAULT_BIRTH_MINUTE
+import com.fortunenote.app.data.DEFAULT_BIRTH_MONTH
+import com.fortunenote.app.data.DEFAULT_BIRTH_SECOND
+import com.fortunenote.app.data.DEFAULT_BIRTH_YEAR
+import com.fortunenote.app.data.DateTimeFormFields
+import com.fortunenote.app.data.FormValidationResult
+import com.fortunenote.app.data.LocationSearcher
+import com.fortunenote.app.data.ProfileDto
+import com.fortunenote.app.data.validateDateTimeAndCoordinates
 import com.fortunenote.app.ui.components.DateInputRow
 import com.fortunenote.app.ui.components.LocationPicker
 import com.fortunenote.app.ui.components.TimeInputRow
@@ -71,6 +82,7 @@ private fun buildProfileRequest(
 @Composable
 fun ProfileEditScreen(
     initialProfile: ProfileDto? = null,
+    locationSearcher: LocationSearcher,
     onBack: () -> Unit,
     onSave: (CreateProfileRequest) -> Unit
 ) {
@@ -125,6 +137,7 @@ fun ProfileEditScreen(
             LocationPicker(
                 latitude = latitude,
                 longitude = longitude,
+                locationSearcher = locationSearcher,
                 onLocationChanged = { lat, lon -> latitude = lat; longitude = lon },
                 onValidationChanged = { isCoordinateInputValid = it }
             )

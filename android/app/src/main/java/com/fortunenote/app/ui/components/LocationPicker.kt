@@ -19,8 +19,7 @@ import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.fortunenote.app.R
-import com.fortunenote.app.appContainer
-import com.fortunenote.app.data.LocationSearchRepository
+import com.fortunenote.app.data.LocationSearcher
 import com.fortunenote.app.ui.theme.AstroTheme
 import java.util.Locale
 import kotlin.math.abs
@@ -29,9 +28,10 @@ import kotlin.math.abs
 fun LocationPicker(
     latitude: Double?,
     longitude: Double?,
+    locationSearcher: LocationSearcher,
     onLocationChanged: (Double, Double) -> Unit,
     modifier: Modifier = Modifier,
-    locationSearchRepository: LocationSearchRepository = LocalContext.current.appContainer().locationSearchRepository,
+    gpsRequester: GpsLocationRequesterState? = null,
     onValidationChanged: (Boolean) -> Unit = {}
 ) {
     val context = LocalContext.current
@@ -64,7 +64,7 @@ fun LocationPicker(
     val isManualInputValid = !showManualEdit || (parsedLat != null && parsedLon != null)
     LaunchedEffect(isManualInputValid) { onValidationChanged(isManualInputValid) }
 
-    val gps = rememberGpsLocationRequester(
+    val gps = gpsRequester ?: rememberGpsLocationRequester(
         onSuccess = { lat, lon ->
             onLocationChanged(lat, lon)
             Toast.makeText(context, context.getString(R.string.location_gps_success_fmt, lat, lon), Toast.LENGTH_SHORT).show()
@@ -145,7 +145,7 @@ fun LocationPicker(
 
     if (showDialog) {
         LocationSearchDialog(
-            searchRepository = locationSearchRepository,
+            searchRepository = locationSearcher,
             onLocationSelected = { lat, lon ->
                 onLocationChanged(lat, lon)
                 showDialog = false

@@ -23,18 +23,14 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.fortunenote.app.R
 import com.fortunenote.app.data.CachedLocation
-import com.fortunenote.app.data.LocationSearchRepository
+import com.fortunenote.app.data.LocationSearcher
+import com.fortunenote.app.ui.LocationSearchController
+import com.fortunenote.app.ui.LocationSearchFeedback
 import com.fortunenote.app.ui.theme.AstroTheme
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.Job
-import kotlinx.coroutines.currentCoroutineContext
-import kotlinx.coroutines.ensureActive
-import kotlinx.coroutines.launch
-import kotlinx.coroutines.withContext
 
 @Composable
 internal fun LocationSearchDialog(
-    searchRepository: LocationSearchRepository,
+    searchRepository: LocationSearcher,
     onLocationSelected: (Double, Double) -> Unit,
     onDismiss: () -> Unit
 ) {
@@ -44,47 +40,24 @@ internal fun LocationSearchDialog(
     val dialogScope = rememberCoroutineScope()
     val directCoordTemplate = stringResource(R.string.location_direct_coord_fmt)
 
-    var query by remember { mutableStateOf("") }
-    var isSearching by remember { mutableStateOf(false) }
-    var locations by remember { mutableStateOf(emptyList<CachedLocation>()) }
-    var searchSeq by remember { mutableIntStateOf(0) }
-    var activeOnlineJob by remember { mutableStateOf<Job?>(null) }
-
-    LaunchedEffect(query) {
-        searchSeq += 1
-        activeOnlineJob?.cancel()
-        isSearching = false
-        val local = withContext(Dispatchers.IO) { searchRepository.searchLocal(query, directCoordTemplate) }
-        currentCoroutineContext().ensureActive()
-        locations = local
+    val controller = remember(searchRepository, directCoordTemplate) {
+        LocationSearchController(
+            searcher = searchRepository,
+            scope = dialogScope,
+            directCoordTemplate = directCoordTemplate
+        )
     }
+    val uiState by controller.state.collectAsState()
 
-    fun executeOnlineSearch() {
-        if (query.isBlank() || isSearching) return
-        keyboardController?.hide()
-        val requestSeq = ++searchSeq
-        val searchTarget = query
-        isSearching = true
-        activeOnlineJob?.cancel()
-        activeOnlineJob = dialogScope.launch {
-            val onlineResult = searchRepository.searchOnline(searchTarget, directCoordTemplate)
-            val localResults = withContext(Dispatchers.IO) {
-                searchRepository.searchLocal(searchTarget, directCoordTemplate)
-            }
-            currentCoroutineContext().ensureActive()
-            if (requestSeq != searchSeq) return@launch
-            onlineResult
-                .onSuccess { fetched ->
-                    locations = searchRepository.mergeLocations(fetched, localResults)
-                    if (fetched.isEmpty() && locations.isEmpty()) {
-                        Toast.makeText(context, context.getString(R.string.location_search_no_results), Toast.LENGTH_SHORT).show()
-                    }
-                }
-                .onFailure {
-                    locations = localResults
-                    Toast.makeText(context, context.getString(R.string.location_search_failed), Toast.LENGTH_SHORT).show()
-                }
-            isSearching = false
+    LaunchedEffect(uiState.feedback) {
+        val msgRes = when (uiState.feedback) {
+            LocationSearchFeedback.NO_RESULTS -> R.string.location_search_no_results
+            LocationSearchFeedback.ONLINE_FAILED -> R.string.location_search_failed
+            null -> null
+        }
+        if (msgRes != null) {
+            Toast.makeText(context, context.getString(msgRes), Toast.LENGTH_SHORT).show()
+            controller.consumeFeedback()
         }
     }
 
@@ -95,16 +68,20 @@ internal fun LocationSearchDialog(
         text = {
             Column(modifier = Modifier.fillMaxWidth()) {
                 LocationSearchField(
-                    query = query,
-                    isSearching = isSearching,
-                    onQueryChange = { query = it },
-                    onClear = { query = "" },
-                    onSearch = ::executeOnlineSearch
+                    query = uiState.query,
+                    isSearching = uiState.isSearching,
+                    onQueryChange = controller::onQueryChange,
+                    onClear = controller::clearQuery,
+                    onSearch = {
+                        if (controller.executeOnlineSearch()) {
+                            keyboardController?.hide()
+                        }
+                    }
                 )
                 Spacer(modifier = Modifier.height(12.dp))
                 LocationResultsList(
-                    locations = locations,
-                    isSearching = isSearching,
+                    locations = uiState.locations,
+                    isSearching = uiState.isSearching,
                     onSelect = { loc ->
                         onLocationSelected(loc.latitude, loc.longitude)
                         Toast.makeText(context, context.getString(R.string.location_applied_fmt, loc.displayName), Toast.LENGTH_SHORT).show()

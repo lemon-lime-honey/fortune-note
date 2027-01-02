@@ -23,18 +23,10 @@ import com.fortunenote.app.R
 import com.fortunenote.app.data.HoraryDto
 import com.fortunenote.app.data.VedicChartData
 import com.fortunenote.app.data.WesternChartData
+import com.fortunenote.app.ui.HoraryDetailUiState
 import com.fortunenote.app.ui.components.*
 import com.fortunenote.app.ui.theme.AstroTheme
 import java.util.Locale
-
-data class HoraryDetailUiState(
-    val western: WesternChartData? = null,
-    val vedic: VedicChartData? = null,
-    val westernMarkdown: String? = null,
-    val prashnaMarkdown: String? = null,
-    val isLoading: Boolean = true,
-    val errorMessage: String? = null
-)
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable

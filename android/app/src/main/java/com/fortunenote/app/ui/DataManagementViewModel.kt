@@ -127,11 +127,6 @@ class DataManagementViewModel(
             backupDataSource: BackupDataSource,
             fileGateway: BackupFileGateway
         ): ViewModelProvider.Factory =
-            object : ViewModelProvider.Factory {
-                @Suppress("UNCHECKED_CAST")
-                override fun <T : ViewModel> create(modelClass: Class<T>): T {
-                    return DataManagementViewModel(backupDataSource, fileGateway) as T
-                }
-            }
+            singleViewModelFactory { DataManagementViewModel(backupDataSource, fileGateway) }
     }
 }

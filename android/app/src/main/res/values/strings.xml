@@ -60,6 +60,7 @@
     <string name="err_saju_calc_failed">Failed to compute Four Pillars chart.</string>
     <string name="err_western_calc_failed">Failed to compute Western chart.</string>
     <string name="err_vedic_calc_failed">Failed to compute Vedic chart.</string>
+    <string name="err_predictive_calc_failed">Failed to compute predictive ephemeris.</string>
 
     <string name="saju_four_pillars_title">Four Pillars</string>
     <string name="saju_pillar_hour">HOUR</string>

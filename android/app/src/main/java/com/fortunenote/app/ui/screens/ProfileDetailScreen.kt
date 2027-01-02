@@ -1,5 +1,6 @@
 package com.fortunenote.app.ui.screens
 
+import android.widget.Toast
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
@@ -12,6 +13,7 @@ import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
@@ -20,10 +22,11 @@ import androidx.compose.ui.unit.sp
 import com.fortunenote.app.R
 import com.fortunenote.app.data.DEFAULT_HOUSE_SYSTEM
 import com.fortunenote.app.data.PredictiveSuiteRequestDto
-import com.fortunenote.app.data.ProfileDataSource
 import com.fortunenote.app.data.ProfileDto
 import com.fortunenote.app.data.SajuCalculationOutputDto
+import com.fortunenote.app.data.isWholeSignHouseSystem
 import com.fortunenote.app.ui.ProfileDetailViewModel
+import com.fortunenote.app.ui.ProfileDomainTab
 import com.fortunenote.app.ui.components.*
 import com.fortunenote.app.ui.theme.AstroTheme
 import java.util.Calendar
@@ -32,14 +35,14 @@ import java.util.Locale
 @Composable
 fun ProfileDetailScreen(
     profile: ProfileDto,
-    profileRepository: ProfileDataSource,
     detailViewModel: ProfileDetailViewModel,
     onBack: () -> Unit,
     onEdit: () -> Unit,
     onDelete: () -> Unit
 ) {
+    val context = LocalContext.current
     val colors = AstroTheme.colors
-    var selectedDomainTab by rememberSaveable { mutableIntStateOf(0) }
+    var selectedDomainTab by rememberSaveable { mutableStateOf(ProfileDomainTab.SAJU) }
     var selectedWesternSubTab by rememberSaveable { mutableIntStateOf(0) }
     var selectedVedicSubTab by rememberSaveable { mutableIntStateOf(0) }
     var selectedVarga by rememberSaveable { mutableStateOf("D1") }
@@ -64,16 +67,17 @@ fun ProfileDetailScreen(
 
     val charts by detailViewModel.state.collectAsState()
     val effectivePredReq = predRequest.copy(houseSystem = selectedHouse)
-    val shouldLoadPredictive = selectedDomainTab == 1 && (selectedWesternSubTab == 3 || showSelectiveCopySheet)
+    val shouldLoadPredictive =
+        selectedDomainTab == ProfileDomainTab.WESTERN && (selectedWesternSubTab == 3 || showSelectiveCopySheet)
 
     LaunchedEffect(profile.id, profile.updatedAt) {
         detailViewModel.bindProfile(profile.id, profile.updatedAt)
     }
     LaunchedEffect(profile.id, profile.updatedAt, selectedDomainTab, selectedHouse) {
-        if (selectedDomainTab == 1) {
-            detailViewModel.ensureWesternLoaded(selectedHouse)
-        } else if (selectedDomainTab == 2) {
-            detailViewModel.ensureVedicLoaded()
+        when (selectedDomainTab) {
+            ProfileDomainTab.SAJU -> Unit
+            ProfileDomainTab.WESTERN -> detailViewModel.ensureWesternLoaded(selectedHouse)
+            ProfileDomainTab.VEDIC -> detailViewModel.ensureVedicLoaded()
         }
     }
     LaunchedEffect(profile.id, profile.updatedAt, shouldLoadPredictive, effectivePredReq) {
@@ -83,9 +87,9 @@ fun ProfileDetailScreen(
     }
 
     val isCopyEnabled = when (selectedDomainTab) {
-        0 -> charts.sajuOutput != null
-        1 -> charts.westernOutput != null
-        else -> charts.vedicOutput != null
+        ProfileDomainTab.SAJU -> charts.saju.data != null
+        ProfileDomainTab.WESTERN -> charts.western.data != null
+        ProfileDomainTab.VEDIC -> charts.vedic.data != null
     }
 
     Scaffold(
@@ -110,26 +114,30 @@ fun ProfileDetailScreen(
                     .padding(14.dp)
             ) {
                 when (selectedDomainTab) {
-                    0 -> SajuDomainBody(
-                        sajuOutput = charts.sajuOutput,
-                        isLoading = charts.isSajuLoading,
-                        error = charts.sajuError,
+                    ProfileDomainTab.SAJU -> SajuDomainBody(
+                        sajuOutput = charts.saju.data,
+                        isLoading = charts.saju.isLoading,
+                        error = charts.saju.error,
                         onRetry = { detailViewModel.loadSaju(force = true) }
                     )
-                    1 -> WesternDomainContent(
+                    ProfileDomainTab.WESTERN -> WesternDomainContent(
                         profile = profile,
                         state = WesternDomainUiState(
-                            westernOutput = charts.westernOutput,
-                            isLoading = charts.isWesternLoading,
-                            error = charts.westernError,
+                            westernOutput = charts.western.data,
+                            isLoading = charts.western.isLoading,
+                            error = charts.western.error,
                             selectedHouse = selectedHouse,
                             selectedSubTab = selectedWesternSubTab,
-                            predictiveData = charts.predictiveData,
+                            predictiveData = charts.predictive.data,
                             predictiveControl = PredictiveControlState(
                                 targetYear = effectivePredReq.targetYear,
                                 targetMonth = effectivePredReq.targetMonth,
                                 targetDay = effectivePredReq.targetDay,
-                                isLoading = charts.isPredictiveLoading,
+                                isLoading = charts.predictive.isLoading,
+                                error = charts.predictive.error,
+                                onRetry = {
+                                    detailViewModel.ensurePredictiveLoaded(effectivePredReq, force = true)
+                                },
                                 onYearChange = { yr -> predRequest = predRequest.copy(targetYear = yr) },
                                 onDateTimeChange = { y, m, d, hr, min ->
                                     predRequest = predRequest.copy(
@@ -146,11 +154,11 @@ fun ProfileDetailScreen(
                         onSelectSubTab = { selectedWesternSubTab = it },
                         onRetry = { detailViewModel.ensureWesternLoaded(selectedHouse, force = true) }
                     )
-                    2 -> VedicDomainContent(
+                    ProfileDomainTab.VEDIC -> VedicDomainContent(
                         state = VedicDomainUiState(
-                            vedicOutput = charts.vedicOutput,
-                            isLoading = charts.isVedicLoading,
-                            error = charts.vedicError,
+                            vedicOutput = charts.vedic.data,
+                            isLoading = charts.vedic.isLoading,
+                            error = charts.vedic.error,
                             selectedVarga = selectedVarga,
                             selectedSubTab = selectedVedicSubTab,
                             expandedDashaKey = expandedDashaKey
@@ -176,18 +184,31 @@ fun ProfileDetailScreen(
 
         SelectiveCopyBottomSheet(
             isOpen = showSelectiveCopySheet,
+            domain = selectedDomainTab,
+            isDomainReady = isCopyEnabled,
+            isWholeSignWestern = isWholeSignHouseSystem(charts.western.data?.western, selectedHouse),
+            predictiveTargetYear = charts.predictive.data?.targetYear,
+            isPredictiveLoading = charts.predictive.isLoading,
+            isExporting = charts.isExportingMarkdown,
             onDismiss = { showSelectiveCopySheet = false },
-            payload = SelectiveCopyPayload(
-                profile = profile,
-                profileRepository = profileRepository,
-                houseSystem = selectedHouse,
-                saju = charts.sajuOutput?.saju,
-                western = charts.westernOutput?.western,
-                predictive = charts.predictiveData,
-                vedic = charts.vedicOutput?.vedic
-            ),
-            selectedDomainTab = selectedDomainTab,
-            isPredictiveLoading = charts.isPredictiveLoading
+            onConfirmCopy = { selection ->
+                detailViewModel.exportSelectiveMarkdown(
+                    houseSystem = selectedHouse,
+                    selection = selection,
+                    fallbackError = context.getString(R.string.copy_toast_failed),
+                    onSuccess = { markdown ->
+                        context.copyTextToClipboard(
+                            label = "Fortune Note Data",
+                            text = markdown,
+                            toastMessage = context.getString(R.string.copy_toast_success)
+                        )
+                        showSelectiveCopySheet = false
+                    },
+                    onError = { msg ->
+                        Toast.makeText(context, msg, Toast.LENGTH_LONG).show()
+                    }
+                )
+            }
         )
     }
 }
@@ -253,15 +274,15 @@ private fun ProfileDetailTopBar(
 }
 
 @Composable
-private fun ProfileDomainTabs(selectedTab: Int, onSelect: (Int) -> Unit) {
+private fun ProfileDomainTabs(selectedTab: ProfileDomainTab, onSelect: (ProfileDomainTab) -> Unit) {
     val colors = AstroTheme.colors
-    val labels = listOf("FOUR PILLARS", "WESTERN", "VEDIC")
-    TabRow(selectedTabIndex = selectedTab, containerColor = colors.surface, contentColor = colors.accentPrimary) {
-        labels.forEachIndexed { idx, label ->
+    val tabs = ProfileDomainTab.entries
+    TabRow(selectedTabIndex = selectedTab.ordinal, containerColor = colors.surface, contentColor = colors.accentPrimary) {
+        tabs.forEach { tab ->
             Tab(
-                selected = selectedTab == idx,
-                onClick = { onSelect(idx) },
-                text = { Text(label, fontSize = 12.sp, fontWeight = FontWeight.Bold, letterSpacing = 0.5.sp) }
+                selected = selectedTab == tab,
+                onClick = { onSelect(tab) },
+                text = { Text(tab.tabTitle, fontSize = 12.sp, fontWeight = FontWeight.Bold, letterSpacing = 0.5.sp) }
             )
         }
     }

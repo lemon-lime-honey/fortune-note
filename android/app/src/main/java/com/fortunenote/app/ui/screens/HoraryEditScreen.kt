@@ -19,7 +19,14 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.fortunenote.app.R
-import com.fortunenote.app.data.*
+import com.fortunenote.app.data.CreateHoraryRequest
+import com.fortunenote.app.data.DEFAULT_HORARY_CATEGORY
+import com.fortunenote.app.data.DateTimeFormFields
+import com.fortunenote.app.data.FormValidationResult
+import com.fortunenote.app.data.HoraryDto
+import com.fortunenote.app.data.LocationSearcher
+import com.fortunenote.app.data.ProfileDto
+import com.fortunenote.app.data.validateDateTimeAndCoordinates
 import com.fortunenote.app.ui.components.DateInputRow
 import com.fortunenote.app.ui.components.LocationPicker
 import com.fortunenote.app.ui.components.TimeInputRow
@@ -78,6 +85,7 @@ private fun buildHoraryRequest(context: Context, draft: HoraryFormDraft): Result
 fun HoraryEditScreen(
     initialHorary: HoraryDto? = null,
     profiles: List<ProfileDto> = emptyList(),
+    locationSearcher: LocationSearcher,
     onBack: () -> Unit,
     onSave: (CreateHoraryRequest) -> Unit
 ) {
@@ -108,7 +116,10 @@ fun HoraryEditScreen(
             latitude = lat
             longitude = lon
         },
-        onError = { msg -> Toast.makeText(context, msg, Toast.LENGTH_SHORT).show() }
+        onError = { msg -> Toast.makeText(context, msg, Toast.LENGTH_LONG).show() },
+        onPermissionDenied = {
+            Toast.makeText(context, context.getString(R.string.location_gps_permission_denied), Toast.LENGTH_SHORT).show()
+        }
     )
 
     Scaffold(
@@ -148,7 +159,9 @@ fun HoraryEditScreen(
             LocationPicker(
                 latitude = latitude,
                 longitude = longitude,
+                locationSearcher = locationSearcher,
                 onLocationChanged = { lat, lon -> latitude = lat; longitude = lon },
+                gpsRequester = gps,
                 onValidationChanged = { isCoordinateInputValid = it }
             )
 

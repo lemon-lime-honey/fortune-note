@@ -16,7 +16,13 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import com.fortunenote.app.data.*
+import com.fortunenote.app.data.BhinnaAshtakavargaRowData
+import com.fortunenote.app.data.DashaPeriodData
+import com.fortunenote.app.data.VARGA_DEFINITIONS
+import com.fortunenote.app.data.VargaChartData
+import com.fortunenote.app.data.VedicCalculationOutputDto
+import com.fortunenote.app.data.VedicChartData
+import com.fortunenote.app.data.VedicKarakaData
 import com.fortunenote.app.ui.components.*
 import com.fortunenote.app.ui.theme.AstroTheme
 import java.util.Locale

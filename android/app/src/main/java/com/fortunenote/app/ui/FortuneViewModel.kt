@@ -5,14 +5,13 @@ import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.viewModelScope
 import com.fortunenote.app.data.CreateHoraryRequest
 import com.fortunenote.app.data.CreateProfileRequest
-import com.fortunenote.app.data.FortuneRepository
+import com.fortunenote.app.data.HoraryCrudDataSource
 import com.fortunenote.app.data.HoraryDto
+import com.fortunenote.app.data.ProfileCrudDataSource
 import com.fortunenote.app.data.ProfileDto
-import com.fortunenote.app.ui.screens.HoraryDetailUiState
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
-import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
@@ -26,7 +25,8 @@ data class FortuneHomeUiState(
 )
 
 class FortuneViewModel(
-    private val repository: FortuneRepository
+    private val profileCrud: ProfileCrudDataSource,
+    private val horaryCrud: HoraryCrudDataSource
 ) : ViewModel() {
     private val allProfilesFlow = MutableStateFlow<List<ProfileDto>>(emptyList())
     private val horaryListFlow = MutableStateFlow<List<HoraryDto>>(emptyList())
@@ -68,19 +68,16 @@ class FortuneViewModel(
         }
     }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), FortuneHomeUiState())
 
-    private val _horaryDetailState = MutableStateFlow(HoraryDetailUiState())
-    val horaryDetailState: StateFlow<HoraryDetailUiState> = _horaryDetailState.asStateFlow()
-
     init {
         refreshAll()
     }
 
     fun refreshAll() {
         viewModelScope.launch {
-            repository.profiles.listProfiles().onSuccess { profiles ->
+            profileCrud.listProfiles().onSuccess { profiles ->
                 allProfilesFlow.value = profiles
             }
-            repository.horary.listHorary().onSuccess { horaries ->
+            horaryCrud.listHorary().onSuccess { horaries ->
                 horaryListFlow.value = horaries
             }
         }
@@ -96,32 +93,14 @@ class FortuneViewModel(
         fallbackError: String,
         onSuccess: () -> Unit,
         onError: (String) -> Unit
-    ) {
-        viewModelScope.launch {
-            val result = if (editId != null) {
-                repository.profiles.updateProfile(editId, request)
-            } else {
-                repository.profiles.createProfile(request)
-            }
-            result.onSuccess {
-                refreshAll()
-                onSuccess()
-            }.onFailure { err ->
-                onError(err.message ?: fallbackError)
-            }
-        }
+    ) = executeCrudMutation(fallbackError, onSuccess, onError) {
+        if (editId != null) profileCrud.updateProfile(editId, request) else profileCrud.createProfile(request)
     }
 
-    fun deleteProfile(id: String, fallbackError: String, onSuccess: () -> Unit, onError: (String) -> Unit) {
-        viewModelScope.launch {
-            repository.profiles.deleteProfile(id).onSuccess {
-                refreshAll()
-                onSuccess()
-            }.onFailure { err ->
-                onError(err.message ?: fallbackError)
-            }
+    fun deleteProfile(id: String, fallbackError: String, onSuccess: () -> Unit, onError: (String) -> Unit) =
+        executeCrudMutation(fallbackError, onSuccess, onError) {
+            profileCrud.deleteProfile(id)
         }
-    }
 
     fun saveHorary(
         editId: String?,
@@ -129,63 +108,38 @@ class FortuneViewModel(
         fallbackError: String,
         onSuccess: () -> Unit,
         onError: (String) -> Unit
+    ) = executeCrudMutation(fallbackError, onSuccess, onError) {
+        if (editId != null) horaryCrud.updateHorary(editId, request) else horaryCrud.createHorary(request)
+    }
+
+    fun deleteHorary(id: String, fallbackError: String, onSuccess: () -> Unit, onError: (String) -> Unit) =
+        executeCrudMutation(fallbackError, onSuccess, onError) {
+            horaryCrud.deleteHorary(id)
+        }
+
+    private fun <T> executeCrudMutation(
+        fallbackError: String,
+        onSuccess: () -> Unit,
+        onError: (String) -> Unit,
+        action: suspend () -> Result<T>
     ) {
         viewModelScope.launch {
-            val result = if (editId != null) {
-                repository.horary.updateHorary(editId, request)
-            } else {
-                repository.horary.createHorary(request)
-            }
-            result.onSuccess {
-                refreshAll()
-                onSuccess()
-            }.onFailure { err ->
-                onError(err.message ?: fallbackError)
-            }
-        }
-    }
-
-    fun deleteHorary(id: String, fallbackError: String, onSuccess: () -> Unit, onError: (String) -> Unit) {
-        viewModelScope.launch {
-            repository.horary.deleteHorary(id).onSuccess {
-                refreshAll()
-                onSuccess()
-            }.onFailure { err ->
-                onError(err.message ?: fallbackError)
-            }
-        }
-    }
-
-    fun loadHoraryDetail(id: String, fallbackError: String) {
-        viewModelScope.launch {
-            _horaryDetailState.value = HoraryDetailUiState(isLoading = true)
-            repository.horary.calculateDetailBundle(id)
-                .onSuccess { bundle ->
-                    _horaryDetailState.value = HoraryDetailUiState(
-                        western = bundle.western,
-                        vedic = bundle.vedic,
-                        westernMarkdown = bundle.westernMarkdown,
-                        prashnaMarkdown = bundle.prashnaMarkdown,
-                        isLoading = false,
-                        errorMessage = null
-                    )
+            action()
+                .onSuccess {
+                    refreshAll()
+                    onSuccess()
                 }
                 .onFailure { err ->
-                    _horaryDetailState.value = HoraryDetailUiState(
-                        isLoading = false,
-                        errorMessage = err.message ?: fallbackError
-                    )
+                    onError(err.message ?: fallbackError)
                 }
         }
     }
 
     companion object {
-        fun factory(repository: FortuneRepository): ViewModelProvider.Factory =
-            object : ViewModelProvider.Factory {
-                @Suppress("UNCHECKED_CAST")
-                override fun <T : ViewModel> create(modelClass: Class<T>): T {
-                    return FortuneViewModel(repository) as T
-                }
-            }
+        fun factory(
+            profileCrud: ProfileCrudDataSource,
+            horaryCrud: HoraryCrudDataSource
+        ): ViewModelProvider.Factory =
+            singleViewModelFactory { FortuneViewModel(profileCrud, horaryCrud) }
     }
 }

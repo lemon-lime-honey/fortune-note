@@ -18,7 +18,14 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.fortunenote.app.R
-import com.fortunenote.app.data.*
+import com.fortunenote.app.data.PredictiveSuiteData
+import com.fortunenote.app.data.ProfileDto
+import com.fortunenote.app.data.TraditionalAspectData
+import com.fortunenote.app.data.WesternAspectData
+import com.fortunenote.app.data.WesternCalculationOutputDto
+import com.fortunenote.app.data.WesternChartData
+import com.fortunenote.app.data.WesternHouseSystemDto
+import com.fortunenote.app.data.isWholeSignHouseSystem
 import com.fortunenote.app.ui.components.*
 import com.fortunenote.app.ui.theme.AstroTheme
 import java.util.Locale

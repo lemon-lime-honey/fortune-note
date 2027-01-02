@@ -30,6 +30,8 @@ data class PredictiveControlState(
     val targetMonth: Int,
     val targetDay: Int,
     val isLoading: Boolean,
+    val error: String? = null,
+    val onRetry: () -> Unit = {},
     val onYearChange: (Int) -> Unit,
     val onDateTimeChange: (Int, Int, Int, Int?, Int?) -> Unit
 )
@@ -64,23 +66,27 @@ fun WesternPredictiveSection(
         )
         AstroSubTabBar(tabs = techTabs, selectedIndex = selectedTechTab, onSelect = { selectedTechTab = it })
 
-        if (predictiveData == null) {
-            AstroPanelCard(title = "Loading Predictive Data") {
-                Box(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(vertical = 24.dp),
-                    contentAlignment = Alignment.Center
-                ) {
-                    Text(
-                        text = if (control.isLoading) "Computing ephemeris tables..." else "Predictive data unavailable.",
-                        fontSize = 12.sp,
-                        color = colors.textSecondary
-                    )
+        when {
+            predictiveData == null && control.error != null && !control.isLoading -> {
+                DomainErrorCard(message = control.error, onRetry = control.onRetry)
+            }
+            predictiveData == null -> {
+                AstroPanelCard(title = "Loading Predictive Data") {
+                    Box(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(vertical = 24.dp),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        Text(
+                            text = if (control.isLoading) "Computing ephemeris tables..." else "Predictive data unavailable.",
+                            fontSize = 12.sp,
+                            color = colors.textSecondary
+                        )
+                    }
                 }
             }
-        } else {
-            when (selectedTechTab) {
+            else -> when (selectedTechTab) {
                 0 -> ProfectionTabContent(predictiveData)
                 1 -> SolarArcTabContent(predictiveData)
                 2 -> SecondaryProgressionTabContent(predictiveData)

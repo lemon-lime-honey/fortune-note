@@ -16,7 +16,11 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.fortunenote.app.R
-import com.fortunenote.app.data.*
+import com.fortunenote.app.data.ArabicPartData
+import com.fortunenote.app.data.FixedStarConjunctionData
+import com.fortunenote.app.data.HellenisticData
+import com.fortunenote.app.data.PrenatalSyzygyData
+import com.fortunenote.app.data.WesternTraditionalData
 import com.fortunenote.app.ui.theme.AstroTheme
 import java.util.Locale
 
