@@ -53,28 +53,10 @@ pub struct FfiCreateProfileParams {
     pub notes: Option<String>,
 }
 
-impl TryFrom<FfiCreateProfileParams> for CreateProfileParams {
-    type Error = String;
-
-    fn try_from(p: FfiCreateProfileParams) -> Result<Self, Self::Error> {
-        let (birth_month, birth_day, birth_hour, birth_minute) =
-            check_positive_date_time(p.birth_month, p.birth_day, p.birth_hour, p.birth_minute)?;
-        Ok(Self {
-            name: p.name,
-            gender: p.gender,
-            birth_year: p.birth_year,
-            birth_month,
-            birth_day,
-            birth_hour,
-            birth_minute,
-            birth_second: p.birth_second,
-            latitude: p.latitude,
-            longitude: p.longitude,
-            timezone_id: p.timezone_id,
-            notes: p.notes,
-        })
-    }
-}
+impl_ffi_create_params_try_from!(FfiCreateProfileParams => CreateProfileParams, |p| {
+    dt: [birth_month, birth_day, birth_hour, birth_minute],
+    copy: [name, gender, birth_year, birth_second, latitude, longitude, timezone_id, notes],
+});
 
 #[derive(Debug, Clone, PartialEq, uniffi::Record)]
 pub struct FfiHoraryQuestion {
@@ -120,30 +102,10 @@ pub struct FfiCreateHoraryParams {
     pub result_notes: Option<String>,
 }
 
-impl TryFrom<FfiCreateHoraryParams> for CreateHoraryParams {
-    type Error = String;
-
-    fn try_from(p: FfiCreateHoraryParams) -> Result<Self, Self::Error> {
-        let (query_month, query_day, query_hour, query_minute) =
-            check_positive_date_time(p.query_month, p.query_day, p.query_hour, p.query_minute)?;
-        Ok(Self {
-            title: p.title,
-            category: p.category,
-            question_text: p.question_text,
-            query_year: p.query_year,
-            query_month,
-            query_day,
-            query_hour,
-            query_minute,
-            query_second: p.query_second,
-            latitude: p.latitude,
-            longitude: p.longitude,
-            timezone_id: p.timezone_id,
-            querent_profile_id: p.querent_profile_id,
-            result_notes: p.result_notes,
-        })
-    }
-}
+impl_ffi_create_params_try_from!(FfiCreateHoraryParams => CreateHoraryParams, |p| {
+    dt: [query_month, query_day, query_hour, query_minute],
+    copy: [title, category, question_text, query_year, query_second, latitude, longitude, timezone_id, querent_profile_id, result_notes],
+});
 
 #[derive(Debug, Clone, PartialEq, Eq, uniffi::Record)]
 pub struct FfiBackupPreview {

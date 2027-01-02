@@ -196,22 +196,12 @@ fn append_medieval_dignities(out: &mut String, trad: &WesternTraditionalData) {
     out.push_str("| Planet | Placement | House | Dignity Status | Essential | Accidental | Total Score |\n");
     out.push_str("| :--- | :--- | :---: | :--- | :---: | :---: | :---: |\n");
     for d in &trad.planet_dignities {
-        let flags = [
-            (d.is_in_domicile, "Domicile (+5)"), (d.is_in_exaltation, "Exaltation (+4)"),
-            (d.is_in_triplicity, "Triplicity (+3)"), (d.is_in_term, "Term (+2)"),
-            (d.is_in_face, "Face (+1)"), (d.is_in_detriment, "Detriment (-5)"),
-            (d.is_in_fall, "Fall (-4)"), (d.is_peregrine, "Peregrine (-5)"),
-        ];
-        let mut status: Vec<&str> = flags.iter().filter_map(|&(ok, lbl)| ok.then_some(lbl)).collect();
-        if status.is_empty() {
-            status.push("Neutral");
-        }
         out.push_str(&format!(
             "| {} | {} | H{} | {} | {:+} | {:+} | **{:+}** |\n",
             d.planet.name(),
             format_sign_deg_2dp(d.sign_index, d.sign_degree),
             d.house_number,
-            status.join(", "),
+            d.format_status_tags(Some(" "), "Neutral"),
             d.essential_score,
             d.accidental_score,
             d.total_lilly_score

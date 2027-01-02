@@ -1,4 +1,3 @@
-use fortune_core::celestial::{CalendarDateTime, GeoCoordinate};
 use fortune_core::{
     calculate_fortune, calculate_vedic_with_options, compute_western_for_input,
     resolve_fortune_context, EphemerisSnapshot, FortuneCalculationInput, FortuneCalculationOutput,
@@ -10,7 +9,6 @@ use crate::markdown::{
 };
 use crate::models::{parse_core_gender, HoraryDetailBundle, HoraryQuestion};
 use crate::repository::{HoraryRepositoryTrait, ProfileRepositoryTrait};
-use super::calculation::calculate_direct_chart;
 use super::{FortuneBackendError, FortuneBackendService};
 
 impl<P, H: HoraryRepositoryTrait, B> FortuneBackendService<P, H, B> {
@@ -38,15 +36,8 @@ where
         };
 
         let mut input = FortuneCalculationInput::new(
-            CalendarDateTime::new(
-                item.query_year,
-                item.query_month,
-                item.query_day,
-                item.query_hour,
-                item.query_minute,
-                item.query_second,
-            ),
-            GeoCoordinate::new(item.latitude, item.longitude),
+            item.event_datetime(),
+            item.geo_coords(),
             gender,
         );
         input.western_house_system = Some(house_system.unwrap_or(WesternHouseSystem::Regiomontanus));
@@ -124,16 +115,5 @@ where
             self.resolve_horary_ephem(id, Some(WesternHouseSystem::Regiomontanus))?;
         let vedic = calculate_vedic_with_options(&ephem, input.latitude, input.vedic_options);
         Ok(format_prashna_vedic_chart_markdown(&item, MarkdownTimeMeta::from_tz_resolution(&tz_res), &vedic))
-    }
-}
-
-impl<P, H, B> FortuneBackendService<P, H, B> {
-    pub fn calculate_direct(
-        &self,
-        dt: CalendarDateTime,
-        loc: GeoCoordinate,
-        is_male: bool,
-    ) -> Result<FortuneCalculationOutput, FortuneBackendError> {
-        calculate_direct_chart(dt, loc, is_male)
     }
 }

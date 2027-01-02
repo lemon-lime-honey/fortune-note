@@ -12,7 +12,25 @@ use super::{
     FortuneBackendService,
 };
 
+fn validate_backup_record_envelope(
+    id: &str,
+    label: &str,
+    empty_err: &str,
+    timezone_id: &str,
+    dt: CalendarDateTime,
+    coords: GeoCoordinate,
+) -> Result<String, FortuneBackendError> {
+    if id.trim().is_empty() || label.trim().is_empty() {
+        return Err(FortuneBackendError::ValidationError(empty_err.to_string()));
+    }
+    let normalized_tz = validate_iana_timezone(timezone_id)?;
+    validate_datetime_and_coords(dt, coords)?;
+    Ok(normalized_tz)
+}
+
 fn normalize_and_validate_backup_profile(mut p: Profile) -> Result<Profile, FortuneBackendError> {
+    let dt = p.event_datetime();
+    let coords = p.geo_coords();
     if p.id.trim().is_empty() || p.name.trim().is_empty() {
         return Err(FortuneBackendError::ValidationError(
             "Backup profile id/name cannot be empty".into(),
@@ -22,17 +40,13 @@ fn normalize_and_validate_backup_profile(mut p: Profile) -> Result<Profile, Fort
         FortuneBackendError::ValidationError(format!("Invalid backup gender: {}", p.gender))
     })?;
     p.gender = normalized.to_string();
-    p.timezone_id = validate_iana_timezone(&p.timezone_id)?;
-    validate_datetime_and_coords(
-        CalendarDateTime::new(
-            p.birth_year,
-            p.birth_month,
-            p.birth_day,
-            p.birth_hour,
-            p.birth_minute,
-            p.birth_second,
-        ),
-        GeoCoordinate::new(p.latitude, p.longitude),
+    p.timezone_id = validate_backup_record_envelope(
+        &p.id,
+        &p.name,
+        "Backup profile id/name cannot be empty",
+        &p.timezone_id,
+        dt,
+        coords,
     )?;
     Ok(p)
 }
@@ -40,28 +54,21 @@ fn normalize_and_validate_backup_profile(mut p: Profile) -> Result<Profile, Fort
 fn normalize_and_validate_backup_horary(
     mut h: HoraryQuestion,
 ) -> Result<HoraryQuestion, FortuneBackendError> {
-    if h.id.trim().is_empty() || h.title.trim().is_empty() {
-        return Err(FortuneBackendError::ValidationError(
-            "Backup horary id/title cannot be empty".into(),
-        ));
-    }
+    let dt = h.event_datetime();
+    let coords = h.geo_coords();
+    h.timezone_id = validate_backup_record_envelope(
+        &h.id,
+        &h.title,
+        "Backup horary id/title cannot be empty",
+        &h.timezone_id,
+        dt,
+        coords,
+    )?;
     h.category = h.category.trim().to_string();
-    h.timezone_id = validate_iana_timezone(&h.timezone_id)?;
     h.querent_profile_id = h
         .querent_profile_id
         .map(|s| s.trim().to_string())
         .filter(|s| !s.is_empty());
-    validate_datetime_and_coords(
-        CalendarDateTime::new(
-            h.query_year,
-            h.query_month,
-            h.query_day,
-            h.query_hour,
-            h.query_minute,
-            h.query_second,
-        ),
-        GeoCoordinate::new(h.latitude, h.longitude),
-    )?;
     Ok(h)
 }
 

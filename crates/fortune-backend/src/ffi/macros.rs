@@ -43,3 +43,28 @@ macro_rules! impl_ffi_record_from {
         }
     };
 }
+
+macro_rules! impl_ffi_create_params_try_from {
+    (
+        $src:ty => $dst:ty, |$p:ident| {
+            dt: [$month:ident, $day:ident, $hour:ident, $minute:ident],
+            copy: [$($copy_field:ident),* $(,)?],
+        }
+    ) => {
+        impl TryFrom<$src> for $dst {
+            type Error = String;
+
+            fn try_from($p: $src) -> Result<Self, Self::Error> {
+                let ($month, $day, $hour, $minute) =
+                    check_positive_date_time($p.$month, $p.$day, $p.$hour, $p.$minute)?;
+                Ok(Self {
+                    $month,
+                    $day,
+                    $hour,
+                    $minute,
+                    $($copy_field: $p.$copy_field,)*
+                })
+            }
+        }
+    };
+}

@@ -97,21 +97,21 @@ pub(crate) fn validate_datetime_and_coords(
     Ok(())
 }
 
-fn validate_profile_params(params: &CreateProfileParams) -> Result<(String, &'static str), FortuneBackendError> {
-    let name = params.name.trim().to_string();
-    if name.is_empty() {
-        return Err(FortuneBackendError::ValidationError("Name cannot be empty".to_string()));
+fn require_non_empty_trimmed(raw: &str, field_name: &str) -> Result<String, FortuneBackendError> {
+    let trimmed = raw.trim();
+    if trimmed.is_empty() {
+        return Err(FortuneBackendError::ValidationError(format!(
+            "{field_name} cannot be empty"
+        )));
     }
+    Ok(trimmed.to_string())
+}
+
+fn validate_profile_params(params: &CreateProfileParams) -> Result<(String, &'static str), FortuneBackendError> {
+    let name = require_non_empty_trimmed(&params.name, "Name")?;
     let gender = normalize_gender_str(&params.gender).ok_or_else(|| {
         FortuneBackendError::ValidationError("Gender must be 'male' or 'female'".to_string())
     })?;
-    validate_datetime_and_coords(
-        CalendarDateTime::new(
-            params.birth_year, params.birth_month, params.birth_day,
-            params.birth_hour, params.birth_minute, params.birth_second,
-        ),
-        GeoCoordinate::new(params.latitude, params.longitude),
-    )?;
     Ok((name, gender))
 }
 
@@ -131,16 +131,17 @@ pub(crate) fn validate_iana_timezone(raw: &str) -> Result<String, FortuneBackend
     Ok(trimmed.to_string())
 }
 
-fn resolve_timezone_or_fallback(
+fn validate_and_resolve_timezone(
+    dt: CalendarDateTime,
+    coords: GeoCoordinate,
     explicit: Option<String>,
-    latitude: f64,
-    longitude: f64,
     fallback: &str,
 ) -> Result<String, FortuneBackendError> {
+    validate_datetime_and_coords(dt, coords)?;
     if let Some(raw) = explicit.map(|s| s.trim().to_string()).filter(|s| !s.is_empty()) {
         return validate_iana_timezone(&raw);
     }
-    Ok(lookup_timezone_id(latitude, longitude).unwrap_or_else(|_| fallback.to_string()))
+    Ok(lookup_timezone_id(coords.latitude, coords.longitude).unwrap_or_else(|_| fallback.to_string()))
 }
 
 fn fallback_tz_for_coords(old: (f64, f64), new: (f64, f64), old_tz: &str) -> &str {
@@ -148,6 +149,40 @@ fn fallback_tz_for_coords(old: (f64, f64), new: (f64, f64), old_tz: &str) -> &st
         old_tz
     } else {
         "UTC"
+    }
+}
+
+struct ExistingRecordMeta {
+    id: String,
+    coords: GeoCoordinate,
+    timezone_id: String,
+    created_at: String,
+    notes: String,
+}
+
+impl From<Profile> for ExistingRecordMeta {
+    fn from(p: Profile) -> Self {
+        let coords = p.geo_coords();
+        Self {
+            id: p.id,
+            coords,
+            timezone_id: p.timezone_id,
+            created_at: p.created_at,
+            notes: p.notes,
+        }
+    }
+}
+
+impl From<HoraryQuestion> for ExistingRecordMeta {
+    fn from(h: HoraryQuestion) -> Self {
+        let coords = h.geo_coords();
+        Self {
+            id: h.id,
+            coords,
+            timezone_id: h.timezone_id,
+            created_at: h.created_at,
+            notes: h.result_notes,
+        }
     }
 }
 
@@ -168,19 +203,14 @@ impl RecordSeed {
         }
     }
 
-    fn update(
-        id: &str,
-        old_coords: (f64, f64),
-        new_coords: (f64, f64),
-        old_tz: &str,
-        created_at: String,
-        fallback_notes: String,
-    ) -> Self {
+    fn update(existing: ExistingRecordMeta, new_coords: GeoCoordinate) -> Self {
+        let old_pair = (existing.coords.latitude, existing.coords.longitude);
+        let new_pair = (new_coords.latitude, new_coords.longitude);
         Self {
-            id: id.to_string(),
-            created_at,
-            fallback_tz: fallback_tz_for_coords(old_coords, new_coords, old_tz).to_string(),
-            fallback_notes,
+            id: existing.id,
+            created_at: existing.created_at,
+            fallback_tz: fallback_tz_for_coords(old_pair, new_pair, &existing.timezone_id).to_string(),
+            fallback_notes: existing.notes,
         }
     }
 }
@@ -190,12 +220,9 @@ fn build_profile(
     params: CreateProfileParams,
 ) -> Result<Profile, FortuneBackendError> {
     let (name, gender) = validate_profile_params(&params)?;
-    let timezone_id = resolve_timezone_or_fallback(
-        params.timezone_id,
-        params.latitude,
-        params.longitude,
-        &seed.fallback_tz,
-    )?;
+    let dt = params.event_datetime();
+    let coords = params.geo_coords();
+    let timezone_id = validate_and_resolve_timezone(dt, coords, params.timezone_id, &seed.fallback_tz)?;
     Ok(Profile {
         id: seed.id,
         name,
@@ -219,23 +246,10 @@ fn build_horary(
     seed: RecordSeed,
     params: CreateHoraryParams,
 ) -> Result<HoraryQuestion, FortuneBackendError> {
-    let title = params.title.trim().to_string();
-    if title.is_empty() {
-        return Err(FortuneBackendError::ValidationError("Title cannot be empty".to_string()));
-    }
-    validate_datetime_and_coords(
-        CalendarDateTime::new(
-            params.query_year, params.query_month, params.query_day,
-            params.query_hour, params.query_minute, params.query_second,
-        ),
-        GeoCoordinate::new(params.latitude, params.longitude),
-    )?;
-    let timezone_id = resolve_timezone_or_fallback(
-        params.timezone_id,
-        params.latitude,
-        params.longitude,
-        &seed.fallback_tz,
-    )?;
+    let title = require_non_empty_trimmed(&params.title, "Title")?;
+    let dt = params.event_datetime();
+    let coords = params.geo_coords();
+    let timezone_id = validate_and_resolve_timezone(dt, coords, params.timezone_id, &seed.fallback_tz)?;
     let querent_profile_id = params
         .querent_profile_id
         .map(|s| s.trim().to_string())
@@ -285,15 +299,7 @@ impl<P: ProfileRepositoryTrait, H, B> FortuneBackendService<P, H, B> {
 
     pub fn update_profile(&self, id: &str, params: UpdateProfileParams) -> Result<Profile, FortuneBackendError> {
         let ex = self.require_profile(id)?;
-        let seed = RecordSeed::update(
-            id,
-            (ex.latitude, ex.longitude),
-            (params.latitude, params.longitude),
-            &ex.timezone_id,
-            ex.created_at,
-            ex.notes,
-        );
-        let updated = build_profile(seed, params)?;
+        let updated = build_profile(RecordSeed::update(ex.into(), params.geo_coords()), params)?;
         self.profile_repo.update(&updated).map_err(db_err)?;
         Ok(updated)
     }
@@ -324,15 +330,7 @@ impl<P, H: HoraryRepositoryTrait, B> FortuneBackendService<P, H, B> {
 
     pub fn update_horary(&self, id: &str, params: UpdateHoraryParams) -> Result<HoraryQuestion, FortuneBackendError> {
         let ex = self.require_horary(id)?;
-        let seed = RecordSeed::update(
-            id,
-            (ex.latitude, ex.longitude),
-            (params.latitude, params.longitude),
-            &ex.timezone_id,
-            ex.created_at,
-            ex.result_notes,
-        );
-        let updated = build_horary(seed, params)?;
+        let updated = build_horary(RecordSeed::update(ex.into(), params.geo_coords()), params)?;
         self.horary_repo.update(&updated).map_err(db_err)?;
         Ok(updated)
     }

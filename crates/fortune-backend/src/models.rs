@@ -167,6 +167,27 @@ pub struct CreateHoraryParams {
 /// Update payload shares the exact schema of `CreateHoraryParams`.
 pub type UpdateHoraryParams = CreateHoraryParams;
 
+macro_rules! impl_event_geo_accessors {
+    ($ty:ty, $y:ident, $m:ident, $d:ident, $h:ident, $min:ident, $sec:ident) => {
+        impl $ty {
+            pub const fn event_datetime(&self) -> fortune_core::CalendarDateTime {
+                fortune_core::CalendarDateTime::new(
+                    self.$y, self.$m, self.$d, self.$h, self.$min, self.$sec,
+                )
+            }
+
+            pub const fn geo_coords(&self) -> fortune_core::GeoCoordinate {
+                fortune_core::GeoCoordinate::new(self.latitude, self.longitude)
+            }
+        }
+    };
+}
+
+impl_event_geo_accessors!(Profile, birth_year, birth_month, birth_day, birth_hour, birth_minute, birth_second);
+impl_event_geo_accessors!(CreateProfileParams, birth_year, birth_month, birth_day, birth_hour, birth_minute, birth_second);
+impl_event_geo_accessors!(HoraryQuestion, query_year, query_month, query_day, query_hour, query_minute, query_second);
+impl_event_geo_accessors!(CreateHoraryParams, query_year, query_month, query_day, query_hour, query_minute, query_second);
+
 /// Current supported backup JSON schema version.
 pub const CURRENT_BACKUP_VERSION: u32 = 1;
 

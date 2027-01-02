@@ -37,15 +37,8 @@ pub(crate) fn profile_to_input(
     options: CalculationOptions,
 ) -> FortuneCalculationInput {
     let mut input = FortuneCalculationInput::new(
-        fortune_core::CalendarDateTime::new(
-            profile.birth_year,
-            profile.birth_month,
-            profile.birth_day,
-            profile.birth_hour,
-            profile.birth_minute,
-            profile.birth_second,
-        ),
-        fortune_core::GeoCoordinate::new(profile.latitude, profile.longitude),
+        profile.event_datetime(),
+        profile.geo_coords(),
         parse_core_gender(&profile.gender),
     );
     input.timezone_id = Some(profile.timezone_id.clone());
@@ -227,26 +220,5 @@ impl<P: ProfileRepositoryTrait, H, B> FortuneBackendService<P, H, B> {
         let opts = CalculationOptions::with_house_system(req.house_system);
         let (profile, input, _, ephem) = self.resolve_profile_ephem(req.profile_id, opts)?;
         Ok(compute_predictive_from_ephem(&profile, &input, &ephem, req))
-    }
-}
-
-impl<P, H, B> FortuneBackendService<P, H, B> {
-    pub fn calculate_annual_profection(
-        &self,
-        birth_date: CalendarDate,
-        target_date: CalendarDate,
-        natal_ascendant: f64,
-        natal_planets: &[(&str, f64)],
-    ) -> AnnualProfectionResult {
-        compute_annual_profection(birth_date, target_date, natal_ascendant, natal_planets)
-    }
-
-    pub fn calculate_solar_arc(
-        &self,
-        birth_date: CalendarDate,
-        target_date: CalendarDate,
-        natal_planets: &[(&str, f64)],
-    ) -> SolarArcResult {
-        compute_solar_arc_detailed(birth_date, target_date, natal_planets)
     }
 }

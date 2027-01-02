@@ -349,7 +349,7 @@ fn test_isp_segregated_repository_bounds() {
         .unwrap();
     let saju_out = profile_only.calculate_profile_saju(&created.id).unwrap();
     assert_eq!(saju_out.saju.daeun_periods.len(), 10);
-    let sa = profile_only.calculate_solar_arc(
+    let sa = super::compute_solar_arc_detailed(
         fortune_core::CalendarDate::new(1995, 10, 25),
         fortune_core::CalendarDate::new(2026, 10, 25),
         &[("Sun", 211.0), ("Venus", 242.0)],
