@@ -72,18 +72,51 @@ fn normalize_and_validate_backup_horary(
     Ok(h)
 }
 
-fn parse_and_validate_backup_payload(mut backup: BackupData) -> Result<BackupData, FortuneBackendError> {
-    if backup.app != BACKUP_APP_IDENTIFIER {
-        return Err(FortuneBackendError::ValidationError(
-            "Not a fortune-note backup payload".to_string(),
-        ));
-    }
-    if backup.version == 0 || backup.version > CURRENT_BACKUP_VERSION {
+fn validate_backup_app_and_version(
+    raw_app: Option<&str>,
+    raw_version: Option<i64>,
+) -> Result<(), FortuneBackendError> {
+    let app = raw_app.map(str::trim).filter(|s| !s.is_empty()).ok_or_else(|| {
+        FortuneBackendError::ValidationError("Missing backup app identifier".to_string())
+    })?;
+    if app != BACKUP_APP_IDENTIFIER {
         return Err(FortuneBackendError::ValidationError(format!(
-            "Unsupported backup schema version: v{} (supported: v1..=v{})",
-            backup.version, CURRENT_BACKUP_VERSION
+            "Not a fortune-note backup payload (app: {app})"
         )));
     }
+    if let Some(ver) = raw_version
+        && (ver < 1 || ver > i64::from(CURRENT_BACKUP_VERSION))
+    {
+        return Err(FortuneBackendError::ValidationError(format!(
+            "Unsupported backup schema version: v{ver} (supported: v1..=v{CURRENT_BACKUP_VERSION})"
+        )));
+    }
+    Ok(())
+}
+
+fn validate_backup_json_envelope(val: &serde_json::Value) -> Result<(), FortuneBackendError> {
+    let Some(obj) = val.as_object() else {
+        return Err(FortuneBackendError::ValidationError(
+            "Invalid backup JSON format: root must be a JSON object".to_string(),
+        ));
+    };
+    let raw_app = match obj.get("app") {
+        None | Some(serde_json::Value::Null) => None,
+        Some(v) => Some(v.as_str().ok_or_else(|| {
+            FortuneBackendError::ValidationError("Invalid backup app field type".to_string())
+        })?),
+    };
+    let raw_ver = match obj.get("version") {
+        None | Some(serde_json::Value::Null) => None,
+        Some(v) => Some(v.as_i64().ok_or_else(|| {
+            FortuneBackendError::ValidationError("Invalid backup version field".to_string())
+        })?),
+    };
+    validate_backup_app_and_version(raw_app, raw_ver)
+}
+
+fn parse_and_validate_backup_payload(mut backup: BackupData) -> Result<BackupData, FortuneBackendError> {
+    validate_backup_app_and_version(Some(&backup.app), Some(i64::from(backup.version)))?;
 
     let mut normalized_profiles = Vec::with_capacity(backup.profiles.len());
     for p in backup.profiles {
@@ -109,7 +142,11 @@ fn parse_and_validate_backup_payload(mut backup: BackupData) -> Result<BackupDat
 }
 
 fn decode_and_validate_backup_json(json_str: &str) -> Result<BackupData, FortuneBackendError> {
-    let raw: BackupData = serde_json::from_str(json_str).map_err(|e| {
+    let val: serde_json::Value = serde_json::from_str(json_str).map_err(|e| {
+        FortuneBackendError::ValidationError(format!("Invalid backup JSON format: {e}"))
+    })?;
+    validate_backup_json_envelope(&val)?;
+    let raw: BackupData = serde_json::from_value(val).map_err(|e| {
         FortuneBackendError::ValidationError(format!("Invalid backup JSON format: {e}"))
     })?;
     parse_and_validate_backup_payload(raw)

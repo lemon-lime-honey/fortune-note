@@ -171,8 +171,22 @@ fn test_client_ffi_typed_horary_bundle_and_v1_backup() {
     assert!(backup_json.contains("\"app\": \"fortune-note\""));
     let preview = fortune_validate_backup_json(backup_json.clone()).unwrap();
     assert_eq!((preview.version, preview.profile_count, preview.horary_count), (1, 1, 1));
-    assert!(fortune_validate_backup_json(r#"{"app":"other","version":1,"exported_at":"x","profiles":[],"horary_questions":[]}"#.to_string()).is_err());
-    assert!(fortune_validate_backup_json(r#"{"app":"fortune-note","version":2,"exported_at":"x","profiles":[],"horary_questions":[]}"#.to_string()).is_err());
+    assert!(matches!(
+        fortune_validate_backup_json(r#"{"version":1}"#.to_string()),
+        Err(FortuneBackendFfiError::ValidationError { ref detail }) if detail == "Missing backup app identifier"
+    ));
+    assert!(matches!(
+        fortune_validate_backup_json(r#"{"app":"other-notes"}"#.to_string()),
+        Err(FortuneBackendFfiError::ValidationError { ref detail })
+            if detail == "Not a fortune-note backup payload (app: other-notes)"
+    ));
+    assert!(matches!(
+        fortune_validate_backup_json(
+            r#"{"app":"fortune-note","version":2,"profiles":[{"future_v2_only":true}]}"#.to_string()
+        ),
+        Err(FortuneBackendFfiError::ValidationError { ref detail })
+            if detail.starts_with("Unsupported backup schema version: v2")
+    ));
     let summary = client.import_backup_json(backup_json, true).unwrap();
     assert_eq!((summary.imported_profiles, summary.imported_horary), (1, 1));
     assert!(client.delete_horary(horary.id).unwrap());

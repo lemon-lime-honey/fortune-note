@@ -19,7 +19,10 @@ data class BackupUiMessages(
     val verifyFailed: String,
     val restoreFailed: String,
     val unknownTimestamp: String,
-    val formatRestoreSuccess: (importedProfiles: Int, importedHorary: Int) -> String
+    val formatRestoreSuccess: (importedProfiles: Int, importedHorary: Int) -> String,
+    val resolveError: (err: Throwable, fallback: String) -> String = { err, fallback ->
+        err.localizedMessage?.takeIf { it.isNotBlank() } ?: fallback
+    }
 )
 
 data class DataManagementUiState(
@@ -47,6 +50,9 @@ class DataManagementViewModel(
         _state.update { it.copy(showPreviewDialog = false) }
     }
 
+    private fun formatError(err: Throwable, fallback: String): String =
+        messages.resolveError(err, fallback)
+
     private fun launchBackupExport(
         onError: (String) -> Unit,
         deliverJson: suspend (String) -> Unit
@@ -55,7 +61,7 @@ class DataManagementViewModel(
             _state.update { it.copy(isProcessing = true) }
             backupDataSource.exportBackupJson()
                 .onSuccess { jsonStr -> deliverJson(jsonStr) }
-                .onFailure { err -> onError(err.localizedMessage ?: messages.exportFailed) }
+                .onFailure { err -> onError(formatError(err, messages.exportFailed)) }
             _state.update { it.copy(isProcessing = false) }
         }
     }
@@ -68,7 +74,7 @@ class DataManagementViewModel(
         launchBackupExport(onError = onError) { jsonStr ->
             fileGateway.writeDocument(destination, jsonStr)
                 .onSuccess { onSaved() }
-                .onFailure { err -> onError(err.localizedMessage ?: messages.saveFailed) }
+                .onFailure { err -> onError(formatError(err, messages.saveFailed)) }
         }
     }
 
@@ -79,7 +85,7 @@ class DataManagementViewModel(
         launchBackupExport(onError = onError) { jsonStr ->
             fileGateway.createShareDocument(jsonStr)
                 .onSuccess(onReadyToShare)
-                .onFailure { err -> onError(err.localizedMessage ?: messages.exportFailed) }
+                .onFailure { err -> onError(formatError(err, messages.exportFailed)) }
         }
     }
 
@@ -106,7 +112,7 @@ class DataManagementViewModel(
                 }
                 .onFailure { err ->
                     _state.update { it.copy(isProcessing = false) }
-                    onError(err.localizedMessage ?: messages.verifyFailed)
+                    onError(formatError(err, messages.verifyFailed))
                 }
         }
     }
@@ -126,7 +132,7 @@ class DataManagementViewModel(
                 }
                 .onFailure { err ->
                     _state.update { it.copy(isProcessing = false) }
-                    onError(err.localizedMessage ?: messages.restoreFailed)
+                    onError(formatError(err, messages.restoreFailed))
                 }
         }
     }
