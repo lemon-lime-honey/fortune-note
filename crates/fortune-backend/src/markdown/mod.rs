@@ -7,10 +7,15 @@ mod western;
 mod western_predictive;
 
 use crate::models::{HoraryQuestion, Profile};
+use fortune_core::celestial::ZODIAC_SIGNS;
 use fortune_core::western::predictive::PredictiveSuite;
 use fortune_core::{
     FortuneCalculationOutput, SajuChart, TimezoneResolution, VedicChart, WesternChart,
 };
+
+pub(super) fn zodiac_sign_name(idx: impl Into<usize>) -> &'static str {
+    ZODIAC_SIGNS[idx.into() % 12]
+}
 
 pub use options::{SajuMarkdownOptions, VedicMarkdownOptions, WesternMarkdownOptions};
 pub use western_predictive::{

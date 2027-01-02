@@ -7,6 +7,7 @@ mod profile;
 #[cfg(test)]
 mod tests;
 
+use crate::db::DbPool;
 use crate::models::{HoraryQuestion, Profile};
 use rusqlite::{params, Connection, Result as SqlResult, Row};
 
@@ -103,4 +104,12 @@ pub(super) fn escape_like_pattern(raw: &str) -> String {
 
 pub(super) fn repo_err(err: impl ToString) -> String {
     err.to_string()
+}
+
+pub(super) fn with_pool_conn<T>(
+    pool: &DbPool,
+    f: impl FnOnce(&Connection) -> SqlResult<T>,
+) -> Result<T, String> {
+    let conn = pool.lock().map_err(repo_err)?;
+    f(&conn).map_err(repo_err)
 }

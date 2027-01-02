@@ -1,11 +1,11 @@
 //! Predictive Western Astrology Markdown formatters (Profection, Returns, Progressions, Transits, Directions).
 
-use fortune_core::celestial::{longitude_to_sign_and_degree, ZODIAC_SIGNS};
+use fortune_core::celestial::longitude_to_sign_and_degree;
 use fortune_core::western::predictive::{
-    PredictiveSuite, PREDICTIVE_CONTACT_ORB_DEG, TRANSIT_MAX_ORB_DEG,
+    PredictiveAspect, PredictiveSuite, PREDICTIVE_CONTACT_ORB_DEG, TRANSIT_MAX_ORB_DEG,
 };
 
-use super::WesternMarkdownOptions;
+use super::{zodiac_sign_name, WesternMarkdownOptions};
 
 fn append_profection(out: &mut String, suite: &PredictiveSuite) {
     let prof = &suite.profection;
@@ -28,8 +28,8 @@ fn append_predictive_returns(out: &mut String, suite: &PredictiveSuite) {
     for ret in &suite.planetary_returns {
         let (asc_idx, _) = longitude_to_sign_and_degree(ret.ascendant);
         let (mc_idx, _) = longitude_to_sign_and_degree(ret.midheaven);
-        let asc_sign = ZODIAC_SIGNS[usize::from(asc_idx)];
-        let mc_sign = ZODIAC_SIGNS[usize::from(mc_idx)];
+        let asc_sign = zodiac_sign_name(asc_idx);
+        let mc_sign = zodiac_sign_name(mc_idx);
         out.push_str(&format!(
             "- **{} Return ({})**: Exact Moment `{}` | Return ASC {:.2}° ({}), Return MC {:.2}° ({})\n",
             ret.return_body, ret.target_year, ret.return_date_utc, ret.ascendant, asc_sign, ret.midheaven, mc_sign
@@ -40,7 +40,7 @@ fn append_predictive_returns(out: &mut String, suite: &PredictiveSuite) {
             .map(|p| {
                 let h_num = fortune_core::western::determine_house(p.progressed_longitude, &ret.house_cusps);
                 let rx = if p.is_retrograde { " Rx" } else { "" };
-                format!("{}: {:.2}° {} (H{:02}{})", p.name, p.sign_degree, ZODIAC_SIGNS[p.sign_index as usize % 12], h_num, rx)
+                format!("{}: {:.2}° {} (H{:02}{})", p.name, p.sign_degree, zodiac_sign_name(p.sign_index), h_num, rx)
             })
             .collect();
         if !pl_items.is_empty() {
@@ -57,31 +57,49 @@ fn append_predictive_returns(out: &mut String, suite: &PredictiveSuite) {
     }
 }
 
+fn append_predictive_contact_lines(
+    out: &mut String,
+    section_label: &str,
+    moving_prefix: &str,
+    contacts: &[PredictiveAspect],
+) {
+    if contacts.is_empty() {
+        return;
+    }
+    out.push_str(&format!("- {section_label} (Orb ≤ {PREDICTIVE_CONTACT_ORB_DEG:.1}°):\n"));
+    for c in contacts {
+        out.push_str(&format!(
+            "  * {moving_prefix} {} {} Natal {} (Orb: {:.2}°)\n",
+            c.moving_body, c.aspect_type, c.natal_body, c.orb
+        ));
+    }
+}
+
 fn append_solar_arc_and_progressions(out: &mut String, suite: &PredictiveSuite) {
     out.push_str(&format!("\n### Solar Arc Directions (Arc Offset: +{:.2}°)\n", suite.solar_arc.arc_degrees));
     for p in &suite.solar_arc.directed_planets {
-        out.push_str(&format!("- SA {}: {:.2}° ({}) [Natal: {:.2}°]\n", p.name, p.sign_degree, ZODIAC_SIGNS[p.sign_index as usize % 12], p.natal_longitude));
+        out.push_str(&format!(
+            "- SA {}: {:.2}° ({}) [Natal: {:.2}°]\n",
+            p.name, p.sign_degree, zodiac_sign_name(p.sign_index), p.natal_longitude
+        ));
     }
-    if !suite.solar_arc.contacts.is_empty() {
-        out.push_str(&format!("- Solar Arc Contacts (Orb ≤ {:.1}°):\n", PREDICTIVE_CONTACT_ORB_DEG));
-        for c in &suite.solar_arc.contacts {
-            out.push_str(&format!("  * SA {} {} Natal {} (Orb: {:.2}°)\n", c.moving_body, c.aspect_type, c.natal_body, c.orb));
-        }
-    }
+    append_predictive_contact_lines(out, "Solar Arc Contacts", "SA", &suite.solar_arc.contacts);
+
     let Some(ref sp) = suite.secondary_progression else {
         return;
     };
-    out.push_str(&format!("\n### Secondary Progressions (Ephemeris Date: {}, Phase: {})\n", sp.progressed_date_utc, sp.progressed_lunar_phase));
+    out.push_str(&format!(
+        "\n### Secondary Progressions (Ephemeris Date: {}, Phase: {})\n",
+        sp.progressed_date_utc, sp.progressed_lunar_phase
+    ));
     for p in &sp.planets {
         let rx = if p.is_retrograde { " [Rx]" } else { "" };
-        out.push_str(&format!("- Progressed {}: {:.2}° ({}){}\n", p.name, p.sign_degree, ZODIAC_SIGNS[p.sign_index as usize % 12], rx));
+        out.push_str(&format!(
+            "- Progressed {}: {:.2}° ({}){}\n",
+            p.name, p.sign_degree, zodiac_sign_name(p.sign_index), rx
+        ));
     }
-    if !sp.contacts.is_empty() {
-        out.push_str(&format!("- Progressed-to-Natal Contacts (Orb ≤ {:.1}°):\n", PREDICTIVE_CONTACT_ORB_DEG));
-        for c in &sp.contacts {
-            out.push_str(&format!("  * Progressed {} {} Natal {} (Orb: {:.2}°)\n", c.moving_body, c.aspect_type, c.natal_body, c.orb));
-        }
-    }
+    append_predictive_contact_lines(out, "Progressed-to-Natal Contacts", "Progressed", &sp.contacts);
 }
 
 fn append_transits_and_directions(out: &mut String, suite: &PredictiveSuite) {

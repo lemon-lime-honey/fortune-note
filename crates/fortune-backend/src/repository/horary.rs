@@ -3,7 +3,7 @@ use crate::models::HoraryQuestion;
 use rusqlite::{Connection, Result as SqlResult, Row, ToSql};
 
 use super::{
-    delete_by_id, find_one_by_id, read_event_geo, repo_err, HoraryRepositoryTrait,
+    delete_by_id, find_one_by_id, read_event_geo, with_pool_conn, HoraryRepositoryTrait,
 };
 
 const HORARY_COLUMNS: &str = "id, title, category, question_text, query_year, query_month, \
@@ -118,13 +118,11 @@ impl HoraryRepository {
 
 impl HoraryRepositoryTrait for HoraryRepository {
     fn insert(&self, item: &HoraryQuestion) -> Result<(), String> {
-        let conn = self.pool.lock().map_err(repo_err)?;
-        Self::insert_conn(&conn, item).map_err(repo_err)
+        with_pool_conn(&self.pool, |conn| Self::insert_conn(conn, item))
     }
 
     fn find_by_id(&self, id: &str) -> Result<Option<HoraryQuestion>, String> {
-        let conn = self.pool.lock().map_err(repo_err)?;
-        Self::find_by_id_conn(&conn, id).map_err(repo_err)
+        with_pool_conn(&self.pool, |conn| Self::find_by_id_conn(conn, id))
     }
 
     fn list_all(
@@ -132,17 +130,14 @@ impl HoraryRepositoryTrait for HoraryRepository {
         category: Option<&str>,
         querent_id: Option<&str>,
     ) -> Result<Vec<HoraryQuestion>, String> {
-        let conn = self.pool.lock().map_err(repo_err)?;
-        Self::list_all_conn(&conn, category, querent_id).map_err(repo_err)
+        with_pool_conn(&self.pool, |conn| Self::list_all_conn(conn, category, querent_id))
     }
 
     fn update(&self, item: &HoraryQuestion) -> Result<bool, String> {
-        let conn = self.pool.lock().map_err(repo_err)?;
-        Self::update_conn(&conn, item).map_err(repo_err)
+        with_pool_conn(&self.pool, |conn| Self::update_conn(conn, item))
     }
 
     fn delete(&self, id: &str) -> Result<bool, String> {
-        let conn = self.pool.lock().map_err(repo_err)?;
-        Self::delete_conn(&conn, id).map_err(repo_err)
+        with_pool_conn(&self.pool, |conn| Self::delete_conn(conn, id))
     }
 }

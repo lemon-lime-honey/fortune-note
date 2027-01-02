@@ -3,7 +3,7 @@ use crate::models::Profile;
 use rusqlite::{params, Connection, Result as SqlResult, Row, ToSql};
 
 use super::{
-    delete_by_id, escape_like_pattern, find_one_by_id, read_event_geo, repo_err,
+    delete_by_id, escape_like_pattern, find_one_by_id, read_event_geo, with_pool_conn,
     ProfileRepositoryTrait,
 };
 
@@ -102,27 +102,22 @@ impl ProfileRepository {
 
 impl ProfileRepositoryTrait for ProfileRepository {
     fn insert(&self, profile: &Profile) -> Result<(), String> {
-        let conn = self.pool.lock().map_err(repo_err)?;
-        Self::insert_conn(&conn, profile).map_err(repo_err)
+        with_pool_conn(&self.pool, |conn| Self::insert_conn(conn, profile))
     }
 
     fn find_by_id(&self, id: &str) -> Result<Option<Profile>, String> {
-        let conn = self.pool.lock().map_err(repo_err)?;
-        Self::find_by_id_conn(&conn, id).map_err(repo_err)
+        with_pool_conn(&self.pool, |conn| Self::find_by_id_conn(conn, id))
     }
 
     fn list_all(&self, search: Option<&str>) -> Result<Vec<Profile>, String> {
-        let conn = self.pool.lock().map_err(repo_err)?;
-        Self::list_all_conn(&conn, search).map_err(repo_err)
+        with_pool_conn(&self.pool, |conn| Self::list_all_conn(conn, search))
     }
 
     fn update(&self, profile: &Profile) -> Result<bool, String> {
-        let conn = self.pool.lock().map_err(repo_err)?;
-        Self::update_conn(&conn, profile).map_err(repo_err)
+        with_pool_conn(&self.pool, |conn| Self::update_conn(conn, profile))
     }
 
     fn delete(&self, id: &str) -> Result<bool, String> {
-        let conn = self.pool.lock().map_err(repo_err)?;
-        Self::delete_conn(&conn, id).map_err(repo_err)
+        with_pool_conn(&self.pool, |conn| Self::delete_conn(conn, id))
     }
 }
