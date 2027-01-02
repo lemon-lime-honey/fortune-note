@@ -3,9 +3,9 @@ use fortune_core::celestial::{
     normalize_western_body_name, CalendarDate, CalendarDateTime, GeoCoordinate,
 };
 use fortune_core::western::predictive::{
-    calculate_annual_profection, calculate_predictive_suite_with_options, calculate_solar_arc,
+    calculate_annual_profection, calculate_predictive_suite_with_options,
     calculate_solar_arc_detailed, AnnualProfectionResult, NatalPredictiveContext, PredictiveSuite,
-    PredictiveTarget, SolarArcBody, SolarArcResult,
+    PredictiveTarget, SolarArcResult,
 };
 use fortune_core::{
     calculate_fortune, calculate_fortune_saju, calculate_fortune_vedic, calculate_fortune_western,
@@ -141,23 +141,6 @@ pub fn compute_annual_profection(
     calculate_annual_profection(birth_date, target_date, natal_ascendant, natal_planets)
 }
 
-/// Stateless Solar Arc calculation (no database connection required).
-pub fn compute_solar_arc(
-    birth_date: CalendarDate,
-    target_date: CalendarDate,
-    natal_planets: &[(&str, f64)],
-) -> (f64, Vec<SolarArcBody>) {
-    calculate_solar_arc(
-        birth_date.year,
-        birth_date.month,
-        birth_date.day,
-        target_date.year,
-        target_date.month,
-        target_date.day,
-        natal_planets,
-    )
-}
-
 /// Stateless Solar Arc calculation with aspect contacts (no database connection required).
 pub fn compute_solar_arc_detailed(
     birth_date: CalendarDate,
@@ -263,7 +246,7 @@ impl<P, H, B> FortuneBackendService<P, H, B> {
         birth_date: CalendarDate,
         target_date: CalendarDate,
         natal_planets: &[(&str, f64)],
-    ) -> (f64, Vec<SolarArcBody>) {
-        compute_solar_arc(birth_date, target_date, natal_planets)
+    ) -> SolarArcResult {
+        compute_solar_arc_detailed(birth_date, target_date, natal_planets)
     }
 }

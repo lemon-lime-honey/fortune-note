@@ -349,6 +349,12 @@ fn test_isp_segregated_repository_bounds() {
         .unwrap();
     let saju_out = profile_only.calculate_profile_saju(&created.id).unwrap();
     assert_eq!(saju_out.saju.daeun_periods.len(), 10);
+    let sa = profile_only.calculate_solar_arc(
+        fortune_core::CalendarDate::new(1995, 10, 25),
+        fortune_core::CalendarDate::new(2026, 10, 25),
+        &[("Sun", 211.0), ("Venus", 242.0)],
+    );
+    assert!(sa.arc_degrees > 29.0 && !sa.contacts.is_empty());
     let md = profile_only.export_profile_western_markdown(&created.id, None).unwrap();
     assert!(md.contains("ISP분리검증"));
 }

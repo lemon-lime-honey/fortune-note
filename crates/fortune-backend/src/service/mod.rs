@@ -24,8 +24,8 @@ use crate::repository::{
 
 pub use backup::validate_backup_json;
 pub use calculation::{
-    calculate_direct_chart, compute_annual_profection, compute_solar_arc,
-    compute_solar_arc_detailed, PredictiveSuiteRequest,
+    calculate_direct_chart, compute_annual_profection, compute_solar_arc_detailed,
+    PredictiveSuiteRequest,
 };
 
 #[derive(Debug, thiserror::Error)]
@@ -151,18 +151,53 @@ fn fallback_tz_for_coords(old: (f64, f64), new: (f64, f64), old_tz: &str) -> &st
     }
 }
 
-fn build_profile(
+struct RecordSeed {
     id: String,
-    params: CreateProfileParams,
     created_at: String,
-    fallback_tz: &str,
+    fallback_tz: String,
     fallback_notes: String,
+}
+
+impl RecordSeed {
+    fn create() -> Self {
+        Self {
+            id: Uuid::new_v4().to_string(),
+            created_at: Utc::now().to_rfc3339(),
+            fallback_tz: "UTC".to_string(),
+            fallback_notes: String::new(),
+        }
+    }
+
+    fn update(
+        id: &str,
+        old_coords: (f64, f64),
+        new_coords: (f64, f64),
+        old_tz: &str,
+        created_at: String,
+        fallback_notes: String,
+    ) -> Self {
+        Self {
+            id: id.to_string(),
+            created_at,
+            fallback_tz: fallback_tz_for_coords(old_coords, new_coords, old_tz).to_string(),
+            fallback_notes,
+        }
+    }
+}
+
+fn build_profile(
+    seed: RecordSeed,
+    params: CreateProfileParams,
 ) -> Result<Profile, FortuneBackendError> {
     let (name, gender) = validate_profile_params(&params)?;
-    let timezone_id =
-        resolve_timezone_or_fallback(params.timezone_id, params.latitude, params.longitude, fallback_tz)?;
+    let timezone_id = resolve_timezone_or_fallback(
+        params.timezone_id,
+        params.latitude,
+        params.longitude,
+        &seed.fallback_tz,
+    )?;
     Ok(Profile {
-        id,
+        id: seed.id,
         name,
         gender: gender.to_string(),
         birth_year: params.birth_year,
@@ -174,18 +209,15 @@ fn build_profile(
         latitude: params.latitude,
         longitude: params.longitude,
         timezone_id,
-        notes: params.notes.unwrap_or(fallback_notes),
-        created_at,
+        notes: params.notes.unwrap_or(seed.fallback_notes),
+        created_at: seed.created_at,
         updated_at: Utc::now().to_rfc3339(),
     })
 }
 
 fn build_horary(
-    id: String,
+    seed: RecordSeed,
     params: CreateHoraryParams,
-    created_at: String,
-    fallback_tz: &str,
-    fallback_notes: String,
 ) -> Result<HoraryQuestion, FortuneBackendError> {
     let title = params.title.trim().to_string();
     if title.is_empty() {
@@ -198,15 +230,19 @@ fn build_horary(
         ),
         GeoCoordinate::new(params.latitude, params.longitude),
     )?;
-    let timezone_id =
-        resolve_timezone_or_fallback(params.timezone_id, params.latitude, params.longitude, fallback_tz)?;
+    let timezone_id = resolve_timezone_or_fallback(
+        params.timezone_id,
+        params.latitude,
+        params.longitude,
+        &seed.fallback_tz,
+    )?;
     let querent_profile_id = params
         .querent_profile_id
         .map(|s| s.trim().to_string())
         .filter(|s| !s.is_empty());
 
     Ok(HoraryQuestion {
-        id,
+        id: seed.id,
         title,
         category: params.category.trim().to_string(),
         question_text: params.question_text,
@@ -220,8 +256,8 @@ fn build_horary(
         longitude: params.longitude,
         timezone_id,
         querent_profile_id,
-        result_notes: params.result_notes.unwrap_or(fallback_notes),
-        created_at,
+        result_notes: params.result_notes.unwrap_or(seed.fallback_notes),
+        created_at: seed.created_at,
         updated_at: Utc::now().to_rfc3339(),
     })
 }
@@ -234,7 +270,7 @@ impl<P, H, B> FortuneBackendService<P, H, B> {
 
 impl<P: ProfileRepositoryTrait, H, B> FortuneBackendService<P, H, B> {
     pub fn create_profile(&self, params: CreateProfileParams) -> Result<Profile, FortuneBackendError> {
-        let profile = build_profile(Uuid::new_v4().to_string(), params, Utc::now().to_rfc3339(), "UTC", String::new())?;
+        let profile = build_profile(RecordSeed::create(), params)?;
         self.profile_repo.insert(&profile).map_err(db_err)?;
         Ok(profile)
     }
@@ -248,13 +284,16 @@ impl<P: ProfileRepositoryTrait, H, B> FortuneBackendService<P, H, B> {
     }
 
     pub fn update_profile(&self, id: &str, params: UpdateProfileParams) -> Result<Profile, FortuneBackendError> {
-        let existing = self.require_profile(id)?;
-        let fb_tz = fallback_tz_for_coords(
-            (existing.latitude, existing.longitude),
+        let ex = self.require_profile(id)?;
+        let seed = RecordSeed::update(
+            id,
+            (ex.latitude, ex.longitude),
             (params.latitude, params.longitude),
-            &existing.timezone_id,
+            &ex.timezone_id,
+            ex.created_at,
+            ex.notes,
         );
-        let updated = build_profile(id.to_string(), params, existing.created_at, fb_tz, existing.notes)?;
+        let updated = build_profile(seed, params)?;
         self.profile_repo.update(&updated).map_err(db_err)?;
         Ok(updated)
     }
@@ -266,7 +305,7 @@ impl<P: ProfileRepositoryTrait, H, B> FortuneBackendService<P, H, B> {
 
 impl<P, H: HoraryRepositoryTrait, B> FortuneBackendService<P, H, B> {
     pub fn create_horary(&self, params: CreateHoraryParams) -> Result<HoraryQuestion, FortuneBackendError> {
-        let item = build_horary(Uuid::new_v4().to_string(), params, Utc::now().to_rfc3339(), "UTC", String::new())?;
+        let item = build_horary(RecordSeed::create(), params)?;
         self.horary_repo.insert(&item).map_err(db_err)?;
         Ok(item)
     }
@@ -284,13 +323,16 @@ impl<P, H: HoraryRepositoryTrait, B> FortuneBackendService<P, H, B> {
     }
 
     pub fn update_horary(&self, id: &str, params: UpdateHoraryParams) -> Result<HoraryQuestion, FortuneBackendError> {
-        let existing = self.require_horary(id)?;
-        let fb_tz = fallback_tz_for_coords(
-            (existing.latitude, existing.longitude),
+        let ex = self.require_horary(id)?;
+        let seed = RecordSeed::update(
+            id,
+            (ex.latitude, ex.longitude),
             (params.latitude, params.longitude),
-            &existing.timezone_id,
+            &ex.timezone_id,
+            ex.created_at,
+            ex.result_notes,
         );
-        let updated = build_horary(id.to_string(), params, existing.created_at, fb_tz, existing.result_notes)?;
+        let updated = build_horary(seed, params)?;
         self.horary_repo.update(&updated).map_err(db_err)?;
         Ok(updated)
     }
