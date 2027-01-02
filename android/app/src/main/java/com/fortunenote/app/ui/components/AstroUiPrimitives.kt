@@ -181,6 +181,37 @@ fun <E : Enum<E>> AstroEnumSubTabBar(
     )
 }
 
+@Composable
+fun AstroActionChip(
+    label: String,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+    selected: Boolean = false
+) {
+    val colors = AstroTheme.colors
+    val bgColor = if (selected) colors.accentPrimary else colors.surface
+    val borderColor = if (selected) colors.accentPrimary else colors.border
+    val textColor = if (selected) colors.background else colors.textPrimary
+    Box(
+        modifier = modifier
+            .clip(RoundedCornerShape(4.dp))
+            .background(bgColor)
+            .border(1.dp, borderColor, RoundedCornerShape(4.dp))
+            .clickable(onClick = onClick)
+            .padding(horizontal = 10.dp, vertical = 6.dp),
+        contentAlignment = Alignment.Center
+    ) {
+        Text(
+            text = label,
+            fontSize = 10.sp,
+            fontWeight = FontWeight.Bold,
+            color = textColor,
+            style = TabularMonoStyle,
+            maxLines = 1
+        )
+    }
+}
+
 data class TableColSpec(
     val header: String,
     val weight: Float,

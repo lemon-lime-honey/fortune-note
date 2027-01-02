@@ -1,8 +1,5 @@
 package com.fortunenote.app.ui.screens
 
-import androidx.compose.foundation.background
-import androidx.compose.foundation.border
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -12,12 +9,10 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
@@ -26,13 +21,12 @@ import androidx.compose.ui.unit.sp
 import com.fortunenote.app.R
 import com.fortunenote.app.data.PredictiveSuiteData
 import com.fortunenote.app.data.ProfileDto
-import com.fortunenote.app.data.TraditionalAspectData
-import com.fortunenote.app.data.WesternAspectData
 import com.fortunenote.app.data.WesternCalculationOutputDto
 import com.fortunenote.app.data.WesternChartData
 import com.fortunenote.app.data.WesternHouseSystemDto
 import com.fortunenote.app.data.isWholeSignHouseSystem
 import com.fortunenote.app.ui.WesternSubTab
+import com.fortunenote.app.ui.components.AstroActionChip
 import com.fortunenote.app.ui.components.AstroEnumSubTabBar
 import com.fortunenote.app.ui.components.AstroPanelCard
 import com.fortunenote.app.ui.components.AstroTableHeader
@@ -52,11 +46,13 @@ import com.fortunenote.app.ui.components.WesternPredictiveSection
 import com.fortunenote.app.ui.components.WesternTraditionalSection
 import com.fortunenote.app.ui.components.aspectCode
 import com.fortunenote.app.ui.components.aspectSemanticColor
-import com.fortunenote.app.ui.components.aspectShortCode
 import com.fortunenote.app.ui.components.bodyCode
+import com.fortunenote.app.ui.components.formatAspectMotionTag
 import com.fortunenote.app.ui.components.formatLongitudeSignDeg
 import com.fortunenote.app.ui.components.formatOrb
 import com.fortunenote.app.ui.components.formatSignAndDeg
+import com.fortunenote.app.ui.components.formatWesternAspectsCopyText
+import com.fortunenote.app.ui.components.formatWesternPlacementsCopyText
 import com.fortunenote.app.ui.components.retrogradeStateCell
 import com.fortunenote.app.ui.theme.AstroTheme
 import java.util.Locale
@@ -120,23 +116,11 @@ private fun TraditionSelectorBar(
             modifier = Modifier.padding(end = 4.dp)
         )
         traditionSystems.forEach { (hSys, label) ->
-            val isSelected = selectedHouse == hSys
-            Box(
-                modifier = Modifier
-                    .clip(RoundedCornerShape(4.dp))
-                    .background(if (isSelected) colors.accentPrimary else colors.surface)
-                    .border(1.dp, if (isSelected) colors.accentPrimary else colors.border, RoundedCornerShape(4.dp))
-                    .clickable { onSelectHouse(hSys) }
-                    .padding(horizontal = 10.dp, vertical = 6.dp)
-            ) {
-                Text(
-                    text = label,
-                    fontSize = 10.sp,
-                    fontWeight = FontWeight.Bold,
-                    color = if (isSelected) colors.background else colors.textSecondary,
-                    style = TabularMonoStyle
-                )
-            }
+            AstroActionChip(
+                label = label,
+                selected = selectedHouse == hSys,
+                onClick = { onSelectHouse(hSys) }
+            )
         }
     }
 }
@@ -183,16 +167,6 @@ private fun WesternTraditionalTabBody(w: WesternChartData, isWholeSign: Boolean)
         }
     }
 }
-
-private fun formatWesternPlacementsCopyText(w: WesternChartData): String = buildString {
-    appendLine("ASC: ${formatLongitudeSignDeg(w.ascendant)} | MC: ${formatLongitudeSignDeg(w.midheaven)}")
-    w.planets.forEach { p ->
-        appendLine("${bodyCode(p.name)}: ${formatSignAndDeg(p.signIndex, p.signDegree)} (H${p.houseNumber}) ${if (p.isRetrograde) "Rx" else ""}")
-    }
-    w.nodes.forEach { n ->
-        appendLine("${bodyCode(n.name)}: ${formatSignAndDeg(n.signIndex, n.signDegree)} (H${n.houseNumber})")
-    }
-}.trimEnd()
 
 @Composable
 fun WesternPlacementsSubSection(w: WesternChartData) {
@@ -274,23 +248,35 @@ fun WesternAspectsSubSection(w: WesternChartData) {
         title = "Planetary Aspects",
         contentPadding = PaddingValues(0.dp),
         headerAction = {
-            SectionCopyButton("Western Aspects") {
-                if (tradAspects.isNotEmpty()) {
-                    tradAspects.joinToString("\n") { a ->
-                        val motionTag = (if (a.isApplying) "APP" else "SEP") + if (a.isPartile) "·PRT" else ""
-                        "${bodyCode(a.planet1)} ${aspectShortCode(a.aspectType)} ${bodyCode(a.planet2)} (Orb ${formatOrb(a.orb)}, $motionTag)"
-                    }
-                } else {
-                    w.aspects.joinToString("\n") { a ->
-                        "${bodyCode(a.planet1)} ${aspectShortCode(a.aspectType)} ${bodyCode(a.planet2)} (Orb ${formatOrb(a.orb)})"
-                    }
-                }
-            }
+            SectionCopyButton("Western Aspects") { formatWesternAspectsCopyText(w, tradAspects) }
         }
     ) {
         when {
-            tradAspects.isNotEmpty() -> TraditionalAspectsTable(tradAspects)
-            w.aspects.isNotEmpty() -> StandardAspectsTable(w.aspects)
+            tradAspects.isNotEmpty() -> WesternAspectsTable(
+                showMotion = true,
+                rows = tradAspects.map { a ->
+                    WesternAspectRowModel(
+                        planet1 = a.planet1,
+                        aspectType = a.aspectType,
+                        planet2 = a.planet2,
+                        orb = a.orb,
+                        motionTag = formatAspectMotionTag(a.isApplying, a.isPartile),
+                        isApplying = a.isApplying,
+                        isPartile = a.isPartile
+                    )
+                }
+            )
+            w.aspects.isNotEmpty() -> WesternAspectsTable(
+                showMotion = false,
+                rows = w.aspects.map { a ->
+                    WesternAspectRowModel(
+                        planet1 = a.planet1,
+                        aspectType = a.aspectType,
+                        planet2 = a.planet2,
+                        orb = a.orb
+                    )
+                }
+            )
             else -> Box(modifier = Modifier.padding(12.dp)) {
                 Text("No major aspects within orb.", fontSize = 12.sp, color = colors.textSecondary)
             }
@@ -298,53 +284,48 @@ fun WesternAspectsSubSection(w: WesternChartData) {
     }
 }
 
-@Composable
-private fun TraditionalAspectsTable(aspects: List<TraditionalAspectData>) {
-    val colors = AstroTheme.colors
-    val cols = listOf(
-        TableColSpec("BODY A", 0.9f, TextAlign.Start, monospace = true),
-        TableColSpec("ASPECT", 1.1f, TextAlign.Center, monospace = true),
-        TableColSpec("BODY B", 0.9f, TextAlign.Center, monospace = true),
-        TableColSpec("ORB", 0.85f, TextAlign.End, monospace = true),
-        TableColSpec("MOTION", 0.95f, TextAlign.End, monospace = true)
-    )
-    AstroTableHeader(cols)
-    aspects.forEachIndexed { idx, a ->
-        val motionTag = (if (a.isApplying) "APP" else "SEP") + if (a.isPartile) "·PRT" else ""
-        AstroTableRow(
-            columns = cols,
-            striped = idx % 2 == 1,
-            cells = listOf(
-                TableCellData(bodyCode(a.planet1), colors.textPrimary, FontWeight.Bold),
-                TableCellData(aspectCode(a.aspectType), aspectSemanticColor(a.aspectType, colors), FontWeight.Bold),
-                TableCellData(bodyCode(a.planet2), colors.textPrimary, FontWeight.Bold),
-                TableCellData(formatOrb(a.orb), colors.textPrimary),
-                TableCellData(motionTag, if (a.isApplying) colors.celestialBlue else colors.textSecondary, badgeColor = if (a.isPartile) colors.celestialBlue else null)
-            )
-        )
-    }
-}
+private data class WesternAspectRowModel(
+    val planet1: String,
+    val aspectType: String,
+    val planet2: String,
+    val orb: Double,
+    val motionTag: String? = null,
+    val isApplying: Boolean = false,
+    val isPartile: Boolean = false
+)
 
 @Composable
-private fun StandardAspectsTable(aspects: List<WesternAspectData>) {
+private fun WesternAspectsTable(
+    rows: List<WesternAspectRowModel>,
+    showMotion: Boolean
+) {
     val colors = AstroTheme.colors
-    val cols = listOf(
-        TableColSpec("BODY A", 1.0f, TextAlign.Start, monospace = true),
-        TableColSpec("ASPECT", 1.2f, TextAlign.Center, monospace = true),
-        TableColSpec("BODY B", 1.0f, TextAlign.Center, monospace = true),
-        TableColSpec("ORB", 1.0f, TextAlign.End, monospace = true)
-    )
+    val cols = buildList {
+        add(TableColSpec("BODY A", if (showMotion) 0.9f else 1.0f, TextAlign.Start, monospace = true))
+        add(TableColSpec("ASPECT", if (showMotion) 1.1f else 1.2f, TextAlign.Center, monospace = true))
+        add(TableColSpec("BODY B", if (showMotion) 0.9f else 1.0f, TextAlign.Center, monospace = true))
+        add(TableColSpec("ORB", if (showMotion) 0.85f else 1.0f, TextAlign.End, monospace = true))
+        if (showMotion) {
+            add(TableColSpec("MOTION", 0.95f, TextAlign.End, monospace = true))
+        }
+    }
     AstroTableHeader(cols)
-    aspects.forEachIndexed { idx, a ->
-        AstroTableRow(
-            columns = cols,
-            striped = idx % 2 == 1,
-            cells = listOf(
-                TableCellData(bodyCode(a.planet1), colors.textPrimary, FontWeight.Bold),
-                TableCellData(aspectCode(a.aspectType), aspectSemanticColor(a.aspectType, colors), FontWeight.Bold),
-                TableCellData(bodyCode(a.planet2), colors.textPrimary, FontWeight.Bold),
-                TableCellData(formatOrb(a.orb), colors.textPrimary)
-            )
-        )
+    rows.forEachIndexed { idx, a ->
+        val cells = buildList {
+            add(TableCellData(bodyCode(a.planet1), colors.textPrimary, FontWeight.Bold))
+            add(TableCellData(aspectCode(a.aspectType), aspectSemanticColor(a.aspectType, colors), FontWeight.Bold))
+            add(TableCellData(bodyCode(a.planet2), colors.textPrimary, FontWeight.Bold))
+            add(TableCellData(formatOrb(a.orb), colors.textPrimary))
+            if (showMotion) {
+                add(
+                    TableCellData(
+                        text = a.motionTag.orEmpty(),
+                        color = if (a.isApplying) colors.celestialBlue else colors.textSecondary,
+                        badgeColor = if (a.isPartile) colors.celestialBlue else null
+                    )
+                )
+            }
+        }
+        AstroTableRow(columns = cols, striped = idx % 2 == 1, cells = cells)
     }
 }

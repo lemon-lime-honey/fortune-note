@@ -32,7 +32,6 @@ import androidx.compose.ui.unit.sp
 import com.fortunenote.app.data.PredictiveAspectData
 import com.fortunenote.app.data.PredictiveSuiteData
 import com.fortunenote.app.data.ProfileDto
-import com.fortunenote.app.data.SecondaryProgressionData
 import com.fortunenote.app.data.computeCompletedAge
 import com.fortunenote.app.ui.PredictiveTechniqueTab
 import com.fortunenote.app.ui.theme.AstroTheme
@@ -189,16 +188,7 @@ private fun ProfectionTabContent(data: PredictiveSuiteData) {
     AstroPanelCard(
         title = "Annual Profection (${data.targetYear})",
         headerAction = {
-            SectionCopyButton("Annual Profection") {
-                val occ = if (prof.activeNatalPlanets.isEmpty()) "None" else prof.activeNatalPlanets.joinToString(", ")
-                buildString {
-                    appendLine("[Annual Profection ${data.targetYear}]")
-                    appendLine("- Target Age: ${prof.targetAge}")
-                    appendLine("- Profected House: House ${prof.profectedHouse} (${prof.profectedSignName})")
-                    appendLine("- Lord of the Year (Time Lord): ${prof.lordOfTheYear}")
-                    appendLine("- Natal Occupants in House ${prof.profectedHouse}: $occ")
-                }.trimEnd()
-            }
+            SectionCopyButton("Annual Profection") { formatProfectionCopyText(data) }
         }
     ) {
         CompactMetricGrid(
@@ -294,20 +284,7 @@ private fun SolarArcTabContent(data: PredictiveSuiteData) {
             subtitle = String.format(Locale.US, "Arc Offset: +%05.2f°", sa.arcDegrees),
             contentPadding = PaddingValues(0.dp),
             headerAction = {
-                SectionCopyButton("Solar Arc") {
-                    buildString {
-                        appendLine(String.format(Locale.US, "[Solar Arc Directions (%d, Offset +%.2f°)]", data.targetYear, sa.arcDegrees))
-                        sa.directedPlanets.forEach { p ->
-                            appendLine("- SA ${p.name}: ${formatSignAndDeg(p.signIndex, p.signDegree)} (Natal: ${formatLongitudeSignDeg(p.natalLongitude)})")
-                        }
-                        if (sa.contacts.isNotEmpty()) {
-                            appendLine("Contacts (Orb <= 1.0°):")
-                            sa.contacts.forEach { c ->
-                                appendLine("  * SA ${stripBodyPrefix(c.movingBody)} ${c.aspectType} Natal ${stripBodyPrefix(c.natalBody)} (Orb ${formatOrb(c.orb)})")
-                            }
-                        }
-                    }.trimEnd()
-                }
+                SectionCopyButton("Solar Arc") { formatSolarArcCopyText(data) }
             }
         ) {
             PredictiveContactsTable("SA BODY", "SA ", sa.contacts, "No exact Solar Arc aspects within 1.0° orb.")
@@ -334,21 +311,6 @@ private fun SolarArcTabContent(data: PredictiveSuiteData) {
         }
     }
 }
-
-private fun formatSecondaryProgressionCopyText(sp: SecondaryProgressionData): String = buildString {
-    appendLine("[Secondary Progressions (${sp.progressedDateUtc})]")
-    appendLine("- Lunar Phase: ${sp.progressedLunarPhase}")
-    sp.planets.forEach { p ->
-        val rx = if (p.isRetrograde) " [Rx]" else ""
-        appendLine("- Progressed ${p.name}: ${formatSignAndDeg(p.signIndex, p.signDegree)}$rx")
-    }
-    if (sp.contacts.isNotEmpty()) {
-        appendLine("Contacts (Orb <= 1.0°):")
-        sp.contacts.forEach { c ->
-            appendLine("  * Progressed ${stripBodyPrefix(c.movingBody)} ${c.aspectType} Natal ${stripBodyPrefix(c.natalBody)} (Orb ${formatOrb(c.orb)})")
-        }
-    }
-}.trimEnd()
 
 @Composable
 private fun SecondaryProgressionTabContent(data: PredictiveSuiteData) {

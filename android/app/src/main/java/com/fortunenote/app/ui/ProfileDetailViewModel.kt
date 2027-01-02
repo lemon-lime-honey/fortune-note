@@ -43,6 +43,13 @@ private enum class ChartLoadSlot {
     PREDICTIVE
 }
 
+private class DomainSlotSpec<T, K>(
+    val slot: ChartLoadSlot,
+    val select: (ProfileDetailChartsState) -> AsyncResourceState<T, K>,
+    val update: (ProfileDetailChartsState, AsyncResourceState<T, K>) -> ProfileDetailChartsState,
+    val selectError: (ChartErrorMessages) -> String
+)
+
 class ProfileDetailViewModel(
     private val calculationSource: ProfileCalculationDataSource,
     private val markdownExporter: ProfileMarkdownExportDataSource,
@@ -62,45 +69,21 @@ class ProfileDetailViewModel(
         loadSaju(force = true)
     }
 
-    fun loadSaju(force: Boolean = false) = launchDomainLoad(
-        slot = ChartLoadSlot.SAJU,
-        key = Unit,
-        force = force,
-        fallbackError = errorMessages.sajuFailed,
-        selector = { it.saju },
-        updater = { s, res -> s.copy(saju = res) },
-        loader = { id -> calculationSource.calculateSaju(id) }
-    )
+    fun loadSaju(force: Boolean = false) =
+        launchDomainLoad(SAJU_SLOT, Unit, force) { calculationSource.calculateSaju(it) }
 
-    fun ensureWesternLoaded(houseSystem: WesternHouseSystemDto, force: Boolean = false) = launchDomainLoad(
-        slot = ChartLoadSlot.WESTERN,
-        key = houseSystem,
-        force = force,
-        fallbackError = errorMessages.westernFailed,
-        selector = { it.western },
-        updater = { s, res -> s.copy(western = res) },
-        loader = { id -> calculationSource.calculateWestern(id, houseSystem) }
-    )
+    fun ensureWesternLoaded(houseSystem: WesternHouseSystemDto, force: Boolean = false) =
+        launchDomainLoad(WESTERN_SLOT, houseSystem, force) {
+            calculationSource.calculateWestern(it, houseSystem)
+        }
 
-    fun ensureVedicLoaded(force: Boolean = false) = launchDomainLoad(
-        slot = ChartLoadSlot.VEDIC,
-        key = Unit,
-        force = force,
-        fallbackError = errorMessages.vedicFailed,
-        selector = { it.vedic },
-        updater = { s, res -> s.copy(vedic = res) },
-        loader = { id -> calculationSource.calculateVedic(id) }
-    )
+    fun ensureVedicLoaded(force: Boolean = false) =
+        launchDomainLoad(VEDIC_SLOT, Unit, force) { calculationSource.calculateVedic(it) }
 
-    fun ensurePredictiveLoaded(request: PredictiveSuiteRequestDto, force: Boolean = false) = launchDomainLoad(
-        slot = ChartLoadSlot.PREDICTIVE,
-        key = request,
-        force = force,
-        fallbackError = errorMessages.predictiveFailed,
-        selector = { it.predictive },
-        updater = { s, res -> s.copy(predictive = res) },
-        loader = { id -> calculationSource.calculatePredictiveSuite(id, request) }
-    )
+    fun ensurePredictiveLoaded(request: PredictiveSuiteRequestDto, force: Boolean = false) =
+        launchDomainLoad(PREDICTIVE_SLOT, request, force) {
+            calculationSource.calculatePredictiveSuite(it, request)
+        }
 
     fun exportSelectiveMarkdown(
         houseSystem: WesternHouseSystemDto?,
@@ -129,35 +112,33 @@ class ProfileDetailViewModel(
     }
 
     private fun <T, K> launchDomainLoad(
-        slot: ChartLoadSlot,
+        spec: DomainSlotSpec<T, K>,
         key: K,
         force: Boolean,
-        fallbackError: String,
-        selector: (ProfileDetailChartsState) -> AsyncResourceState<T, K>,
-        updater: (ProfileDetailChartsState, AsyncResourceState<T, K>) -> ProfileDetailChartsState,
         loader: suspend (String) -> Result<T>
     ) {
         val current = _state.value
         val profileId = current.profileId
         if (profileId.isEmpty()) return
-        val existing = selector(current)
+        val existing = spec.select(current)
         if (!force && existing.loadedKey == key && (existing.data != null || existing.isLoading)) return
-        jobs.remove(slot)?.cancel()
-        jobs[slot] = viewModelScope.launch {
+        jobs.remove(spec.slot)?.cancel()
+        jobs[spec.slot] = viewModelScope.launch {
             _state.update { s ->
-                updater(s, selector(s).copy(isLoading = true, error = null, loadedKey = key))
+                spec.update(s, spec.select(s).copy(isLoading = true, error = null, loadedKey = key))
             }
             loader(profileId)
                 .onSuccess { out ->
                     _state.update { s ->
-                        updater(s, AsyncResourceState(data = out, isLoading = false, error = null, loadedKey = key))
+                        spec.update(s, AsyncResourceState(data = out, isLoading = false, error = null, loadedKey = key))
                     }
                 }
                 .onFailure { err ->
+                    val fallbackError = spec.selectError(errorMessages)
                     _state.update { s ->
-                        updater(
+                        spec.update(
                             s,
-                            selector(s).copy(
+                            spec.select(s).copy(
                                 isLoading = false,
                                 error = err.message ?: fallbackError,
                                 loadedKey = null
@@ -169,6 +150,34 @@ class ProfileDetailViewModel(
     }
 
     companion object {
+        private val SAJU_SLOT = DomainSlotSpec<SajuCalculationOutputDto, Unit>(
+            slot = ChartLoadSlot.SAJU,
+            select = { it.saju },
+            update = { s, res -> s.copy(saju = res) },
+            selectError = { it.sajuFailed }
+        )
+
+        private val WESTERN_SLOT = DomainSlotSpec<WesternCalculationOutputDto, WesternHouseSystemDto>(
+            slot = ChartLoadSlot.WESTERN,
+            select = { it.western },
+            update = { s, res -> s.copy(western = res) },
+            selectError = { it.westernFailed }
+        )
+
+        private val VEDIC_SLOT = DomainSlotSpec<VedicCalculationOutputDto, Unit>(
+            slot = ChartLoadSlot.VEDIC,
+            select = { it.vedic },
+            update = { s, res -> s.copy(vedic = res) },
+            selectError = { it.vedicFailed }
+        )
+
+        private val PREDICTIVE_SLOT = DomainSlotSpec<PredictiveSuiteData, PredictiveSuiteRequestDto>(
+            slot = ChartLoadSlot.PREDICTIVE,
+            select = { it.predictive },
+            update = { s, res -> s.copy(predictive = res) },
+            selectError = { it.predictiveFailed }
+        )
+
         fun factory(
             calculationSource: ProfileCalculationDataSource,
             markdownExporter: ProfileMarkdownExportDataSource,

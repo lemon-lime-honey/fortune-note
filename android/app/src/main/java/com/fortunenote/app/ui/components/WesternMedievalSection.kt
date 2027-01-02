@@ -36,16 +36,6 @@ private fun essentialDignityTags(d: PlanetDignityData): String = buildList {
     if (d.isPeregrine && isEmpty()) add("PER")
 }.joinToString("·").ifEmpty { "-" }
 
-private fun formatDignitiesCopyText(dignities: List<PlanetDignityData>): String = buildString {
-    appendLine("[Essential & Accidental Dignities]")
-    dignities.forEach { d ->
-        appendLine(
-            "${bodyCode(d.planet)} (${formatSignAndDeg(d.signIndex, d.signDegree)}, H${d.houseNumber}): " +
-                "Ess ${formatSignedScore(d.essentialScore)}, Acc ${formatSignedScore(d.accidentalScore)}, Total ${formatSignedScore(d.totalLillyScore)}"
-        )
-    }
-}.trimEnd()
-
 @Composable
 internal fun DignitiesMatrixSubSection(data: WesternTraditionalData) {
     val colors = AstroTheme.colors
@@ -56,7 +46,7 @@ internal fun DignitiesMatrixSubSection(data: WesternTraditionalData) {
         subtitle = "Tap any row to inspect Accidental Lilly score breakdown",
         contentPadding = PaddingValues(0.dp),
         headerAction = {
-            SectionCopyButton("Dignities") { formatDignitiesCopyText(data.planetDignities) }
+            SectionCopyButton("Dignities") { formatMedievalDignitiesCopyText(data.planetDignities) }
         }
     ) {
         val cols = listOf(

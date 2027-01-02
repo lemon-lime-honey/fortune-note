@@ -2,9 +2,6 @@ package com.fortunenote.app.ui.components
 
 import android.app.DatePickerDialog
 import android.app.TimePickerDialog
-import androidx.compose.foundation.background
-import androidx.compose.foundation.border
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -14,16 +11,13 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
@@ -71,24 +65,7 @@ private fun ReturnHeaderCard(ret: PlanetaryReturnData) {
         title = "${ret.returnBody} Return (${ret.targetYear})",
         subtitle = "Exact UTC: ${ret.returnDateUtc}",
         headerAction = {
-            SectionCopyButton("${ret.returnBody} Return") {
-                buildString {
-                    appendLine("[${ret.returnBody} Return (${ret.targetYear})]")
-                    appendLine("- Exact UTC: ${ret.returnDateUtc}")
-                    appendLine("- Return ASC: ${formatLongitudeSignDeg(ret.ascendant)} | Return MC: ${formatLongitudeSignDeg(ret.midheaven)}")
-                    appendLine("- Return Placements:")
-                    ret.returnPlanets.forEach { p ->
-                        val rx = if (p.isRetrograde) " [Rx]" else ""
-                        appendLine("  * ${p.name}: ${formatSignAndDeg(p.signIndex, p.signDegree)} (H${p.houseNumber})$rx")
-                    }
-                    if (ret.natalAspects.isNotEmpty()) {
-                        appendLine("- Return-to-Natal Aspects:")
-                        ret.natalAspects.forEach { a ->
-                            appendLine("  * Return ${a.returnPoint} ${a.aspectType} Natal ${a.natalPoint} (Orb ${formatOrb(a.orb)})")
-                        }
-                    }
-                }.trimEnd()
-            }
+            SectionCopyButton("${ret.returnBody} Return") { formatPlanetaryReturnCopyText(ret) }
         }
     ) {
         CompactMetricGrid(
@@ -190,31 +167,31 @@ internal fun TransitsTabContent(
                     .horizontalScroll(rememberScrollState()),
                 horizontalArrangement = Arrangement.spacedBy(6.dp)
             ) {
-                TransitActionChip("NOW") {
+                AstroActionChip("NOW", onClick = {
                     val now = Calendar.getInstance()
                     onDateTimeChange(
                         now.get(Calendar.YEAR), now.get(Calendar.MONTH) + 1,
                         now.get(Calendar.DAY_OF_MONTH), now.get(Calendar.HOUR_OF_DAY), now.get(Calendar.MINUTE)
                     )
-                }
-                TransitActionChip("DATE...") {
+                })
+                AstroActionChip("DATE...", onClick = {
                     DatePickerDialog(
                         context,
                         { _, year, monthZero, day -> onDateTimeChange(year, monthZero + 1, day, data.targetHour, data.targetMinute) },
                         data.targetYear, (data.targetMonth - 1).coerceIn(0, 11), data.targetDay.coerceIn(1, 31)
                     ).show()
-                }
-                TransitActionChip("TIME...") {
+                })
+                AstroActionChip("TIME...", onClick = {
                     TimePickerDialog(
                         context,
                         { _, hour, minute -> onDateTimeChange(data.targetYear, data.targetMonth, data.targetDay, hour, minute) },
                         data.targetHour.coerceIn(0, 23), data.targetMinute.coerceIn(0, 59), true
                     ).show()
-                }
-                TransitActionChip("-1D") { shiftTransitCalendar(data, Calendar.DAY_OF_MONTH, -1, onDateTimeChange) }
-                TransitActionChip("+1D") { shiftTransitCalendar(data, Calendar.DAY_OF_MONTH, 1, onDateTimeChange) }
-                TransitActionChip("-1H") { shiftTransitCalendar(data, Calendar.HOUR_OF_DAY, -1, onDateTimeChange) }
-                TransitActionChip("+1H") { shiftTransitCalendar(data, Calendar.HOUR_OF_DAY, 1, onDateTimeChange) }
+                })
+                AstroActionChip("-1D", onClick = { shiftTransitCalendar(data, Calendar.DAY_OF_MONTH, -1, onDateTimeChange) })
+                AstroActionChip("+1D", onClick = { shiftTransitCalendar(data, Calendar.DAY_OF_MONTH, 1, onDateTimeChange) })
+                AstroActionChip("-1H", onClick = { shiftTransitCalendar(data, Calendar.HOUR_OF_DAY, -1, onDateTimeChange) })
+                AstroActionChip("+1H", onClick = { shiftTransitCalendar(data, Calendar.HOUR_OF_DAY, 1, onDateTimeChange) })
             }
         }
         ActiveTransitsCard(data, timestampStr)
@@ -227,18 +204,7 @@ private fun ActiveTransitsCard(data: PredictiveSuiteData, timestampStr: String) 
         title = "Active Transits to Natal (Orb ≤ 2.0°)",
         contentPadding = PaddingValues(0.dp),
         headerAction = {
-            SectionCopyButton("Active Transits") {
-                buildString {
-                    appendLine("[Active Transits ($timestampStr)]")
-                    if (data.transits.isEmpty()) {
-                        appendLine("No active major transits within 2.0° orb.")
-                    } else {
-                        data.transits.forEach { t ->
-                            appendLine("- Transit ${t.transitingPlanet} (${formatLongitudeSignDeg(t.transitingLongitude)}) ${t.aspectType} Natal ${t.natalPlanet} (${formatLongitudeSignDeg(t.natalLongitude)}) (Orb ${formatOrb(t.orb)})")
-                        }
-                    }
-                }.trimEnd()
-            }
+            SectionCopyButton("Active Transits") { formatActiveTransitsCopyText(data, timestampStr) }
         }
     ) {
         AstroContactAspectTable(
@@ -261,41 +227,13 @@ private fun ActiveTransitsCard(data: PredictiveSuiteData, timestampStr: String) 
 }
 
 @Composable
-private fun TransitActionChip(label: String, onClick: () -> Unit) {
-    val colors = AstroTheme.colors
-    Box(
-        modifier = Modifier
-            .clip(RoundedCornerShape(4.dp))
-            .background(colors.surface)
-            .border(1.dp, colors.border, RoundedCornerShape(4.dp))
-            .clickable(onClick = onClick)
-            .padding(horizontal = 9.dp, vertical = 5.dp),
-        contentAlignment = Alignment.Center
-    ) {
-        Text(text = label, fontSize = 10.sp, fontWeight = FontWeight.Bold, color = colors.textPrimary, style = TabularMonoStyle, maxLines = 1)
-    }
-}
-
-@Composable
 internal fun PrimaryDirectionsTabContent(data: PredictiveSuiteData) {
     val colors = AstroTheme.colors
     AstroPanelCard(
         title = "Primary Directions (Naibod Key)",
         contentPadding = PaddingValues(0.dp),
         headerAction = {
-            SectionCopyButton("Primary Directions") {
-                buildString {
-                    appendLine("[Primary Directions (Naibod Key, Target Year ${data.targetYear})]")
-                    if (data.primaryDirections.isEmpty()) {
-                        appendLine("No Primary Directions hits in current window.")
-                    } else {
-                        data.primaryDirections.forEach { pd ->
-                            val aspLabel = if (pd.isConverse) "${pd.aspectType} (Converse)" else pd.aspectType
-                            appendLine(String.format(Locale.US, "- %s %s %s (Arc %.2f°, Age %.1fY)", pd.promittor, aspLabel, pd.significator, pd.directionArcDeg, pd.realizationAge))
-                        }
-                    }
-                }.trimEnd()
-            }
+            SectionCopyButton("Primary Directions") { formatPrimaryDirectionsCopyText(data) }
         }
     ) {
         if (data.primaryDirections.isEmpty()) {

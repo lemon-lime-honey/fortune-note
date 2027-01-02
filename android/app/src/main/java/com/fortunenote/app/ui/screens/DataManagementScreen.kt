@@ -42,9 +42,11 @@ import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.fortunenote.app.R
@@ -171,29 +173,48 @@ private fun DataManagementContent(
 }
 
 @Composable
-private fun StoredDataSummaryCard(profileCount: Int, horaryCount: Int) {
+private fun DataManagementCard(
+    containerColor: Color,
+    contentPadding: Dp = 16.dp,
+    content: @Composable () -> Unit
+) {
     val colors = AstroTheme.colors
     Card(
         shape = RoundedCornerShape(12.dp),
-        colors = CardDefaults.cardColors(containerColor = colors.surface),
+        colors = CardDefaults.cardColors(containerColor = containerColor),
         border = BorderStroke(1.dp, colors.border),
         modifier = Modifier.fillMaxWidth()
     ) {
-        Column(modifier = Modifier.padding(16.dp)) {
-            Text(stringResource(R.string.data_mgmt_summary_title), fontWeight = FontWeight.Bold, fontSize = 15.sp, color = colors.textPrimary)
-            Spacer(modifier = Modifier.height(12.dp))
-            Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceAround) {
-                Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                    Text(stringResource(R.string.data_mgmt_profiles_label), fontSize = 12.sp, color = colors.textSecondary)
-                    Spacer(modifier = Modifier.height(4.dp))
-                    Text(stringResource(R.string.data_mgmt_count_fmt, profileCount), fontSize = 20.sp, fontWeight = FontWeight.Bold, color = colors.accentPrimary)
-                }
-                Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                    Text(stringResource(R.string.data_mgmt_horary_label), fontSize = 12.sp, color = colors.textSecondary)
-                    Spacer(modifier = Modifier.height(4.dp))
-                    Text(stringResource(R.string.data_mgmt_count_fmt, horaryCount), fontSize = 20.sp, fontWeight = FontWeight.Bold, color = colors.accentPrimary)
-                }
-            }
+        Column(modifier = Modifier.padding(contentPadding)) {
+            content()
+        }
+    }
+}
+
+@Composable
+private fun SummaryStatColumn(label: String, count: Int) {
+    val colors = AstroTheme.colors
+    Column(horizontalAlignment = Alignment.CenterHorizontally) {
+        Text(label, fontSize = 12.sp, color = colors.textSecondary)
+        Spacer(modifier = Modifier.height(4.dp))
+        Text(
+            stringResource(R.string.data_mgmt_count_fmt, count),
+            fontSize = 20.sp,
+            fontWeight = FontWeight.Bold,
+            color = colors.accentPrimary
+        )
+    }
+}
+
+@Composable
+private fun StoredDataSummaryCard(profileCount: Int, horaryCount: Int) {
+    val colors = AstroTheme.colors
+    DataManagementCard(containerColor = colors.surface) {
+        Text(stringResource(R.string.data_mgmt_summary_title), fontWeight = FontWeight.Bold, fontSize = 15.sp, color = colors.textPrimary)
+        Spacer(modifier = Modifier.height(12.dp))
+        Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceAround) {
+            SummaryStatColumn(stringResource(R.string.data_mgmt_profiles_label), profileCount)
+            SummaryStatColumn(stringResource(R.string.data_mgmt_horary_label), horaryCount)
         }
     }
 }
@@ -205,46 +226,39 @@ private fun BackupExportCard(
     onSaveToFile: () -> Unit
 ) {
     val colors = AstroTheme.colors
-    Card(
-        shape = RoundedCornerShape(12.dp),
-        colors = CardDefaults.cardColors(containerColor = colors.background),
-        border = BorderStroke(1.dp, colors.border),
-        modifier = Modifier.fillMaxWidth()
-    ) {
-        Column(modifier = Modifier.padding(16.dp)) {
-            Text(stringResource(R.string.data_mgmt_export_title), fontWeight = FontWeight.Bold, fontSize = 15.sp, color = colors.textPrimary)
-            Spacer(modifier = Modifier.height(6.dp))
-            Text(
-                stringResource(R.string.data_mgmt_export_desc),
-                fontSize = 12.sp,
-                color = colors.textSecondary,
-                lineHeight = 18.sp
-            )
-            Spacer(modifier = Modifier.height(14.dp))
-            Button(
-                onClick = onShareBackup,
-                enabled = !isProcessing,
-                colors = ButtonDefaults.buttonColors(containerColor = colors.accentPrimary),
-                shape = RoundedCornerShape(8.dp),
-                modifier = Modifier.fillMaxWidth()
-            ) {
-                Icon(Icons.Default.Share, contentDescription = null, modifier = Modifier.size(18.dp))
-                Spacer(modifier = Modifier.width(8.dp))
-                Text(stringResource(R.string.data_mgmt_btn_share), fontWeight = FontWeight.SemiBold)
-            }
-            Spacer(modifier = Modifier.height(8.dp))
-            OutlinedButton(
-                onClick = onSaveToFile,
-                enabled = !isProcessing,
-                shape = RoundedCornerShape(8.dp),
-                colors = ButtonDefaults.outlinedButtonColors(contentColor = colors.textPrimary),
-                border = BorderStroke(1.dp, colors.textSecondary.copy(alpha = 0.5f)),
-                modifier = Modifier.fillMaxWidth()
-            ) {
-                Icon(Icons.Default.FileDownload, contentDescription = null, modifier = Modifier.size(18.dp))
-                Spacer(modifier = Modifier.width(8.dp))
-                Text(stringResource(R.string.data_mgmt_btn_save_file), fontWeight = FontWeight.Medium)
-            }
+    DataManagementCard(containerColor = colors.background) {
+        Text(stringResource(R.string.data_mgmt_export_title), fontWeight = FontWeight.Bold, fontSize = 15.sp, color = colors.textPrimary)
+        Spacer(modifier = Modifier.height(6.dp))
+        Text(
+            stringResource(R.string.data_mgmt_export_desc),
+            fontSize = 12.sp,
+            color = colors.textSecondary,
+            lineHeight = 18.sp
+        )
+        Spacer(modifier = Modifier.height(14.dp))
+        Button(
+            onClick = onShareBackup,
+            enabled = !isProcessing,
+            colors = ButtonDefaults.buttonColors(containerColor = colors.accentPrimary),
+            shape = RoundedCornerShape(8.dp),
+            modifier = Modifier.fillMaxWidth()
+        ) {
+            Icon(Icons.Default.Share, contentDescription = null, modifier = Modifier.size(18.dp))
+            Spacer(modifier = Modifier.width(8.dp))
+            Text(stringResource(R.string.data_mgmt_btn_share), fontWeight = FontWeight.SemiBold)
+        }
+        Spacer(modifier = Modifier.height(8.dp))
+        OutlinedButton(
+            onClick = onSaveToFile,
+            enabled = !isProcessing,
+            shape = RoundedCornerShape(8.dp),
+            colors = ButtonDefaults.outlinedButtonColors(contentColor = colors.textPrimary),
+            border = BorderStroke(1.dp, colors.textSecondary.copy(alpha = 0.5f)),
+            modifier = Modifier.fillMaxWidth()
+        ) {
+            Icon(Icons.Default.FileDownload, contentDescription = null, modifier = Modifier.size(18.dp))
+            Spacer(modifier = Modifier.width(8.dp))
+            Text(stringResource(R.string.data_mgmt_btn_save_file), fontWeight = FontWeight.Medium)
         }
     }
 }
@@ -252,33 +266,26 @@ private fun BackupExportCard(
 @Composable
 private fun BackupImportCard(isProcessing: Boolean, onPickFile: () -> Unit) {
     val colors = AstroTheme.colors
-    Card(
-        shape = RoundedCornerShape(12.dp),
-        colors = CardDefaults.cardColors(containerColor = colors.background),
-        border = BorderStroke(1.dp, colors.border),
-        modifier = Modifier.fillMaxWidth()
-    ) {
-        Column(modifier = Modifier.padding(16.dp)) {
-            Text(stringResource(R.string.data_mgmt_import_title), fontWeight = FontWeight.Bold, fontSize = 15.sp, color = colors.textPrimary)
-            Spacer(modifier = Modifier.height(6.dp))
-            Text(
-                stringResource(R.string.data_mgmt_import_desc),
-                fontSize = 12.sp,
-                color = colors.textSecondary,
-                lineHeight = 18.sp
-            )
-            Spacer(modifier = Modifier.height(14.dp))
-            Button(
-                onClick = onPickFile,
-                enabled = !isProcessing,
-                colors = ButtonDefaults.buttonColors(containerColor = colors.sajuSlate),
-                shape = RoundedCornerShape(8.dp),
-                modifier = Modifier.fillMaxWidth()
-            ) {
-                Icon(Icons.Default.FileUpload, contentDescription = null, modifier = Modifier.size(18.dp))
-                Spacer(modifier = Modifier.width(8.dp))
-                Text(stringResource(R.string.data_mgmt_btn_import), fontWeight = FontWeight.SemiBold)
-            }
+    DataManagementCard(containerColor = colors.background) {
+        Text(stringResource(R.string.data_mgmt_import_title), fontWeight = FontWeight.Bold, fontSize = 15.sp, color = colors.textPrimary)
+        Spacer(modifier = Modifier.height(6.dp))
+        Text(
+            stringResource(R.string.data_mgmt_import_desc),
+            fontSize = 12.sp,
+            color = colors.textSecondary,
+            lineHeight = 18.sp
+        )
+        Spacer(modifier = Modifier.height(14.dp))
+        Button(
+            onClick = onPickFile,
+            enabled = !isProcessing,
+            colors = ButtonDefaults.buttonColors(containerColor = colors.sajuSlate),
+            shape = RoundedCornerShape(8.dp),
+            modifier = Modifier.fillMaxWidth()
+        ) {
+            Icon(Icons.Default.FileUpload, contentDescription = null, modifier = Modifier.size(18.dp))
+            Spacer(modifier = Modifier.width(8.dp))
+            Text(stringResource(R.string.data_mgmt_btn_import), fontWeight = FontWeight.SemiBold)
         }
     }
 }
@@ -286,13 +293,8 @@ private fun BackupImportCard(isProcessing: Boolean, onPickFile: () -> Unit) {
 @Composable
 private fun DataSafetyNoticeCard() {
     val colors = AstroTheme.colors
-    Card(
-        shape = RoundedCornerShape(12.dp),
-        colors = CardDefaults.cardColors(containerColor = colors.surface),
-        border = BorderStroke(1.dp, colors.border),
-        modifier = Modifier.fillMaxWidth()
-    ) {
-        Row(modifier = Modifier.padding(14.dp), verticalAlignment = Alignment.Top) {
+    DataManagementCard(containerColor = colors.surface, contentPadding = 14.dp) {
+        Row(verticalAlignment = Alignment.Top) {
             Icon(Icons.Default.Info, contentDescription = null, tint = colors.textSecondary, modifier = Modifier.size(20.dp).padding(top = 2.dp))
             Spacer(modifier = Modifier.width(10.dp))
             Column {
@@ -306,6 +308,19 @@ private fun DataSafetyNoticeCard() {
                 )
             }
         }
+    }
+}
+
+@Composable
+private fun RestoreModeRadioRow(
+    selected: Boolean,
+    label: String,
+    labelColor: Color,
+    onClick: () -> Unit
+) {
+    Row(verticalAlignment = Alignment.CenterVertically) {
+        RadioButton(selected = selected, onClick = onClick)
+        Text(label, fontSize = 12.sp, color = labelColor)
     }
 }
 
@@ -330,14 +345,18 @@ private fun RestorePreviewDialog(
                 Text(stringResource(R.string.data_mgmt_preview_horary_fmt, preview.horaryCount), fontSize = 13.sp, fontWeight = FontWeight.SemiBold, color = colors.textPrimary)
                 HorizontalDivider(color = colors.border)
                 Text(stringResource(R.string.data_mgmt_preview_mode_title), fontSize = 13.sp, fontWeight = FontWeight.Bold, color = colors.textPrimary)
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    RadioButton(selected = !replaceExisting, onClick = { onReplaceModeChange(false) })
-                    Text(stringResource(R.string.data_mgmt_preview_mode_merge), fontSize = 12.sp, color = colors.textPrimary)
-                }
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    RadioButton(selected = replaceExisting, onClick = { onReplaceModeChange(true) })
-                    Text(stringResource(R.string.data_mgmt_preview_mode_replace), fontSize = 12.sp, color = colors.crimsonAlert)
-                }
+                RestoreModeRadioRow(
+                    selected = !replaceExisting,
+                    label = stringResource(R.string.data_mgmt_preview_mode_merge),
+                    labelColor = colors.textPrimary,
+                    onClick = { onReplaceModeChange(false) }
+                )
+                RestoreModeRadioRow(
+                    selected = replaceExisting,
+                    label = stringResource(R.string.data_mgmt_preview_mode_replace),
+                    labelColor = colors.crimsonAlert,
+                    onClick = { onReplaceModeChange(true) }
+                )
             }
         },
         confirmButton = {

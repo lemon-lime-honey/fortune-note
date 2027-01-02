@@ -31,10 +31,7 @@ private fun HellenisticAnglesCard(h: HellenisticData) {
     AstroPanelCard(
         title = "Hellenistic Angles (Whole Sign)",
         headerAction = {
-            SectionCopyButton("Hellenistic Angles") {
-                "ASC: ${formatSignAndDeg(h.angles.ascendantSign, h.angles.ascendantDegree)} (H1) | " +
-                    "MC: ${formatSignAndDeg(h.angles.midheavenSign, h.angles.midheavenDegree)} (H${h.angles.midheavenHouse})"
-            }
+            SectionCopyButton("Hellenistic Angles") { formatHellenisticAnglesCopyText(h) }
         }
     ) {
         CompactMetricGrid(
@@ -55,19 +52,7 @@ private fun HellenisticConditionsCard(h: HellenisticData) {
         title = "Planetary Conditions, Egyptian Bounds & Triplicity",
         contentPadding = PaddingValues(0.dp),
         headerAction = {
-            SectionCopyButton("Hellenistic Conditions") {
-                buildString {
-                    appendLine("[Hellenistic Conditions, Bounds & Triplicity]")
-                    h.planetConditions.forEach { pc ->
-                        val tripTag = if (pc.isInTriplicity) " · In Triplicity" else ""
-                        val lordTag = if (pc.isRulerOfAsc) " · Lord of ASC" else ""
-                        appendLine(
-                            "${bodyCode(pc.name)} (${formatSignAndDeg(pc.signIndex, pc.signDegree)}, H${pc.houseNumber}): " +
-                                "${pc.conditionLabel}, Bound ${bodyCode(pc.boundRuler)}$tripTag$lordTag"
-                        )
-                    }
-                }.trimEnd()
-            }
+            SectionCopyButton("Hellenistic Conditions") { formatHellenisticConditionsCopyText(h) }
         }
     ) {
         val cols = listOf(

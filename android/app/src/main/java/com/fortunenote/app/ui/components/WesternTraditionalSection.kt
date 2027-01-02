@@ -120,14 +120,7 @@ internal fun ArabicLotsTableCard(
         contentPadding = PaddingValues(0.dp),
         headerAction = copyLabel?.let { label ->
             {
-                SectionCopyButton(label) {
-                    buildString {
-                        appendLine("[$label]")
-                        lots.forEach { lot ->
-                            appendLine("${lot.name}: ${formatSignAndDeg(lot.signIndex, lot.signDegree)} (H${lot.houseNumber}, $rulerColumnHeader: ${bodyCode(lot.ruler)})")
-                        }
-                    }.trimEnd()
-                }
+                SectionCopyButton(label) { formatArabicLotsCopyText(label, rulerColumnHeader, lots) }
             }
         }
     ) {
