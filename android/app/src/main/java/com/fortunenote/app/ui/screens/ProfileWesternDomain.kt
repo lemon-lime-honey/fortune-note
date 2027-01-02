@@ -4,7 +4,13 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
-import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Text
@@ -26,7 +32,32 @@ import com.fortunenote.app.data.WesternCalculationOutputDto
 import com.fortunenote.app.data.WesternChartData
 import com.fortunenote.app.data.WesternHouseSystemDto
 import com.fortunenote.app.data.isWholeSignHouseSystem
-import com.fortunenote.app.ui.components.*
+import com.fortunenote.app.ui.WesternSubTab
+import com.fortunenote.app.ui.components.AstroEnumSubTabBar
+import com.fortunenote.app.ui.components.AstroPanelCard
+import com.fortunenote.app.ui.components.AstroTableHeader
+import com.fortunenote.app.ui.components.AstroTableRow
+import com.fortunenote.app.ui.components.CompactMetricGrid
+import com.fortunenote.app.ui.components.DomainErrorCard
+import com.fortunenote.app.ui.components.LoadingStateBox
+import com.fortunenote.app.ui.components.MetricTileItem
+import com.fortunenote.app.ui.components.PredictiveControlState
+import com.fortunenote.app.ui.components.SectionCopyButton
+import com.fortunenote.app.ui.components.TableCellData
+import com.fortunenote.app.ui.components.TableColSpec
+import com.fortunenote.app.ui.components.TabularMonoStyle
+import com.fortunenote.app.ui.components.WesternAnglesGrid
+import com.fortunenote.app.ui.components.WesternChartWheel
+import com.fortunenote.app.ui.components.WesternPredictiveSection
+import com.fortunenote.app.ui.components.WesternTraditionalSection
+import com.fortunenote.app.ui.components.aspectCode
+import com.fortunenote.app.ui.components.aspectSemanticColor
+import com.fortunenote.app.ui.components.aspectShortCode
+import com.fortunenote.app.ui.components.bodyCode
+import com.fortunenote.app.ui.components.formatLongitudeSignDeg
+import com.fortunenote.app.ui.components.formatOrb
+import com.fortunenote.app.ui.components.formatSignAndDeg
+import com.fortunenote.app.ui.components.retrogradeStateCell
 import com.fortunenote.app.ui.theme.AstroTheme
 import java.util.Locale
 
@@ -35,7 +66,7 @@ data class WesternDomainUiState(
     val isLoading: Boolean,
     val error: String?,
     val selectedHouse: WesternHouseSystemDto,
-    val selectedSubTab: Int,
+    val selectedSubTab: WesternSubTab,
     val predictiveData: PredictiveSuiteData?,
     val predictiveControl: PredictiveControlState
 )
@@ -45,7 +76,7 @@ internal fun WesternDomainContent(
     profile: ProfileDto,
     state: WesternDomainUiState,
     onSelectHouse: (WesternHouseSystemDto) -> Unit,
-    onSelectSubTab: (Int) -> Unit,
+    onSelectSubTab: (WesternSubTab) -> Unit,
     onRetry: () -> Unit
 ) {
     Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
@@ -115,32 +146,27 @@ private fun WesternLoadedBody(
     profile: ProfileDto,
     w: WesternChartData,
     state: WesternDomainUiState,
-    onSelectSubTab: (Int) -> Unit
+    onSelectSubTab: (WesternSubTab) -> Unit
 ) {
-    val colors = AstroTheme.colors
     val isWholeSign = isWholeSignHouseSystem(w, state.selectedHouse)
-    WesternChartWheel(data = w)
     val mcHouseTag = if (isWholeSign && w.hellenistic != null) "H${w.hellenistic!!.angles.midheavenHouse}" else "H10"
-    CompactMetricGrid(
-        items = listOf(
-            MetricTileItem("ASC", formatLongitudeSignDeg(w.ascendant), "H1", colors.crimsonAlert),
-            MetricTileItem("MC", formatLongitudeSignDeg(w.midheaven), mcHouseTag, colors.celestialBlue),
-            MetricTileItem("DSC", formatLongitudeSignDeg((w.ascendant + 180.0) % 360.0), "H7"),
-            MetricTileItem("IC", formatLongitudeSignDeg((w.midheaven + 180.0) % 360.0), "H4")
-        ),
-        columns = 4,
-        tileHeight = 44.dp
-    )
-    AstroSubTabBar(
-        tabs = listOf("Placements", "Aspects", if (isWholeSign) "Hellenistic" else "Medieval", "Predictive"),
-        selectedIndex = state.selectedSubTab,
+    WesternChartWheel(data = w)
+    WesternAnglesGrid(ascendant = w.ascendant, midheaven = w.midheaven, mcHouseTag = mcHouseTag)
+    AstroEnumSubTabBar(
+        entries = WesternSubTab.entries,
+        selected = state.selectedSubTab,
+        labelOf = { it.label(isWholeSign) },
         onSelect = onSelectSubTab
     )
     when (state.selectedSubTab) {
-        0 -> WesternPlacementsSubSection(w)
-        1 -> WesternAspectsSubSection(w)
-        2 -> WesternTraditionalTabBody(w, isWholeSign)
-        3 -> WesternPredictiveSection(profile = profile, predictiveData = state.predictiveData, control = state.predictiveControl)
+        WesternSubTab.PLACEMENTS -> WesternPlacementsSubSection(w)
+        WesternSubTab.ASPECTS -> WesternAspectsSubSection(w)
+        WesternSubTab.TRADITIONAL -> WesternTraditionalTabBody(w, isWholeSign)
+        WesternSubTab.PREDICTIVE -> WesternPredictiveSection(
+            profile = profile,
+            predictiveData = state.predictiveData,
+            control = state.predictiveControl
+        )
     }
 }
 
@@ -158,6 +184,16 @@ private fun WesternTraditionalTabBody(w: WesternChartData, isWholeSign: Boolean)
     }
 }
 
+private fun formatWesternPlacementsCopyText(w: WesternChartData): String = buildString {
+    appendLine("ASC: ${formatLongitudeSignDeg(w.ascendant)} | MC: ${formatLongitudeSignDeg(w.midheaven)}")
+    w.planets.forEach { p ->
+        appendLine("${bodyCode(p.name)}: ${formatSignAndDeg(p.signIndex, p.signDegree)} (H${p.houseNumber}) ${if (p.isRetrograde) "Rx" else ""}")
+    }
+    w.nodes.forEach { n ->
+        appendLine("${bodyCode(n.name)}: ${formatSignAndDeg(n.signIndex, n.signDegree)} (H${n.houseNumber})")
+    }
+}.trimEnd()
+
 @Composable
 fun WesternPlacementsSubSection(w: WesternChartData) {
     val colors = AstroTheme.colors
@@ -166,17 +202,7 @@ fun WesternPlacementsSubSection(w: WesternChartData) {
             title = "Planetary & Nodal Placements",
             contentPadding = PaddingValues(0.dp),
             headerAction = {
-                SectionCopyButton("Western Placements") {
-                    buildString {
-                        appendLine("ASC: ${formatLongitudeSignDeg(w.ascendant)} | MC: ${formatLongitudeSignDeg(w.midheaven)}")
-                        w.planets.forEach { p ->
-                            appendLine("${bodyCode(p.name)}: ${formatSignAndDeg(p.signIndex, p.signDegree)} (H${p.houseNumber}) ${if (p.isRetrograde) "Rx" else ""}")
-                        }
-                        w.nodes.forEach { n ->
-                            appendLine("${bodyCode(n.name)}: ${formatSignAndDeg(n.signIndex, n.signDegree)} (H${n.houseNumber})")
-                        }
-                    }.trimEnd()
-                }
+                SectionCopyButton("Western Placements") { formatWesternPlacementsCopyText(w) }
             }
         ) {
             val cols = listOf(
@@ -196,11 +222,7 @@ fun WesternPlacementsSubSection(w: WesternChartData) {
                         TableCellData(formatSignAndDeg(p.signIndex, p.signDegree), colors.textPrimary),
                         TableCellData("H${p.houseNumber}", colors.textSecondary),
                         TableCellData(String.format(Locale.US, "%+.2f°", p.speed), colors.textSecondary),
-                        TableCellData(
-                            text = if (p.isRetrograde) "RETRO" else "DIR",
-                            color = if (p.isRetrograde) colors.crimsonAlert else colors.textSecondary,
-                            badgeColor = if (p.isRetrograde) colors.crimsonAlert else null
-                        )
+                        retrogradeStateCell(p.isRetrograde, colors)
                     )
                 )
             }
@@ -218,23 +240,27 @@ fun WesternPlacementsSubSection(w: WesternChartData) {
                 )
             }
         }
+        WesternHouseCuspsCard(w)
+    }
+}
 
-        if (w.houseCusps.size == 12) {
-            AstroPanelCard(title = "12 House Cusps (${w.houseSystemLabel})") {
-                val tiles = w.houseCusps.mapIndexed { idx, cuspLon ->
-                    val hNum = idx + 1
-                    val ruler = w.houseCuspRulers.getOrElse(idx) { "" }
-                    val highlight = when (hNum) {
-                        1 -> colors.crimsonAlert
-                        10 -> colors.celestialBlue
-                        4, 7 -> colors.textPrimary
-                        else -> null
-                    }
-                    MetricTileItem("H$hNum", formatLongitudeSignDeg(cuspLon), bodyCode(ruler), highlight)
-                }
-                CompactMetricGrid(items = tiles, columns = 3)
+@Composable
+private fun WesternHouseCuspsCard(w: WesternChartData) {
+    if (w.houseCusps.size != 12) return
+    val colors = AstroTheme.colors
+    AstroPanelCard(title = "12 House Cusps (${w.houseSystemLabel})") {
+        val tiles = w.houseCusps.mapIndexed { idx, cuspLon ->
+            val hNum = idx + 1
+            val ruler = w.houseCuspRulers.getOrElse(idx) { "" }
+            val highlight = when (hNum) {
+                1 -> colors.crimsonAlert
+                10 -> colors.celestialBlue
+                4, 7 -> colors.textPrimary
+                else -> null
             }
+            MetricTileItem("H$hNum", formatLongitudeSignDeg(cuspLon), bodyCode(ruler), highlight)
         }
+        CompactMetricGrid(items = tiles, columns = 3)
     }
 }
 

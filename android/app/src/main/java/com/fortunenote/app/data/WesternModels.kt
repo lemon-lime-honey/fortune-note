@@ -79,27 +79,26 @@ fun isWholeSignHouseSystem(
     selectedHouse: WesternHouseSystemDto? = null
 ): Boolean = (selectedHouse ?: western?.houseSystem) == WesternHouseSystemDto.WHOLE_SIGN
 
-fun mergeSolarAndPlanetaryReturns(data: PredictiveSuiteData): List<PlanetaryReturnData> = buildList {
-    val sr = data.solarReturn
-    val hasSun = data.planetaryReturns.any { it.returnBody.equals("Sun", ignoreCase = true) }
-    if (sr != null && !hasSun) {
-        add(
-            PlanetaryReturnData(
-                targetYear = sr.returnYear,
-                returnBody = "Sun",
-                returnDateUtc = sr.returnDateUtc,
-                exactJdUt1 = sr.exactJdUt1,
-                bodyLongitude = sr.sunLongitude,
-                isRetrograde = false,
-                speed = 1.0,
-                ascendant = sr.ascendant,
-                midheaven = sr.midheaven,
-                houseCusps = sr.houseCusps,
-                returnPlanets = sr.planets,
-                natalAspects = sr.natalAspects,
-                returnInternalAspects = emptyList()
-            )
-        )
+fun mergeSolarAndPlanetaryReturns(data: PredictiveSuiteData): List<PlanetaryReturnData> {
+    if (data.planetaryReturns.any { it.returnBody.equals("Sun", ignoreCase = true) }) {
+        return data.planetaryReturns
     }
-    addAll(data.planetaryReturns)
+    val sr = data.solarReturn ?: return data.planetaryReturns
+    return listOf(
+        PlanetaryReturnData(
+            targetYear = sr.returnYear,
+            returnBody = "Sun",
+            returnDateUtc = sr.returnDateUtc,
+            exactJdUt1 = sr.exactJdUt1,
+            bodyLongitude = sr.sunLongitude,
+            isRetrograde = false,
+            speed = 0.0,
+            ascendant = sr.ascendant,
+            midheaven = sr.midheaven,
+            houseCusps = sr.houseCusps,
+            returnPlanets = sr.planets,
+            natalAspects = sr.natalAspects,
+            returnInternalAspects = emptyList()
+        )
+    ) + data.planetaryReturns
 }

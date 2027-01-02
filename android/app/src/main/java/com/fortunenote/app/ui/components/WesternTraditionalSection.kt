@@ -21,6 +21,7 @@ import com.fortunenote.app.data.FixedStarConjunctionData
 import com.fortunenote.app.data.HellenisticData
 import com.fortunenote.app.data.PrenatalSyzygyData
 import com.fortunenote.app.data.WesternTraditionalData
+import com.fortunenote.app.ui.MedievalTradSubTab
 import com.fortunenote.app.ui.theme.AstroTheme
 import java.util.Locale
 
@@ -63,24 +64,24 @@ fun WesternTraditionalSection(
     }
     if (data == null) return
 
-    var selectedSubTab by remember { mutableIntStateOf(0) }
-    val subTabs = listOf("Dignities", "Hours & Moon", "Receptions & Cusps", "Lots & Stars")
+    var selectedSubTab by remember { mutableStateOf(MedievalTradSubTab.DIGNITIES) }
 
     Column(
         modifier = Modifier.fillMaxWidth(),
         verticalArrangement = Arrangement.spacedBy(10.dp)
     ) {
-        AstroSubTabBar(
-            tabs = subTabs,
-            selectedIndex = selectedSubTab.coerceIn(0, subTabs.lastIndex),
+        AstroEnumSubTabBar(
+            entries = MedievalTradSubTab.entries,
+            selected = selectedSubTab,
+            labelOf = { it.label },
             onSelect = { selectedSubTab = it }
         )
 
-        when (selectedSubTab.coerceIn(0, subTabs.lastIndex)) {
-            0 -> DignitiesMatrixSubSection(data)
-            1 -> HoursAndMoonSubSection(data, isHorary)
-            2 -> ReceptionsAndCuspsSubSection(data)
-            else -> LotsAndStarsSubSection(data)
+        when (selectedSubTab) {
+            MedievalTradSubTab.DIGNITIES -> DignitiesMatrixSubSection(data)
+            MedievalTradSubTab.HOURS_MOON -> HoursAndMoonSubSection(data, isHorary)
+            MedievalTradSubTab.RECEPTIONS_CUSPS -> ReceptionsAndCuspsSubSection(data)
+            MedievalTradSubTab.LOTS_STARS -> LotsAndStarsSubSection(data)
         }
     }
 }

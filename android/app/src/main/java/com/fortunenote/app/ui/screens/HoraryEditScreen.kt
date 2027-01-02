@@ -3,15 +3,36 @@ package com.fortunenote.app.ui.screens
 import android.content.Context
 import android.widget.Toast
 import androidx.compose.foundation.BorderStroke
-import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.FlashOn
-import androidx.compose.material3.*
-import androidx.compose.runtime.*
+import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.DropdownMenuItem
+import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.ExposedDropdownMenuBox
+import androidx.compose.material3.ExposedDropdownMenuDefaults
+import androidx.compose.material3.Icon
+import androidx.compose.material3.MenuAnchorType
+import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.OutlinedTextFieldDefaults
+import androidx.compose.material3.Scaffold
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
@@ -22,11 +43,13 @@ import com.fortunenote.app.R
 import com.fortunenote.app.data.CreateHoraryRequest
 import com.fortunenote.app.data.DEFAULT_HORARY_CATEGORY
 import com.fortunenote.app.data.DateTimeFormFields
-import com.fortunenote.app.data.FormValidationResult
 import com.fortunenote.app.data.HoraryDto
 import com.fortunenote.app.data.LocationSearcher
 import com.fortunenote.app.data.ProfileDto
-import com.fortunenote.app.data.validateDateTimeAndCoordinates
+import com.fortunenote.app.data.buildValidatedFormRequest
+import com.fortunenote.app.ui.components.AstroEditTopBar
+import com.fortunenote.app.ui.components.AstroOutlinedTextField
+import com.fortunenote.app.ui.components.AstroPrimarySaveButton
 import com.fortunenote.app.ui.components.DateInputRow
 import com.fortunenote.app.ui.components.LocationPicker
 import com.fortunenote.app.ui.components.TimeInputRow
@@ -47,39 +70,33 @@ private data class HoraryFormDraft(
     val isCoordinateInputValid: Boolean
 )
 
-private fun buildHoraryRequest(context: Context, draft: HoraryFormDraft): Result<CreateHoraryRequest> {
-    val trimmedTitle = draft.title.trim()
-    if (trimmedTitle.isEmpty()) {
-        return Result.failure(IllegalArgumentException(context.getString(R.string.err_title_required)))
+private fun buildHoraryRequest(context: Context, draft: HoraryFormDraft): Result<CreateHoraryRequest> =
+    buildValidatedFormRequest(
+        context = context,
+        rawPrimaryText = draft.title,
+        requiredErrorResId = R.string.err_title_required,
+        isCoordinateInputValid = draft.isCoordinateInputValid,
+        fields = draft.fields,
+        latitude = draft.latitude,
+        longitude = draft.longitude
+    ) { trimmedTitle, dt ->
+        CreateHoraryRequest(
+            title = trimmedTitle,
+            category = draft.category.trim(),
+            questionText = draft.questionText.trim(),
+            queryYear = dt.year,
+            queryMonth = dt.month,
+            queryDay = dt.day,
+            queryHour = dt.hour,
+            queryMinute = dt.minute,
+            querySecond = dt.second,
+            latitude = dt.latitude,
+            longitude = dt.longitude,
+            timezoneId = null,
+            querentProfileId = draft.querentProfileId,
+            resultNotes = draft.resultNotes.trim()
+        )
     }
-    if (!draft.isCoordinateInputValid) {
-        return Result.failure(IllegalArgumentException(context.getString(R.string.err_invalid_coords)))
-    }
-    return when (val result = validateDateTimeAndCoordinates(context, draft.fields, draft.latitude, draft.longitude)) {
-        is FormValidationResult.Invalid -> Result.failure(IllegalArgumentException(result.message))
-        is FormValidationResult.Valid -> {
-            val dt = result.value
-            Result.success(
-                CreateHoraryRequest(
-                    title = trimmedTitle,
-                    category = draft.category.trim(),
-                    questionText = draft.questionText.trim(),
-                    queryYear = dt.year,
-                    queryMonth = dt.month,
-                    queryDay = dt.day,
-                    queryHour = dt.hour,
-                    queryMinute = dt.minute,
-                    querySecond = dt.second,
-                    latitude = dt.latitude,
-                    longitude = dt.longitude,
-                    timezoneId = null,
-                    querentProfileId = draft.querentProfileId,
-                    resultNotes = draft.resultNotes.trim()
-                )
-            )
-        }
-    }
-}
 
 @Composable
 fun HoraryEditScreen(
@@ -112,18 +129,16 @@ fun HoraryEditScreen(
     var isCoordinateInputValid by remember { mutableStateOf(true) }
 
     val gps = rememberGpsLocationRequester(
-        onSuccess = { lat, lon ->
-            latitude = lat
-            longitude = lon
-        },
+        onSuccess = { lat, lon -> latitude = lat; longitude = lon },
         onError = { msg -> Toast.makeText(context, msg, Toast.LENGTH_LONG).show() },
         onPermissionDenied = {
             Toast.makeText(context, context.getString(R.string.location_gps_permission_denied), Toast.LENGTH_SHORT).show()
         }
     )
+    val barTitle = stringResource(if (isEditMode) R.string.horary_title_edit else R.string.horary_title_add)
 
     Scaffold(
-        topBar = { HoraryEditTopBar(isEditMode = isEditMode, onBack = onBack) },
+        topBar = { AstroEditTopBar(title = barTitle, onBack = onBack) },
         containerColor = colors.background
     ) { padding ->
         Column(
@@ -145,17 +160,22 @@ fun HoraryEditScreen(
                 gps.requestLocation()
                 Toast.makeText(context, context.getString(R.string.horary_captured_toast), Toast.LENGTH_SHORT).show()
             }
-
-            HoraryTextField(stringResource(R.string.horary_label_title), title, { title = it }, singleLine = true)
-            HoraryTextField(stringResource(R.string.horary_label_category), category, { category = it }, singleLine = true)
-            QuerentProfileDropdown(profiles = profiles, selectedProfileId = querentProfileId, onSelectProfile = { querentProfileId = it })
-            HoraryTextField(stringResource(R.string.horary_label_question), questionText, { questionText = it }, minLines = 3)
-            HoraryTextField(stringResource(R.string.horary_label_notes), resultNotes, { resultNotes = it }, minLines = 2)
-
+            HoraryMetaFieldsSection(
+                title = title,
+                category = category,
+                questionText = questionText,
+                resultNotes = resultNotes,
+                profiles = profiles,
+                querentProfileId = querentProfileId,
+                onTitleChange = { title = it },
+                onCategoryChange = { category = it },
+                onQuestionChange = { questionText = it },
+                onNotesChange = { resultNotes = it },
+                onSelectProfile = { querentProfileId = it }
+            )
             Text(stringResource(R.string.horary_label_datetime), color = colors.textSecondary, fontSize = 13.sp, fontWeight = FontWeight.Medium)
             DateInputRow(yearStr, monthStr, dayStr, { yearStr = it }, { monthStr = it }, { dayStr = it }, spacing = 6.dp)
             TimeInputRow(hourStr, minuteStr, secondStr, { hourStr = it }, { minuteStr = it }, { secondStr = it }, spacing = 6.dp)
-
             LocationPicker(
                 latitude = latitude,
                 longitude = longitude,
@@ -164,89 +184,49 @@ fun HoraryEditScreen(
                 gpsRequester = gps,
                 onValidationChanged = { isCoordinateInputValid = it }
             )
-
             validationError?.let { err ->
                 Text(err, color = colors.crimsonAlert, fontSize = 13.sp, fontWeight = FontWeight.Medium, modifier = Modifier.padding(horizontal = 4.dp))
             }
-
             Spacer(modifier = Modifier.height(16.dp))
-
-            Button(
-                onClick = {
-                    val draft = HoraryFormDraft(
-                        title = title,
-                        category = category,
-                        questionText = questionText,
-                        querentProfileId = querentProfileId,
-                        resultNotes = resultNotes,
-                        fields = DateTimeFormFields(yearStr, monthStr, dayStr, hourStr, minuteStr, secondStr, allowBlankSecond = false),
-                        latitude = latitude,
-                        longitude = longitude,
-                        isCoordinateInputValid = isCoordinateInputValid
-                    )
-                    buildHoraryRequest(context, draft)
-                        .onSuccess { validationError = null; onSave(it) }
-                        .onFailure { validationError = it.message }
-                },
-                modifier = Modifier.fillMaxWidth().height(50.dp),
-                colors = ButtonDefaults.buttonColors(containerColor = colors.accentPrimary),
-                shape = RoundedCornerShape(10.dp)
-            ) {
-                Text(
-                    stringResource(if (isEditMode) R.string.action_update else R.string.action_save),
-                    color = colors.background,
-                    fontWeight = FontWeight.Bold,
-                    fontSize = 16.sp
+            AstroPrimarySaveButton(isEditMode = isEditMode) {
+                val draft = HoraryFormDraft(
+                    title = title,
+                    category = category,
+                    questionText = questionText,
+                    querentProfileId = querentProfileId,
+                    resultNotes = resultNotes,
+                    fields = DateTimeFormFields(yearStr, monthStr, dayStr, hourStr, minuteStr, secondStr, allowBlankSecond = false),
+                    latitude = latitude,
+                    longitude = longitude,
+                    isCoordinateInputValid = isCoordinateInputValid
                 )
+                buildHoraryRequest(context, draft)
+                    .onSuccess { validationError = null; onSave(it) }
+                    .onFailure { validationError = it.message }
             }
         }
     }
 }
 
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
-private fun HoraryEditTopBar(isEditMode: Boolean, onBack: () -> Unit) {
-    val colors = AstroTheme.colors
-    TopAppBar(
-        title = {
-            Text(
-                stringResource(if (isEditMode) R.string.horary_title_edit else R.string.horary_title_add),
-                fontWeight = FontWeight.Bold,
-                color = colors.textPrimary
-            )
-        },
-        navigationIcon = {
-            IconButton(onClick = onBack) {
-                Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = stringResource(R.string.action_back), tint = colors.textPrimary)
-            }
-        },
-        colors = TopAppBarDefaults.topAppBarColors(
-            containerColor = colors.background,
-            titleContentColor = colors.textPrimary,
-            navigationIconContentColor = colors.textPrimary
-        )
-    )
-}
-
-@Composable
-private fun HoraryTextField(
-    label: String,
-    value: String,
-    onValueChange: (String) -> Unit,
-    singleLine: Boolean = false,
-    minLines: Int = 1
+private fun HoraryMetaFieldsSection(
+    title: String,
+    category: String,
+    questionText: String,
+    resultNotes: String,
+    profiles: List<ProfileDto>,
+    querentProfileId: String?,
+    onTitleChange: (String) -> Unit,
+    onCategoryChange: (String) -> Unit,
+    onQuestionChange: (String) -> Unit,
+    onNotesChange: (String) -> Unit,
+    onSelectProfile: (String?) -> Unit
 ) {
-    val colors = AstroTheme.colors
-    OutlinedTextField(
-        value = value,
-        onValueChange = onValueChange,
-        label = { Text(label, color = colors.textSecondary) },
-        singleLine = singleLine,
-        minLines = minLines,
-        modifier = Modifier.fillMaxWidth(),
-        shape = RoundedCornerShape(10.dp),
-        colors = OutlinedTextFieldDefaults.colors(focusedBorderColor = colors.accentPrimary, unfocusedBorderColor = colors.border)
-    )
+    AstroOutlinedTextField(stringResource(R.string.horary_label_title), title, onTitleChange, singleLine = true)
+    AstroOutlinedTextField(stringResource(R.string.horary_label_category), category, onCategoryChange, singleLine = true)
+    QuerentProfileDropdown(profiles = profiles, selectedProfileId = querentProfileId, onSelectProfile = onSelectProfile)
+    AstroOutlinedTextField(stringResource(R.string.horary_label_question), questionText, onQuestionChange, minLines = 3)
+    AstroOutlinedTextField(stringResource(R.string.horary_label_notes), resultNotes, onNotesChange, minLines = 2)
 }
 
 @Composable

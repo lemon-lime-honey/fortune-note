@@ -87,6 +87,29 @@ fun validateDateTimeAndCoordinates(
     }
 }
 
+fun <T> buildValidatedFormRequest(
+    context: Context,
+    rawPrimaryText: String,
+    requiredErrorResId: Int,
+    isCoordinateInputValid: Boolean,
+    fields: DateTimeFormFields,
+    latitude: Double?,
+    longitude: Double?,
+    mapper: (String, ValidatedDateTimeAndCoords) -> T
+): Result<T> {
+    val trimmed = rawPrimaryText.trim()
+    if (trimmed.isEmpty()) {
+        return Result.failure(IllegalArgumentException(context.getString(requiredErrorResId)))
+    }
+    if (!isCoordinateInputValid) {
+        return Result.failure(IllegalArgumentException(context.getString(R.string.err_invalid_coords)))
+    }
+    return when (val result = validateDateTimeAndCoordinates(context, fields, latitude, longitude)) {
+        is FormValidationResult.Invalid -> Result.failure(IllegalArgumentException(result.message))
+        is FormValidationResult.Valid -> Result.success(mapper(trimmed, result.value))
+    }
+}
+
 fun computeCompletedAge(
     birthYear: Int,
     birthMonth: Int,

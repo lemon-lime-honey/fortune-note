@@ -2,28 +2,18 @@ package com.fortunenote.app.ui.components
 
 import android.graphics.Paint
 import android.graphics.Typeface
-import androidx.compose.foundation.Canvas
-import androidx.compose.foundation.background
-import androidx.compose.foundation.border
-import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.aspectRatio
-import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.PathEffect
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
-import androidx.compose.ui.graphics.nativeCanvas
 import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.unit.dp
 import com.fortunenote.app.data.WesternChartData
-import com.fortunenote.app.ui.theme.*
+import com.fortunenote.app.ui.theme.AstroColorPalette
+import com.fortunenote.app.ui.theme.AstroTheme
 import java.util.Locale
 import kotlin.math.PI
 import kotlin.math.abs
@@ -61,22 +51,14 @@ private class WheelGeometry(size: Size, val d: Float, val asc: Double) {
 }
 
 private class WheelPaints(d: Float, colors: AstroColorPalette) {
-    val sign = makePaint(colors.chartFrameInk.toArgb(), 10.5f * d, Typeface.BOLD)
-    val houseNum = makePaint(colors.textSecondary.toArgb(), 9.5f * d, Typeface.BOLD)
-    val ascLabel = makePaint(colors.crimsonAlert.toArgb(), 9.5f * d, Typeface.BOLD)
-    val mcLabel = makePaint(colors.celestialBlue.toArgb(), 9.5f * d, Typeface.BOLD)
-    val bodyCode = makePaint(colors.chartFrameInk.toArgb(), 9.5f * d, Typeface.BOLD)
-    val nodeCode = makePaint(colors.textSecondary.toArgb(), 9.0f * d, Typeface.BOLD)
-    val retroBodyCode = makePaint(colors.crimsonAlert.toArgb(), 9.5f * d, Typeface.BOLD)
-    val bodyDeg = makePaint(colors.textSecondary.toArgb(), 8.2f * d, Typeface.NORMAL)
-
-    private fun makePaint(argb: Int, sizePx: Float, style: Int): Paint =
-        Paint(Paint.ANTI_ALIAS_FLAG).apply {
-            color = argb
-            textSize = sizePx
-            textAlign = Paint.Align.CENTER
-            typeface = Typeface.create(Typeface.MONOSPACE, style)
-        }
+    val sign = createAstroMonoPaint(colors.chartFrameInk.toArgb(), 10.5f * d, Typeface.BOLD)
+    val houseNum = createAstroMonoPaint(colors.textSecondary.toArgb(), 9.5f * d, Typeface.BOLD)
+    val ascLabel = createAstroMonoPaint(colors.crimsonAlert.toArgb(), 9.5f * d, Typeface.BOLD)
+    val mcLabel = createAstroMonoPaint(colors.celestialBlue.toArgb(), 9.5f * d, Typeface.BOLD)
+    val bodyCode = createAstroMonoPaint(colors.chartFrameInk.toArgb(), 9.5f * d, Typeface.BOLD)
+    val nodeCode = createAstroMonoPaint(colors.textSecondary.toArgb(), 9.0f * d, Typeface.BOLD)
+    val retroBodyCode = createAstroMonoPaint(colors.crimsonAlert.toArgb(), 9.5f * d, Typeface.BOLD)
+    val bodyDeg = createAstroMonoPaint(colors.textSecondary.toArgb(), 8.2f * d, Typeface.NORMAL)
 }
 
 @Composable
@@ -85,24 +67,14 @@ fun WesternChartWheel(
     modifier: Modifier = Modifier
 ) {
     val colors = AstroTheme.colors
-    Box(
-        modifier = modifier
-            .fillMaxWidth()
-            .aspectRatio(1f)
-            .background(colors.background, RoundedCornerShape(8.dp))
-            .border(1.dp, colors.border, RoundedCornerShape(8.dp))
-            .padding(10.dp),
-        contentAlignment = Alignment.Center
-    ) {
-        Canvas(modifier = Modifier.fillMaxSize()) {
-            val geom = WheelGeometry(size, density, data.ascendant)
-            val paints = WheelPaints(density, colors)
-            drawZodiacRingAndTicks(geom, paints, colors)
-            drawInnerRingsAndHouses(geom, data, paints, colors)
-            drawPrimaryAngleAxes(geom, data, paints, colors)
-            drawAspectWeb(geom, data, colors)
-            drawWheelBodies(geom, data, paints, colors)
-        }
+    AstroSquareChartBox(contentPadding = 10.dp, modifier = modifier) {
+        val geom = WheelGeometry(size, density, data.ascendant)
+        val paints = WheelPaints(density, colors)
+        drawZodiacRingAndTicks(geom, paints, colors)
+        drawInnerRingsAndHouses(geom, data, paints, colors)
+        drawPrimaryAngleAxes(geom, data, paints, colors)
+        drawAspectWeb(geom, data, colors)
+        drawWheelBodies(geom, data, paints, colors)
     }
 }
 
@@ -132,7 +104,7 @@ private fun DrawScope.drawZodiacRingAndTicks(geom: WheelGeometry, paints: WheelP
             end = geom.lonToOffset(startLon, geom.outerRadius),
             strokeWidth = 1.0f * geom.d
         )
-        drawCenteredText(ZODIAC_CODES[i], geom.lonToOffset(startLon + 15.0, textRadius), paints.sign)
+        drawCenteredNativeText(ZODIAC_CODES[i], geom.lonToOffset(startLon + 15.0, textRadius), paints.sign)
     }
 
     for (deg in 0 until 360) {
@@ -175,7 +147,7 @@ private fun DrawScope.drawInnerRingsAndHouses(
             )
         }
         val midLon = (cuspLon + ((nextCuspLon - cuspLon + 360.0) % 360.0) / 2.0) % 360.0
-        drawCenteredText("${i + 1}", geom.lonToOffset(midLon, numRadius), paints.houseNum)
+        drawCenteredNativeText("${i + 1}", geom.lonToOffset(midLon, numRadius), paints.houseNum)
     }
 }
 
@@ -195,8 +167,8 @@ private fun DrawScope.drawPrimaryAngleAxes(
     drawLine(colors.celestialBlue.copy(alpha = 0.65f), geom.lonToOffset(ic, geom.innerAspectRadius), geom.lonToOffset(ic, geom.signInnerRadius), 1.4f * geom.d)
 
     val badgeRadius = geom.innerAspectRadius - 10f * geom.d
-    drawCenteredText("ASC", geom.lonToOffset(asc, badgeRadius), paints.ascLabel)
-    drawCenteredText("MC", geom.lonToOffset(mc, badgeRadius), paints.mcLabel)
+    drawCenteredNativeText("ASC", geom.lonToOffset(asc, badgeRadius), paints.ascLabel)
+    drawCenteredNativeText("MC", geom.lonToOffset(mc, badgeRadius), paints.mcLabel)
 }
 
 private fun DrawScope.drawAspectWeb(geom: WheelGeometry, data: WesternChartData, colors: AstroColorPalette) {
@@ -254,16 +226,10 @@ private fun DrawScope.drawWheelBodies(
             b.isRetrograde -> paints.retroBodyCode
             else -> paints.bodyCode
         }
-        drawCenteredText(b.code, geom.lonToOffset(b.displayLon, geom.planetCodeRadius), codePaint)
+        drawCenteredNativeText(b.code, geom.lonToOffset(b.displayLon, geom.planetCodeRadius), codePaint)
         val degLabel = String.format(Locale.US, "%02d°%s", b.degInSign, if (b.isRetrograde && !b.isNode) "R" else "")
-        drawCenteredText(degLabel, geom.lonToOffset(b.displayLon, geom.planetDegRadius), paints.bodyDeg)
+        drawCenteredNativeText(degLabel, geom.lonToOffset(b.displayLon, geom.planetDegRadius), paints.bodyDeg)
     }
-}
-
-private fun DrawScope.drawCenteredText(text: String, pos: Offset, paint: Paint) {
-    val fm = paint.fontMetrics
-    val baselineOffset = -(fm.ascent + fm.descent) / 2f
-    drawContext.canvas.nativeCanvas.drawText(text, pos.x, pos.y + baselineOffset, paint)
 }
 
 private fun resolveAngularCollisions(

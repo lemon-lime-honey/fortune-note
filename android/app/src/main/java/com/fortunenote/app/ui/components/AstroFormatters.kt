@@ -128,19 +128,24 @@ fun aspectSemanticColor(aspectType: String, colors: AstroColorPalette): Color = 
 
 fun formatDegMin(degInSign: Double): String {
     val normalized = ((degInSign % 30.0) + 30.0) % 30.0
-    val totalMinutes = (normalized * 60.0).toInt()
-    val d = (totalMinutes / 60).coerceIn(0, 29)
-    val m = (totalMinutes % 60).coerceIn(0, 59)
+    val totalMinutes = kotlin.math.round(normalized * 60.0).toInt().coerceIn(0, 1799)
+    val d = totalMinutes / 60
+    val m = totalMinutes % 60
     return String.format(Locale.US, "%02d°%02d'", d, m)
 }
 
-fun formatSignAndDeg(signIndex: Int, degInSign: Double): String =
-    "${signCode(signIndex)} ${formatDegMin(degInSign)}"
-
 fun formatLongitudeSignDeg(longitude: Double): String {
     val norm = ((longitude % 360.0) + 360.0) % 360.0
-    val signIdx = (norm / 30.0).toInt().coerceIn(0, 11)
-    return "${signCode(signIdx)} ${formatDegMin(norm - signIdx * 30.0)}"
+    val totalMinutes = kotlin.math.round(norm * 60.0).toInt() % (360 * 60)
+    val signIdx = (totalMinutes / (30 * 60)) % 12
+    val remMin = totalMinutes % (30 * 60)
+    return String.format(Locale.US, "%s %02d°%02d'", signCode(signIdx), remMin / 60, remMin % 60)
+}
+
+fun formatSignAndDeg(signIndex: Int, degInSign: Double): String {
+    val baseSign = ((signIndex % 12) + 12) % 12
+    val normDeg = ((degInSign % 30.0) + 30.0) % 30.0
+    return formatLongitudeSignDeg(baseSign * 30.0 + normDeg)
 }
 
 fun formatOrb(orb: Double): String = String.format(Locale.US, "%04.2f°", abs(orb))

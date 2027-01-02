@@ -21,7 +21,9 @@ import androidx.compose.ui.unit.sp
 import com.fortunenote.app.data.PredictiveAspectData
 import com.fortunenote.app.data.PredictiveSuiteData
 import com.fortunenote.app.data.ProfileDto
+import com.fortunenote.app.data.SecondaryProgressionData
 import com.fortunenote.app.data.computeCompletedAge
+import com.fortunenote.app.ui.PredictiveTechniqueTab
 import com.fortunenote.app.ui.theme.AstroTheme
 import java.util.Locale
 
@@ -43,8 +45,7 @@ fun WesternPredictiveSection(
     control: PredictiveControlState
 ) {
     val colors = AstroTheme.colors
-    var selectedTechTab by remember { mutableIntStateOf(0) }
-    val techTabs = listOf("Profections", "Solar Arc", "Progressions", "Returns", "Transits", "Directions")
+    var selectedTechTab by remember { mutableStateOf(PredictiveTechniqueTab.PROFECTIONS) }
     val resolvedAge = predictiveData?.age ?: computeCompletedAge(
         birthYear = profile.birthYear,
         birthMonth = profile.birthMonth,
@@ -64,7 +65,12 @@ fun WesternPredictiveSection(
             isLoading = control.isLoading,
             onYearChange = control.onYearChange
         )
-        AstroSubTabBar(tabs = techTabs, selectedIndex = selectedTechTab, onSelect = { selectedTechTab = it })
+        AstroEnumSubTabBar(
+            entries = PredictiveTechniqueTab.entries,
+            selected = selectedTechTab,
+            labelOf = { it.label },
+            onSelect = { selectedTechTab = it }
+        )
 
         when {
             predictiveData == null && control.error != null && !control.isLoading -> {
@@ -87,12 +93,12 @@ fun WesternPredictiveSection(
                 }
             }
             else -> when (selectedTechTab) {
-                0 -> ProfectionTabContent(predictiveData)
-                1 -> SolarArcTabContent(predictiveData)
-                2 -> SecondaryProgressionTabContent(predictiveData)
-                3 -> PlanetaryReturnsTabContent(predictiveData)
-                4 -> TransitsTabContent(predictiveData, control.onDateTimeChange)
-                5 -> PrimaryDirectionsTabContent(predictiveData)
+                PredictiveTechniqueTab.PROFECTIONS -> ProfectionTabContent(predictiveData)
+                PredictiveTechniqueTab.SOLAR_ARC -> SolarArcTabContent(predictiveData)
+                PredictiveTechniqueTab.PROGRESSIONS -> SecondaryProgressionTabContent(predictiveData)
+                PredictiveTechniqueTab.RETURNS -> PlanetaryReturnsTabContent(predictiveData)
+                PredictiveTechniqueTab.TRANSITS -> TransitsTabContent(predictiveData, control.onDateTimeChange)
+                PredictiveTechniqueTab.DIRECTIONS -> PrimaryDirectionsTabContent(predictiveData)
             }
         }
     }
@@ -200,6 +206,52 @@ private fun ProfectionTabContent(data: PredictiveSuiteData) {
     }
 }
 
+internal data class ContactAspectRow(
+    val movingText: String,
+    val aspectType: String,
+    val natalText: String,
+    val orb: Double,
+    val shortAspectLabel: Boolean = false
+)
+
+@Composable
+internal fun AstroContactAspectTable(
+    movingHeader: String,
+    rows: List<ContactAspectRow>,
+    emptyMessage: String,
+    movingWeight: Float = 1.0f,
+    natalWeight: Float = 1.0f,
+    natalAlign: TextAlign = TextAlign.Center
+) {
+    val colors = AstroTheme.colors
+    if (rows.isEmpty()) {
+        Box(modifier = Modifier.padding(12.dp)) {
+            Text(emptyMessage, fontSize = 12.sp, color = colors.textSecondary)
+        }
+        return
+    }
+    val cols = listOf(
+        TableColSpec(movingHeader, movingWeight, TextAlign.Start, monospace = true),
+        TableColSpec("ASPECT", 1.1f, TextAlign.Center, monospace = true),
+        TableColSpec("NATAL", natalWeight, natalAlign, monospace = true),
+        TableColSpec("ORB", 0.85f, TextAlign.End, monospace = true)
+    )
+    AstroTableHeader(cols)
+    rows.forEachIndexed { idx, r ->
+        val aspLabel = if (r.shortAspectLabel) aspectShortCode(r.aspectType) else aspectCode(r.aspectType)
+        AstroTableRow(
+            columns = cols,
+            striped = idx % 2 == 1,
+            cells = listOf(
+                TableCellData(r.movingText, colors.textPrimary, FontWeight.Bold),
+                TableCellData(aspLabel, aspectSemanticColor(r.aspectType, colors), FontWeight.Bold),
+                TableCellData(r.natalText, colors.textPrimary, FontWeight.SemiBold),
+                TableCellData(formatOrb(r.orb), colors.textSecondary)
+            )
+        )
+    }
+}
+
 @Composable
 internal fun PredictiveContactsTable(
     movingHeader: String,
@@ -207,32 +259,18 @@ internal fun PredictiveContactsTable(
     contacts: List<PredictiveAspectData>,
     emptyMessage: String
 ) {
-    val colors = AstroTheme.colors
-    if (contacts.isEmpty()) {
-        Box(modifier = Modifier.padding(12.dp)) {
-            Text(emptyMessage, fontSize = 12.sp, color = colors.textSecondary)
-        }
-        return
-    }
-    val cols = listOf(
-        TableColSpec(movingHeader, 1.0f, TextAlign.Start, monospace = true),
-        TableColSpec("ASPECT", 1.1f, TextAlign.Center, monospace = true),
-        TableColSpec("NATAL", 1.0f, TextAlign.Center, monospace = true),
-        TableColSpec("ORB", 0.9f, TextAlign.End, monospace = true)
-    )
-    AstroTableHeader(cols)
-    contacts.forEachIndexed { idx, c ->
-        AstroTableRow(
-            columns = cols,
-            striped = idx % 2 == 1,
-            cells = listOf(
-                TableCellData("$movingPrefix${bodyCode(c.movingBody)}", colors.textPrimary, FontWeight.Bold),
-                TableCellData(aspectCode(c.aspectType), aspectSemanticColor(c.aspectType, colors), FontWeight.Bold),
-                TableCellData("N·${bodyCode(c.natalBody)}", colors.textPrimary, FontWeight.SemiBold),
-                TableCellData(formatOrb(c.orb), colors.textSecondary)
+    AstroContactAspectTable(
+        movingHeader = movingHeader,
+        emptyMessage = emptyMessage,
+        rows = contacts.map { c ->
+            ContactAspectRow(
+                movingText = "$movingPrefix${bodyCode(c.movingBody)}",
+                aspectType = c.aspectType,
+                natalText = "N·${bodyCode(c.natalBody)}",
+                orb = c.orb
             )
-        )
-    }
+        }
+    )
 }
 
 @Composable
@@ -286,6 +324,21 @@ private fun SolarArcTabContent(data: PredictiveSuiteData) {
     }
 }
 
+private fun formatSecondaryProgressionCopyText(sp: SecondaryProgressionData): String = buildString {
+    appendLine("[Secondary Progressions (${sp.progressedDateUtc})]")
+    appendLine("- Lunar Phase: ${sp.progressedLunarPhase}")
+    sp.planets.forEach { p ->
+        val rx = if (p.isRetrograde) " [Rx]" else ""
+        appendLine("- Progressed ${p.name}: ${formatSignAndDeg(p.signIndex, p.signDegree)}$rx")
+    }
+    if (sp.contacts.isNotEmpty()) {
+        appendLine("Contacts (Orb <= 1.0°):")
+        sp.contacts.forEach { c ->
+            appendLine("  * Progressed ${stripBodyPrefix(c.movingBody)} ${c.aspectType} Natal ${stripBodyPrefix(c.natalBody)} (Orb ${formatOrb(c.orb)})")
+        }
+    }
+}.trimEnd()
+
 @Composable
 private fun SecondaryProgressionTabContent(data: PredictiveSuiteData) {
     val colors = AstroTheme.colors
@@ -302,22 +355,7 @@ private fun SecondaryProgressionTabContent(data: PredictiveSuiteData) {
             title = "Secondary Progressions Summary",
             subtitle = "Ephemeris Date: ${sp.progressedDateUtc}",
             headerAction = {
-                SectionCopyButton("Secondary Progressions") {
-                    buildString {
-                        appendLine("[Secondary Progressions (${sp.progressedDateUtc})]")
-                        appendLine("- Lunar Phase: ${sp.progressedLunarPhase}")
-                        sp.planets.forEach { p ->
-                            val rx = if (p.isRetrograde) " [Rx]" else ""
-                            appendLine("- Progressed ${p.name}: ${formatSignAndDeg(p.signIndex, p.signDegree)}$rx")
-                        }
-                        if (sp.contacts.isNotEmpty()) {
-                            appendLine("Contacts (Orb <= 1.0°):")
-                            sp.contacts.forEach { c ->
-                                appendLine("  * Progressed ${stripBodyPrefix(c.movingBody)} ${c.aspectType} Natal ${stripBodyPrefix(c.natalBody)} (Orb ${formatOrb(c.orb)})")
-                            }
-                        }
-                    }.trimEnd()
-                }
+                SectionCopyButton("Secondary Progressions") { formatSecondaryProgressionCopyText(sp) }
             }
         ) {
             CompactMetricGrid(
@@ -343,11 +381,7 @@ private fun SecondaryProgressionTabContent(data: PredictiveSuiteData) {
                     cells = listOf(
                         TableCellData(bodyCode(p.name), colors.textPrimary, FontWeight.Bold),
                         TableCellData(formatSignAndDeg(p.signIndex, p.signDegree), colors.textPrimary),
-                        TableCellData(
-                            text = if (p.isRetrograde) "RETRO" else "DIR",
-                            color = if (p.isRetrograde) colors.crimsonAlert else colors.textSecondary,
-                            badgeColor = if (p.isRetrograde) colors.crimsonAlert else null
-                        )
+                        retrogradeStateCell(p.isRetrograde, colors)
                     )
                 )
             }

@@ -111,11 +111,7 @@ private fun ReturnPlacementsCard(ret: PlanetaryReturnData) {
                     TableCellData(bodyCode(p.name), colors.textPrimary, FontWeight.Bold),
                     TableCellData(formatSignAndDeg(p.signIndex, p.signDegree), colors.textPrimary),
                     TableCellData("H${p.houseNumber}", colors.textSecondary),
-                    TableCellData(
-                        text = if (p.isRetrograde) "RETRO" else "DIR",
-                        color = if (p.isRetrograde) colors.crimsonAlert else colors.textSecondary,
-                        badgeColor = if (p.isRetrograde) colors.crimsonAlert else null
-                    )
+                    retrogradeStateCell(p.isRetrograde, colors)
                 )
             )
         }
@@ -125,27 +121,19 @@ private fun ReturnPlacementsCard(ret: PlanetaryReturnData) {
 @Composable
 private fun ReturnNatalAspectsCard(ret: PlanetaryReturnData) {
     if (ret.natalAspects.isEmpty()) return
-    val colors = AstroTheme.colors
     AstroPanelCard(title = "Return-to-Natal Aspects", contentPadding = PaddingValues(0.dp)) {
-        val cols = listOf(
-            TableColSpec("RET", 1.0f, TextAlign.Start, monospace = true),
-            TableColSpec("ASPECT", 1.1f, TextAlign.Center, monospace = true),
-            TableColSpec("NATAL", 1.0f, TextAlign.Center, monospace = true),
-            TableColSpec("ORB", 0.9f, TextAlign.End, monospace = true)
-        )
-        AstroTableHeader(cols)
-        ret.natalAspects.forEachIndexed { idx, a ->
-            AstroTableRow(
-                columns = cols,
-                striped = idx % 2 == 1,
-                cells = listOf(
-                    TableCellData("R·${bodyCode(a.returnPoint)}", colors.textPrimary, FontWeight.Bold),
-                    TableCellData(aspectCode(a.aspectType), aspectSemanticColor(a.aspectType, colors), FontWeight.Bold),
-                    TableCellData("N·${bodyCode(a.natalPoint)}", colors.textPrimary, FontWeight.SemiBold),
-                    TableCellData(formatOrb(a.orb), colors.textSecondary)
+        AstroContactAspectTable(
+            movingHeader = "RET",
+            emptyMessage = "",
+            rows = ret.natalAspects.map { a ->
+                ContactAspectRow(
+                    movingText = "R·${bodyCode(a.returnPoint)}",
+                    aspectType = a.aspectType,
+                    natalText = "N·${bodyCode(a.natalPoint)}",
+                    orb = a.orb
                 )
-            )
-        }
+            }
+        )
     }
 }
 
@@ -225,7 +213,6 @@ internal fun TransitsTabContent(
 
 @Composable
 private fun ActiveTransitsCard(data: PredictiveSuiteData, timestampStr: String) {
-    val colors = AstroTheme.colors
     AstroPanelCard(
         title = "Active Transits to Natal (Orb ≤ 2.0°)",
         contentPadding = PaddingValues(0.dp),
@@ -244,31 +231,22 @@ private fun ActiveTransitsCard(data: PredictiveSuiteData, timestampStr: String) 
             }
         }
     ) {
-        if (data.transits.isEmpty()) {
-            Box(modifier = Modifier.padding(12.dp)) {
-                Text("No active major transits within 2.0° orb.", fontSize = 12.sp, color = colors.textSecondary)
-            }
-            return@AstroPanelCard
-        }
-        val cols = listOf(
-            TableColSpec("TRANSIT", 1.3f, TextAlign.Start, monospace = true),
-            TableColSpec("ASPECT", 1.0f, TextAlign.Center, monospace = true),
-            TableColSpec("NATAL", 1.3f, TextAlign.Start, monospace = true),
-            TableColSpec("ORB", 0.8f, TextAlign.End, monospace = true)
-        )
-        AstroTableHeader(cols)
-        data.transits.forEachIndexed { idx, t ->
-            AstroTableRow(
-                columns = cols,
-                striped = idx % 2 == 1,
-                cells = listOf(
-                    TableCellData("${bodyCode(t.transitingPlanet)} ${formatLongitudeSignDeg(t.transitingLongitude)}", colors.textPrimary, FontWeight.Bold),
-                    TableCellData(aspectShortCode(t.aspectType), aspectSemanticColor(t.aspectType, colors), FontWeight.Bold),
-                    TableCellData("${bodyCode(t.natalPlanet)} ${formatLongitudeSignDeg(t.natalLongitude)}", colors.textSecondary),
-                    TableCellData(formatOrb(t.orb), colors.textPrimary, FontWeight.SemiBold)
+        AstroContactAspectTable(
+            movingHeader = "TRANSIT",
+            emptyMessage = "No active major transits within 2.0° orb.",
+            movingWeight = 1.3f,
+            natalWeight = 1.3f,
+            natalAlign = TextAlign.Start,
+            rows = data.transits.map { t ->
+                ContactAspectRow(
+                    movingText = "${bodyCode(t.transitingPlanet)} ${formatLongitudeSignDeg(t.transitingLongitude)}",
+                    aspectType = t.aspectType,
+                    natalText = "${bodyCode(t.natalPlanet)} ${formatLongitudeSignDeg(t.natalLongitude)}",
+                    orb = t.orb,
+                    shortAspectLabel = true
                 )
-            )
-        }
+            }
+        )
     }
 }
 

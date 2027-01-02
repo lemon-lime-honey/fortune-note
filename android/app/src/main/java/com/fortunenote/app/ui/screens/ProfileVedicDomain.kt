@@ -4,9 +4,21 @@ import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.*
+import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.ModalBottomSheet
+import androidx.compose.material3.Surface
+import androidx.compose.material3.Text
+import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -23,7 +35,28 @@ import com.fortunenote.app.data.VargaChartData
 import com.fortunenote.app.data.VedicCalculationOutputDto
 import com.fortunenote.app.data.VedicChartData
 import com.fortunenote.app.data.VedicKarakaData
-import com.fortunenote.app.ui.components.*
+import com.fortunenote.app.ui.VedicSubTab
+import com.fortunenote.app.ui.components.AstroEnumSubTabBar
+import com.fortunenote.app.ui.components.AstroPanelCard
+import com.fortunenote.app.ui.components.AstroStatusBadge
+import com.fortunenote.app.ui.components.AstroTableHeader
+import com.fortunenote.app.ui.components.AstroTableRow
+import com.fortunenote.app.ui.components.CompactMetricGrid
+import com.fortunenote.app.ui.components.DomainErrorCard
+import com.fortunenote.app.ui.components.LoadingStateBox
+import com.fortunenote.app.ui.components.MetricTileItem
+import com.fortunenote.app.ui.components.TableCellData
+import com.fortunenote.app.ui.components.TableColSpec
+import com.fortunenote.app.ui.components.TabularMonoStyle
+import com.fortunenote.app.ui.components.VedicArudhaPadasCard
+import com.fortunenote.app.ui.components.VedicChartDiamond
+import com.fortunenote.app.ui.components.VedicDrishtiCard
+import com.fortunenote.app.ui.components.VedicPanchangaCard
+import com.fortunenote.app.ui.components.VedicPlacementsTableCard
+import com.fortunenote.app.ui.components.formatDegMin
+import com.fortunenote.app.ui.components.signCode
+import com.fortunenote.app.ui.components.vedicGrahaCode
+import com.fortunenote.app.ui.components.vedicRasiCode
 import com.fortunenote.app.ui.theme.AstroTheme
 import java.util.Locale
 
@@ -32,7 +65,7 @@ data class VedicDomainUiState(
     val isLoading: Boolean,
     val error: String?,
     val selectedVarga: String,
-    val selectedSubTab: Int,
+    val selectedSubTab: VedicSubTab,
     val expandedDashaKey: String?
 )
 
@@ -40,7 +73,7 @@ data class VedicDomainUiState(
 internal fun VedicDomainContent(
     state: VedicDomainUiState,
     onOpenVargaPicker: () -> Unit,
-    onSelectSubTab: (Int) -> Unit,
+    onSelectSubTab: (VedicSubTab) -> Unit,
     onToggleDashaKey: (String) -> Unit,
     onRetry: () -> Unit
 ) {
@@ -62,7 +95,7 @@ private fun VedicLoadedBody(
     v: VedicChartData,
     state: VedicDomainUiState,
     onOpenVargaPicker: () -> Unit,
-    onSelectSubTab: (Int) -> Unit,
+    onSelectSubTab: (VedicSubTab) -> Unit,
     onToggleDashaKey: (String) -> Unit
 ) {
     val activeVargaChart = v.vargas[state.selectedVarga]
@@ -71,23 +104,24 @@ private fun VedicLoadedBody(
     Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
         VargaHeaderButton(vargaTitle = vargaTitle, onClick = onOpenVargaPicker)
         VedicChartDiamond(data = v, selectedVarga = activeVargaChart)
-        AstroSubTabBar(
-            tabs = listOf("Placements", "Panchanga & Karakas", "Padas & Drishti", "Ashtakavarga", "Dasha"),
-            selectedIndex = state.selectedSubTab,
+        AstroEnumSubTabBar(
+            entries = VedicSubTab.entries,
+            selected = state.selectedSubTab,
+            labelOf = { it.label },
             onSelect = onSelectSubTab
         )
         when (state.selectedSubTab) {
-            0 -> VedicPlacementsTab(v, state.selectedVarga, activeVargaChart)
-            1 -> Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+            VedicSubTab.PLACEMENTS -> VedicPlacementsTab(v, state.selectedVarga, activeVargaChart)
+            VedicSubTab.PANCHANGA_KARAKAS -> Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
                 VedicPanchangaCard(v.panchanga, title = "Natal Panchanga")
                 VedicCharaKarakasCard(v.charaKarakas)
             }
-            2 -> Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+            VedicSubTab.PADAS_DRISHTI -> Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
                 VedicArudhaPadasCard(v.arudhaPadas, title = "Arudha Padas (AL ~ UL)")
                 VedicDrishtiCard(v.drishti, title = "Graha Drishti (Parashari Full & Special Aspects)", targetColumnHeader = "TARGET BHAVA")
             }
-            3 -> VedicAshtakavargaSubSection(v)
-            4 -> VedicDashaSubSection(v, state.expandedDashaKey, onToggleDashaKey)
+            VedicSubTab.ASHTAKAVARGA -> VedicAshtakavargaSubSection(v)
+            VedicSubTab.DASHA -> VedicDashaSubSection(v, state.expandedDashaKey, onToggleDashaKey)
         }
     }
 }

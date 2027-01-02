@@ -1,42 +1,23 @@
 package com.fortunenote.app.ui.components
 
-import android.graphics.Paint
-import android.graphics.Typeface
-import androidx.compose.foundation.Canvas
-import androidx.compose.foundation.background
-import androidx.compose.foundation.border
-import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.aspectRatio
-import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
-import androidx.compose.ui.graphics.nativeCanvas
 import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.unit.dp
 import com.fortunenote.app.data.VargaChartData
 import com.fortunenote.app.data.VedicChartData
-import com.fortunenote.app.ui.theme.*
+import com.fortunenote.app.ui.theme.AstroColorPalette
+import com.fortunenote.app.ui.theme.AstroTheme
 
 private class DiamondPaints(density: Float, colors: AstroColorPalette) {
-    val rasi = createMonoPaint(colors.chartSubtleInk.toArgb(), 9.0f * density)
-    val lagnaRasi = createMonoPaint(colors.celestialBlue.toArgb(), 9.5f * density)
-    val planet = createMonoPaint(colors.chartFrameInk.toArgb(), 10.0f * density)
-}
-
-private fun createMonoPaint(argb: Int, textSizePx: Float): Paint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-    color = argb
-    textSize = textSizePx
-    textAlign = Paint.Align.CENTER
-    typeface = Typeface.create(Typeface.MONOSPACE, Typeface.BOLD)
+    val rasi = createAstroMonoPaint(colors.chartSubtleInk.toArgb(), 9.0f * density)
+    val lagnaRasi = createAstroMonoPaint(colors.celestialBlue.toArgb(), 9.5f * density)
+    val planet = createAstroMonoPaint(colors.chartFrameInk.toArgb(), 10.0f * density)
 }
 
 @Composable
@@ -49,19 +30,9 @@ fun VedicChartDiamond(
     val activeLagnaSign = selectedVarga?.lagnaSign ?: data.lagnaSign
     val housePlanets = groupDiamondPlanets(data, selectedVarga, activeLagnaSign)
 
-    Box(
-        modifier = modifier
-            .fillMaxWidth()
-            .aspectRatio(1f)
-            .background(colors.background, RoundedCornerShape(8.dp))
-            .border(1.dp, colors.border, RoundedCornerShape(8.dp))
-            .padding(12.dp),
-        contentAlignment = Alignment.Center
-    ) {
-        Canvas(modifier = Modifier.fillMaxSize()) {
-            drawDiamondFrame(colors)
-            drawDiamondHouses(activeLagnaSign, housePlanets, DiamondPaints(density, colors))
-        }
+    AstroSquareChartBox(contentPadding = 12.dp, modifier = modifier) {
+        drawDiamondFrame(colors)
+        drawDiamondHouses(activeLagnaSign, housePlanets, DiamondPaints(density, colors))
     }
 }
 
@@ -130,8 +101,6 @@ private fun DrawScope.drawDiamondHouses(
     paints: DiamondPaints
 ) {
     val anchors = bhavaAnchorsFor(size.width, size.height)
-    val pFm = paints.planet.fontMetrics
-    val pBaseline = -(pFm.ascent + pFm.descent) / 2f
     val lineHeight = 11.5f * density
 
     for (bhava in 1..12) {
@@ -139,9 +108,7 @@ private fun DrawScope.drawDiamondHouses(
         val (rasiPos, planetCenter) = anchors[bhava]
         val rasiLabel = if (bhava == 1) "ASC ${signIdx + 1}·${ZODIAC_CODES[signIdx]}" else "${signIdx + 1}"
         val activeRasiPaint = if (bhava == 1) paints.lagnaRasi else paints.rasi
-        val rasiFm = activeRasiPaint.fontMetrics
-        val rasiBaseline = -(rasiFm.ascent + rasiFm.descent) / 2f
-        drawContext.canvas.nativeCanvas.drawText(rasiLabel, rasiPos.x, rasiPos.y + rasiBaseline, activeRasiPaint)
+        drawCenteredNativeText(rasiLabel, rasiPos, activeRasiPaint)
 
         val pList = housePlanets[bhava]
         if (pList.isNotEmpty()) {
@@ -149,10 +116,10 @@ private fun DrawScope.drawDiamondHouses(
             val rows = pList.chunked(perRow)
             val startY = planetCenter.y - (rows.size - 1) * lineHeight / 2f
             rows.forEachIndexed { idx, rowItems ->
-                drawContext.canvas.nativeCanvas.drawText(
+                drawCenteredNativeText(
                     rowItems.joinToString(" "),
                     planetCenter.x,
-                    startY + idx * lineHeight + pBaseline,
+                    startY + idx * lineHeight,
                     paints.planet
                 )
             }

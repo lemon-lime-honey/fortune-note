@@ -25,6 +25,7 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.TextUnit
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.fortunenote.app.ui.theme.AstroColorPalette
 import com.fortunenote.app.ui.theme.AstroTheme
 import java.util.Locale
 
@@ -151,6 +152,23 @@ fun AstroSubTabBar(
     }
 }
 
+@Composable
+fun <E : Enum<E>> AstroEnumSubTabBar(
+    entries: List<E>,
+    selected: E,
+    labelOf: (E) -> String,
+    onSelect: (E) -> Unit,
+    modifier: Modifier = Modifier
+) {
+    val selectedIdx = entries.indexOf(selected).coerceAtLeast(0)
+    AstroSubTabBar(
+        tabs = entries.map(labelOf),
+        selectedIndex = selectedIdx,
+        onSelect = { idx -> entries.getOrNull(idx)?.let(onSelect) },
+        modifier = modifier
+    )
+}
+
 data class TableColSpec(
     val header: String,
     val weight: Float,
@@ -238,21 +256,12 @@ private fun AstroTableCellBox(
         }
     ) {
         if (cell.badgeColor != null && cell.text.isNotEmpty()) {
-            Surface(
-                shape = RoundedCornerShape(3.dp),
-                color = cell.badgeColor.copy(alpha = 0.12f),
-                border = BorderStroke(0.5.dp, cell.badgeColor.copy(alpha = 0.35f))
-            ) {
-                Text(
-                    text = cell.text,
-                    fontSize = 10.sp,
-                    fontWeight = FontWeight.Bold,
-                    color = cell.badgeColor,
-                    style = if (col.monospace) TabularMonoStyle else TabularSansStyle,
-                    maxLines = 1,
-                    modifier = Modifier.padding(horizontal = 5.dp, vertical = 1.dp)
-                )
-            }
+            AstroStatusBadge(
+                text = cell.text,
+                color = cell.badgeColor,
+                monospace = col.monospace,
+                preserveCase = true
+            )
         } else {
             val resolvedColor = if (cell.color != Color.Unspecified) cell.color else AstroTheme.colors.textPrimary
             Text(
@@ -364,7 +373,9 @@ private fun MetricTileBox(
 fun AstroStatusBadge(
     text: String,
     color: Color,
-    fontSize: TextUnit = 10.sp
+    fontSize: TextUnit = 10.sp,
+    monospace: Boolean = true,
+    preserveCase: Boolean = false
 ) {
     Surface(
         shape = RoundedCornerShape(3.dp),
@@ -372,13 +383,41 @@ fun AstroStatusBadge(
         border = BorderStroke(0.5.dp, color.copy(alpha = 0.35f))
     ) {
         Text(
-            text = text.uppercase(Locale.US),
+            text = if (preserveCase) text else text.uppercase(Locale.US),
             fontSize = fontSize,
             fontWeight = FontWeight.Bold,
             color = color,
-            style = TabularMonoStyle,
+            style = if (monospace) TabularMonoStyle else TabularSansStyle,
             maxLines = 1,
             modifier = Modifier.padding(horizontal = 5.dp, vertical = 1.dp)
         )
     }
+}
+
+fun retrogradeStateCell(
+    isRetrograde: Boolean,
+    colors: AstroColorPalette
+): TableCellData = TableCellData(
+    text = if (isRetrograde) "RETRO" else "DIR",
+    color = if (isRetrograde) colors.crimsonAlert else colors.textSecondary,
+    badgeColor = if (isRetrograde) colors.crimsonAlert else null
+)
+
+@Composable
+fun WesternAnglesGrid(
+    ascendant: Double,
+    midheaven: Double,
+    mcHouseTag: String = "H10"
+) {
+    val colors = AstroTheme.colors
+    CompactMetricGrid(
+        items = listOf(
+            MetricTileItem("ASC", formatLongitudeSignDeg(ascendant), "H1", colors.crimsonAlert),
+            MetricTileItem("MC", formatLongitudeSignDeg(midheaven), mcHouseTag, colors.celestialBlue),
+            MetricTileItem("DSC", formatLongitudeSignDeg((ascendant + 180.0) % 360.0), "H7"),
+            MetricTileItem("IC", formatLongitudeSignDeg((midheaven + 180.0) % 360.0), "H4")
+        ),
+        columns = 4,
+        tileHeight = 44.dp
+    )
 }

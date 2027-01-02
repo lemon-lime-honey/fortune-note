@@ -28,6 +28,66 @@ enum class ProfileDomainTab(val tabTitle: String) {
     VEDIC("VEDIC")
 }
 
+enum class HomeSectionTab {
+    PROFILES,
+    HORARY
+}
+
+enum class WesternSubTab {
+    PLACEMENTS,
+    ASPECTS,
+    TRADITIONAL,
+    PREDICTIVE;
+
+    fun label(isWholeSign: Boolean): String = when (this) {
+        PLACEMENTS -> "Placements"
+        ASPECTS -> "Aspects"
+        TRADITIONAL -> if (isWholeSign) "Hellenistic" else "Medieval"
+        PREDICTIVE -> "Predictive"
+    }
+}
+
+enum class VedicSubTab(val label: String) {
+    PLACEMENTS("Placements"),
+    PANCHANGA_KARAKAS("Panchanga & Karakas"),
+    PADAS_DRISHTI("Padas & Drishti"),
+    ASHTAKAVARGA("Ashtakavarga"),
+    DASHA("Dasha")
+}
+
+enum class HoraryDomainTab(val tabTitle: String) {
+    WESTERN("HORARY (WESTERN)"),
+    PRASHNA("PRASHNA (VEDIC)")
+}
+
+enum class HoraryWesternSubTab(val label: String) {
+    PLACEMENTS("Placements"),
+    ASPECTS("Aspects"),
+    TRADITIONAL("Traditional")
+}
+
+enum class HoraryPrashnaSubTab(val label: String) {
+    PLACEMENTS("Placements"),
+    PANCHANGA_PADAS("Panchanga & Padas"),
+    DRISHTI("Drishti")
+}
+
+enum class PredictiveTechniqueTab(val label: String) {
+    PROFECTIONS("Profections"),
+    SOLAR_ARC("Solar Arc"),
+    PROGRESSIONS("Progressions"),
+    RETURNS("Returns"),
+    TRANSITS("Transits"),
+    DIRECTIONS("Directions")
+}
+
+enum class MedievalTradSubTab(val label: String) {
+    DIGNITIES("Dignities"),
+    HOURS_MOON("Hours & Moon"),
+    RECEPTIONS_CUSPS("Receptions & Cusps"),
+    LOTS_STARS("Lots & Stars")
+}
+
 sealed interface DomainCopySelection {
     val includeMeta: Boolean
     fun withIncludeMeta(include: Boolean): DomainCopySelection
