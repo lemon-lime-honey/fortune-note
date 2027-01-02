@@ -12,8 +12,8 @@ use crate::timezone::resolve_local_to_utc_with_tz;
 use crate::western::aspects::is_aspect_applying;
 use super::progressions::{PredictiveAspect, ProgressedBody};
 use super::{
-    bisect_body_separation_jd, body_from_name, find_aspect_with_target, get_body_tropical_lon,
-    separation_error, SeparationBracket,
+    body_from_name, collect_moving_to_natal_contacts, detect_separation_crossing_jd,
+    find_aspect_with_target, get_body_tropical_lon,
 };
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
@@ -113,23 +113,18 @@ pub(crate) fn compute_return_natal_aspects_with_speeds(
     natal_points: &[(&str, f64)],
     max_orb: f64,
 ) -> Vec<ReturnAspectContact> {
-    let mut contacts = Vec::new();
-    for &(ret_name, ret_lon, ret_speed) in return_points {
-        for &(nat_name, nat_lon) in natal_points {
-            if let Some((asp, target_angle, orb)) = find_aspect_with_target(ret_lon, nat_lon, max_orb) {
-                contacts.push(ReturnAspectContact {
-                    return_point: normalize_western_body_name(ret_name),
-                    return_longitude: ret_lon,
-                    natal_point: normalize_western_body_name(nat_name),
-                    natal_longitude: nat_lon,
-                    aspect_type: asp.to_string(),
-                    orb,
-                    is_applying: is_aspect_applying(ret_lon, ret_speed, nat_lon, 0.0, target_angle),
-                });
-            }
-        }
-    }
-    contacts
+    collect_moving_to_natal_contacts(return_points, natal_points, max_orb, false)
+        .into_iter()
+        .map(|c| ReturnAspectContact {
+            return_point: c.moving_body,
+            return_longitude: c.moving_longitude,
+            natal_point: c.natal_body,
+            natal_longitude: c.natal_longitude,
+            aspect_type: c.aspect_type.to_string(),
+            orb: c.orb,
+            is_applying: c.is_applying,
+        })
+        .collect()
 }
 
 fn find_return_jds(
@@ -169,15 +164,11 @@ fn find_return_jds(
             cur_t = next_t;
             continue;
         };
-        let e0 = separation_error(prev_lon, natal_target_lon, 0.0);
-        let e1 = separation_error(next_lon, natal_target_lon, 0.0);
-
-        if e0.abs() < 12.0 && e1.abs() < 12.0 && (e0 * e1 <= 0.0) && (e0 != e1) {
-            let bracket = SeparationBracket { left_t: cur_t, right_t: next_t, left_e: e0 };
-            let cand_jd = bisect_body_separation_jd(vbody, bracket, natal_target_lon, 0.0, 16, 1e-5);
-            if !exact_jds.iter().any(|&u: &f64| (u - cand_jd).abs() < 0.25) {
-                exact_jds.push(cand_jd);
-            }
+        if let Some(cand_jd) = detect_separation_crossing_jd(
+            vbody, cur_t, prev_lon, next_t, next_lon, natal_target_lon, 0.0, 16, 1e-5,
+        ) && !exact_jds.iter().any(|&u: &f64| (u - cand_jd).abs() < 0.25)
+        {
+            exact_jds.push(cand_jd);
         }
         cur_t = next_t;
         prev_lon = next_lon;

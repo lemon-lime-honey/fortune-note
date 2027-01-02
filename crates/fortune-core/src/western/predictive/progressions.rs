@@ -1,13 +1,13 @@
 use serde::{Deserialize, Serialize};
 
 use crate::celestial::{
-    completed_age, jd_to_calendar, normalize_western_body_name, CalendarDate, CalendarDateTime,
-    GeoCoordinate, NAIBOD_DAILY_RATE_DEG,
+    completed_age, jd_to_calendar, longitude_to_sign_and_degree, normalize_western_body_name,
+    CalendarDate, CalendarDateTime, GeoCoordinate, NAIBOD_DAILY_RATE_DEG,
 };
 use crate::ephemeris::compute_ephemeris;
 use crate::timezone::resolve_local_to_utc_with_tz;
-use crate::western::aspects::is_aspect_applying;
-use super::{find_aspect_with_target, get_body_tropical_lon_and_speed};
+use crate::western::moon::lunar_elongation_and_octant;
+use super::{collect_moving_to_natal_contacts, get_body_tropical_lon_and_speed};
 
 /// Maximum aspect orb (degrees) for Solar Arc & Secondary Progression contacts.
 pub const PREDICTIVE_CONTACT_ORB_DEG: f64 = 1.0;
@@ -91,8 +91,7 @@ pub(crate) fn calculate_solar_arc_from_birth_jd(
         .iter()
         .map(|&(name, lon)| {
             let dir_lon = (lon + arc).rem_euclid(360.0);
-            let sign_index = (dir_lon / 30.0).floor() as u8 % 12;
-            let sign_degree = (dir_lon - (sign_index as f64 * 30.0)).clamp(0.0, 29.999_999_999);
+            let (sign_index, sign_degree) = longitude_to_sign_and_degree(dir_lon);
             SolarArcBody {
                 name: normalize_western_body_name(name),
                 natal_longitude: lon,
@@ -155,28 +154,20 @@ fn collect_predictive_contacts(
     natal_targets: &[(&str, f64)],
     skip_same_body: bool,
 ) -> Vec<PredictiveAspect> {
-    let mut contacts = Vec::new();
-    for (moving_name, moving_lon, moving_speed) in moving_bodies {
-        for &(natal_name, natal_lon) in natal_targets {
-            let norm_natal = normalize_western_body_name(natal_name);
-            if skip_same_body && *moving_name == norm_natal {
-                continue;
-            }
-            if let Some((asp, target_angle, orb)) =
-                find_aspect_with_target(*moving_lon, natal_lon, PREDICTIVE_CONTACT_ORB_DEG)
-            {
-                let is_applying = is_aspect_applying(*moving_lon, *moving_speed, natal_lon, 0.0, target_angle);
-                contacts.push(PredictiveAspect {
-                    moving_body: moving_name.clone(),
-                    natal_body: norm_natal,
-                    aspect_type: asp.to_string(),
-                    orb,
-                    is_applying,
-                });
-            }
-        }
-    }
-    contacts
+    let borrowed: Vec<(&str, f64, f64)> = moving_bodies
+        .iter()
+        .map(|(n, lon, spd)| (n.as_str(), *lon, *spd))
+        .collect();
+    collect_moving_to_natal_contacts(&borrowed, natal_targets, PREDICTIVE_CONTACT_ORB_DEG, skip_same_body)
+        .into_iter()
+        .map(|c| PredictiveAspect {
+            moving_body: c.moving_body,
+            natal_body: c.natal_body,
+            aspect_type: c.aspect_type.to_string(),
+            orb: c.orb,
+            is_applying: c.is_applying,
+        })
+        .collect()
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
@@ -209,9 +200,8 @@ const PROGRESSED_PHASE_NAMES: [&str; 8] = [
 ];
 
 fn progressed_lunar_phase_label(sun_lon: f64, moon_lon: f64) -> String {
-    let elongation = (moon_lon - sun_lon).rem_euclid(360.0);
-    let idx = (((elongation + 22.5).rem_euclid(360.0)) / 45.0).floor() as usize % 8;
-    PROGRESSED_PHASE_NAMES[idx].to_string()
+    let (_, octant) = lunar_elongation_and_octant(sun_lon, moon_lon);
+    PROGRESSED_PHASE_NAMES[octant].to_string()
 }
 
 /// Calculate Secondary Progressions (1 Ephemeris Day = 1 Tropical Year) with explicit timezone support.
@@ -237,8 +227,7 @@ pub fn calculate_secondary_progressions(
     let mut planet_speeds = Vec::with_capacity(ephem.bodies.len());
     for b in &ephem.bodies {
         let lon = b.tropical_longitude;
-        let sign_index = (lon / 30.0).floor() as u8 % 12;
-        let sign_degree = (lon - (sign_index as f64 * 30.0)).clamp(0.0, 29.999_999_999);
+        let (sign_index, sign_degree) = longitude_to_sign_and_degree(lon);
         let norm_name = normalize_western_body_name(&b.name);
         planet_speeds.push((norm_name.clone(), lon, b.speed));
         planets.push(ProgressedBody {

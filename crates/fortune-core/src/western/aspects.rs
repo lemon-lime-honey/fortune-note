@@ -3,7 +3,17 @@
 //! Based on Christian Astrology (1647), Chapter XIX (p. 106-112).
 
 use serde::{Deserialize, Serialize};
+use crate::celestial::longitude_to_sign_and_degree;
 use super::dignity::ClassicalPlanet;
+
+/// Canonical 5 Ptolemaic major aspects: `(name, base_angle_deg, directed_ray_offsets_deg)`.
+pub const MAJOR_PTOLEMAIC_ASPECT_SPECS: [(&str, f64, &[f64]); 5] = [
+    ("Conjunction", 0.0, &[0.0]),
+    ("Sextile", 60.0, &[60.0, 300.0]),
+    ("Square", 90.0, &[90.0, 270.0]),
+    ("Trine", 120.0, &[120.0, 240.0]),
+    ("Opposition", 180.0, &[180.0]),
+];
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct TraditionalAspect {
@@ -73,13 +83,13 @@ pub fn evaluate_aspect_kinematics(
         let t_perf = signed_err.abs() / approach_rate;
         let deg_to_perf = speed1.abs() * t_perf;
 
-        let sign1_now = ((lon1.rem_euclid(360.0) / 30.0).floor() as u8) % 12;
-        let sign2_now = ((lon2.rem_euclid(360.0) / 30.0).floor() as u8) % 12;
+        let (sign1_now, _) = longitude_to_sign_and_degree(lon1);
+        let (sign2_now, _) = longitude_to_sign_and_degree(lon2);
 
         let lon1_perf = (lon1 + speed1 * t_perf).rem_euclid(360.0);
         let lon2_perf = (lon2 + speed2 * t_perf).rem_euclid(360.0);
-        let sign1_perf = ((lon1_perf / 30.0).floor() as u8) % 12;
-        let sign2_perf = ((lon2_perf / 30.0).floor() as u8) % 12;
+        let (sign1_perf, _) = longitude_to_sign_and_degree(lon1_perf);
+        let (sign2_perf, _) = longitude_to_sign_and_degree(lon2_perf);
 
         let will_perfect_in_sign = sign1_now == sign1_perf
             && sign2_now == sign2_perf
@@ -146,14 +156,6 @@ pub fn is_valid_sign_aspect(sign1: u8, sign2: u8, target_angle: f64) -> bool {
 pub fn calculate_traditional_aspects(
     planets: &[(&str, f64, f64)], // (name, longitude, speed)
 ) -> Vec<TraditionalAspect> {
-    let aspect_defs = [
-        ("Conjunction", 0.0),
-        ("Sextile", 60.0),
-        ("Square", 90.0),
-        ("Trine", 120.0),
-        ("Opposition", 180.0),
-    ];
-
     let mut results = Vec::new();
 
     for i in 0..planets.len() {
@@ -161,16 +163,12 @@ pub fn calculate_traditional_aspects(
             let (name1, lon1, speed1) = planets[i];
             let (name2, lon2, speed2) = planets[j];
 
-            let p1_opt = ClassicalPlanet::from_name(name1);
-            let p2_opt = ClassicalPlanet::from_name(name2);
-            if p1_opt.is_none() || p2_opt.is_none() {
+            let (Some(p1), Some(p2)) = (ClassicalPlanet::from_name(name1), ClassicalPlanet::from_name(name2)) else {
                 continue;
-            }
-            let p1 = p1_opt.unwrap();
-            let p2 = p2_opt.unwrap();
+            };
 
-            let sign1 = ((lon1.rem_euclid(360.0) / 30.0).floor() as u8) % 12;
-            let sign2 = ((lon2.rem_euclid(360.0) / 30.0).floor() as u8) % 12;
+            let (sign1, _) = longitude_to_sign_and_degree(lon1);
+            let (sign2, _) = longitude_to_sign_and_degree(lon2);
 
             // Combined moiety orb
             let max_orb = p1.moiety() + p2.moiety();
@@ -178,7 +176,7 @@ pub fn calculate_traditional_aspects(
             let diff = (lon1 - lon2).abs().rem_euclid(360.0);
             let shortest = if diff > 180.0 { 360.0 - diff } else { diff };
 
-            for &(aspect_name, target_angle) in &aspect_defs {
+            for &(aspect_name, target_angle, _) in &MAJOR_PTOLEMAIC_ASPECT_SPECS {
                 // Aspect must be valid by whole sign geometry (no out-of-sign aspects in traditional Lilly)
                 if !is_valid_sign_aspect(sign1, sign2, target_angle) {
                     continue;

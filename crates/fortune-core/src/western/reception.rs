@@ -9,7 +9,7 @@
 //! - Besiegement between the infortunes Mars and Saturn (Lilly CA p. 113)
 
 use serde::{Deserialize, Serialize};
-use super::aspects::{calculate_traditional_aspects, evaluate_aspect_kinematics};
+use super::aspects::{calculate_traditional_aspects, evaluate_aspect_kinematics, TraditionalAspect};
 use super::dignity::{
     evaluate_bodily_besiegement, evaluate_essential_dignities, ClassicalPlanet, EssentialDignities,
 };
@@ -130,36 +130,31 @@ pub struct PerfectionReport {
     pub besiegement: Vec<String>,
 }
 
-/// Analyze traditional perfection mechanisms (Translation, Collection, Besiegement).
-pub fn analyze_perfection_mechanisms(
-    planets: &[(&str, f64, f64)], // (name, longitude, speed)
-) -> PerfectionReport {
-    let aspects = calculate_traditional_aspects(planets);
+fn has_direct_applying_aspect(aspects: &[TraditionalAspect], p1_name: &str, p2_name: &str) -> bool {
+    aspects.iter().any(|a| {
+        ((a.planet1 == p1_name && a.planet2 == p2_name)
+            || (a.planet1 == p2_name && a.planet2 == p1_name))
+            && a.is_applying
+    })
+}
 
+/// Translation of Light (Lilly CA p. 110):
+/// Lighter/faster planet T separates from P1 (its most recent separating aspect)
+/// and immediately applies to P2 (its next perfecting applying aspect in sign),
+/// while P1 and P2 do not have an active applying aspect between them.
+fn find_translations_of_light(
+    planets: &[(&str, f64, f64)],
+    aspects: &[TraditionalAspect],
+) -> Vec<String> {
     let mut translation = Vec::new();
-    let mut collection = Vec::new();
-    let mut besiegement = Vec::new();
-
-    let n = planets.len();
-
-    // 1. Translation of Light (Lilly CA p. 110)
-    // Lighter/faster planet T separates from P1 (its most recent separating aspect)
-    // and immediately applies to P2 (its next perfecting applying aspect in sign),
-    // while P1 and P2 do not have an active applying aspect between them.
-    for i in 0..n {
-        let (t_name, t_lon, t_speed) = planets[i];
+    for (i, &(t_name, t_lon, t_speed)) in planets.iter().enumerate() {
         let Some(t_cp) = ClassicalPlanet::from_name(t_name) else { continue };
-
-        // Find the most recent separating aspect of T from a heavier planet P1
-        let mut last_sep: Option<(&str, &str, f64)> = None; // (p1_name, aspect_type, elapsed_time)
-        // Find the immediate next perfecting aspect of T to a heavier planet P2
-        let mut next_app: Option<(&str, &str, f64)> = None; // (p2_name, aspect_type, time_to_perfection)
+        let mut last_sep: Option<(&str, &str, f64)> = None;
+        let mut next_app: Option<(&str, &str, f64)> = None;
 
         for (j, &(p_name, p_lon, p_speed)) in planets.iter().enumerate() {
             if i == j { continue; }
             let Some(p_cp) = ClassicalPlanet::from_name(p_name) else { continue };
-
-            // T must be lighter (faster in Chaldean order) or faster in instantaneous speed
             if t_cp.chaldean_speed_rank() > p_cp.chaldean_speed_rank() && t_speed.abs() <= p_speed.abs() {
                 continue;
             }
@@ -185,31 +180,30 @@ pub fn analyze_perfection_mechanisms(
 
         if let (Some((p1_name, sep_asp, _)), Some((p2_name, app_asp, _))) = (last_sep, next_app)
             && p1_name != p2_name
+            && !has_direct_applying_aspect(aspects, p1_name, p2_name)
         {
-            let p1_p2_applying = aspects.iter().any(|a| {
-                ((a.planet1 == p1_name && a.planet2 == p2_name)
-                    || (a.planet1 == p2_name && a.planet2 == p1_name))
-                    && a.is_applying
-            });
-
-            if !p1_p2_applying {
-                let desc = format!(
-                    "{} (speed {:+.2}°/d) translates light from {} (separating {}) to {} (applying {})",
-                    t_name, t_speed, p1_name, sep_asp, p2_name, app_asp
-                );
-                if !translation.contains(&desc) {
-                    translation.push(desc);
-                }
+            let desc = format!(
+                "{} (speed {:+.2}°/d) translates light from {} (separating {}) to {} (applying {})",
+                t_name, t_speed, p1_name, sep_asp, p2_name, app_asp
+            );
+            if !translation.contains(&desc) {
+                translation.push(desc);
             }
         }
     }
+    translation
+}
 
-    // 2. Collection of Light (Lilly CA p. 110)
-    // Heavier slower planet C collects light from both P1 and P2 (both P1 and P2 apply to C
-    // and perfect their aspects before exiting their signs).
-    // P1 and P2 do not apply directly to each other.
-    for i in 0..n {
-        let (c_name, _, c_speed) = planets[i];
+/// Collection of Light (Lilly CA p. 110):
+/// Heavier slower planet C collects light from both P1 and P2 (both P1 and P2 apply to C
+/// and perfect their aspects before exiting their signs), without P1 and P2 applying directly to each other.
+fn find_collections_of_light(
+    planets: &[(&str, f64, f64)],
+    aspects: &[TraditionalAspect],
+) -> Vec<String> {
+    let mut collection = Vec::new();
+    let n = planets.len();
+    for (i, &(c_name, _, c_speed)) in planets.iter().enumerate() {
         let Some(c_cp) = ClassicalPlanet::from_name(c_name) else { continue };
 
         for j in 0..n {
@@ -219,14 +213,11 @@ pub fn analyze_perfection_mechanisms(
             if c_cp.chaldean_speed_rank() <= p1_cp.chaldean_speed_rank() && c_speed.abs() >= p1_speed.abs() {
                 continue;
             }
-
-            // P1 must apply to C and perfect in sign
-            let asp_p1_c = aspects.iter().find(|a| {
+            let Some(asp_p1_c) = aspects.iter().find(|a| {
                 ((a.planet1 == p1_name && a.planet2 == c_name) || (a.planet1 == c_name && a.planet2 == p1_name))
                     && a.is_applying
                     && a.will_perfect_in_sign
-            });
-            let Some(asp_p1_c) = asp_p1_c else { continue };
+            }) else { continue };
 
             for (k, &(p2_name, _, p2_speed)) in planets.iter().enumerate().skip(j + 1) {
                 if k == i { continue; }
@@ -234,22 +225,13 @@ pub fn analyze_perfection_mechanisms(
                 if c_cp.chaldean_speed_rank() <= p2_cp.chaldean_speed_rank() && c_speed.abs() >= p2_speed.abs() {
                     continue;
                 }
-
-                // P2 must apply to C and perfect in sign
-                let asp_p2_c = aspects.iter().find(|a| {
+                let Some(asp_p2_c) = aspects.iter().find(|a| {
                     ((a.planet1 == p2_name && a.planet2 == c_name) || (a.planet1 == c_name && a.planet2 == p2_name))
                         && a.is_applying
                         && a.will_perfect_in_sign
-                });
-                let Some(asp_p2_c) = asp_p2_c else { continue };
+                }) else { continue };
 
-                // P1 and P2 do not apply directly to each other
-                let p1_p2_applying = aspects.iter().any(|a| {
-                    ((a.planet1 == p1_name && a.planet2 == p2_name) || (a.planet1 == p2_name && a.planet2 == p1_name))
-                        && a.is_applying
-                });
-
-                if !p1_p2_applying {
+                if !has_direct_applying_aspect(aspects, p1_name, p2_name) {
                     let desc = format!(
                         "{} (speed {:+.2}°/d) collects light from {} (applying {}) and {} (applying {})",
                         c_name, c_speed, p1_name, asp_p1_c.aspect_type, p2_name, asp_p2_c.aspect_type
@@ -261,11 +243,14 @@ pub fn analyze_perfection_mechanisms(
             }
         }
     }
+    collection
+}
 
-    // 3. Bodily Besiegement (Lilly CA p. 113) — shared moiety-based evaluator in `dignity`.
+/// Bodily Besiegement (Lilly CA p. 113) — shared moiety-based evaluator in `dignity`.
+fn find_bodily_besiegements(planets: &[(&str, f64, f64)]) -> Vec<String> {
+    let mut besiegement = Vec::new();
     let mars = planets.iter().find(|(n, _, _)| *n == "Mars");
     let saturn = planets.iter().find(|(n, _, _)| *n == "Saturn");
-
     if let (Some(&(_, m_lon, _)), Some(&(_, s_lon, _))) = (mars, saturn) {
         for &(p_name, p_lon, _) in planets {
             let Some(cp) = ClassicalPlanet::from_name(p_name) else { continue };
@@ -277,11 +262,18 @@ pub fn analyze_perfection_mechanisms(
             }
         }
     }
+    besiegement
+}
 
+/// Analyze traditional perfection mechanisms (Translation, Collection, Besiegement).
+pub fn analyze_perfection_mechanisms(
+    planets: &[(&str, f64, f64)], // (name, longitude, speed)
+) -> PerfectionReport {
+    let aspects = calculate_traditional_aspects(planets);
     PerfectionReport {
-        translation_of_light: translation,
-        collection_of_light: collection,
-        besiegement,
+        translation_of_light: find_translations_of_light(planets, &aspects),
+        collection_of_light: find_collections_of_light(planets, &aspects),
+        besiegement: find_bodily_besiegements(planets),
     }
 }
 

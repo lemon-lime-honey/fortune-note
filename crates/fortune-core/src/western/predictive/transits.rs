@@ -8,11 +8,10 @@ use crate::celestial::{
 };
 use crate::ephemeris::{compute_ephemeris_with_options, EphemerisOptions, EphemerisSnapshot};
 use crate::timezone::resolve_local_to_utc_with_tz;
-use crate::western::aspects::is_aspect_applying;
+use crate::western::aspects::{is_aspect_applying, MAJOR_PTOLEMAIC_ASPECT_SPECS};
 use super::{
-    bisect_body_separation_jd, body_from_name_with_mode, find_aspect_with_target,
-    get_body_tropical_lon, get_body_tropical_lon_and_speed, separation_error,
-    SeparationBracket, TRANSIT_MAX_ORB_DEG,
+    body_from_name_with_mode, collect_moving_to_natal_contacts, detect_separation_crossing_jd,
+    get_body_tropical_lon, get_body_tropical_lon_and_speed, separation_error, TRANSIT_MAX_ORB_DEG,
 };
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
@@ -81,14 +80,6 @@ pub const NATAL_CUSP_NAMES: [&str; 12] = [
 
 const DEFAULT_MOVING_BODIES: [&str; 6] = ["Saturn", "Jupiter", "Mars", "Sun", "Venus", "Mercury"];
 
-const ASPECT_TARGET_DEFS: [(&str, &[f64]); 5] = [
-    ("Conjunction", &[0.0]),
-    ("Sextile", &[60.0, 300.0]),
-    ("Square", &[90.0, 270.0]),
-    ("Trine", &[120.0, 240.0]),
-    ("Opposition", &[180.0]),
-];
-
 /// Flattened (natal_point_name, natal_lon, aspect_name, target_separation) entry.
 struct TargetAspectSpec {
     natal_name: String,
@@ -131,7 +122,7 @@ fn prepare_transit_search(
     let mut target_specs = Vec::new();
     for (nat_name, nat_lon) in filtered_natal {
         let norm_natal = normalize_western_body_name(nat_name);
-        for &(asp_name, targets) in &ASPECT_TARGET_DEFS {
+        for &(asp_name, _, targets) in &MAJOR_PTOLEMAIC_ASPECT_SPECS {
             let active = query
                 .aspect_types
                 .as_ref()
@@ -180,25 +171,23 @@ fn collect_ephem_transit_contacts(
     natal_planets: &[(&str, f64)],
     max_orb: f64,
 ) -> Vec<TransitContact> {
-    let mut contacts = Vec::new();
-    for tb in &ephem.bodies {
-        for &(natal_name, natal_lon) in natal_planets {
-            if let Some((asp, target_angle, orb)) =
-                find_aspect_with_target(tb.tropical_longitude, natal_lon, max_orb)
-            {
-                contacts.push(TransitContact {
-                    transiting_planet: normalize_western_body_name(&tb.name),
-                    transiting_longitude: tb.tropical_longitude,
-                    natal_planet: normalize_western_body_name(natal_name),
-                    natal_longitude: natal_lon,
-                    aspect_type: asp.to_string(),
-                    orb,
-                    is_applying: is_aspect_applying(tb.tropical_longitude, tb.speed, natal_lon, 0.0, target_angle),
-                });
-            }
-        }
-    }
-    contacts
+    let moving: Vec<(&str, f64, f64)> = ephem
+        .bodies
+        .iter()
+        .map(|tb| (tb.name.as_str(), tb.tropical_longitude, tb.speed))
+        .collect();
+    collect_moving_to_natal_contacts(&moving, natal_planets, max_orb, false)
+        .into_iter()
+        .map(|c| TransitContact {
+            transiting_planet: c.moving_body,
+            transiting_longitude: c.moving_longitude,
+            natal_planet: c.natal_body,
+            natal_longitude: c.natal_longitude,
+            aspect_type: c.aspect_type.to_string(),
+            orb: c.orb,
+            is_applying: c.is_applying,
+        })
+        .collect()
 }
 
 /// Calculate transits for a target local moment using default ephemeris options.
@@ -281,11 +270,9 @@ fn scan_body_transit_hits(
             continue;
         };
         for spec in &prep.target_specs {
-            let e0 = separation_error(prev_lon, spec.natal_lon, spec.target_sep);
-            let e1 = separation_error(next_lon, spec.natal_lon, spec.target_sep);
-            if e0.abs() < 12.0 && e1.abs() < 12.0 && (e0 * e1 <= 0.0) && (e0 != e1) {
-                let bracket = SeparationBracket { left_t: cur_t, right_t: next_t, left_e: e0 };
-                let hit_jd = bisect_body_separation_jd(vbody, bracket, spec.natal_lon, spec.target_sep, 12, 1e-4);
+            if let Some(hit_jd) = detect_separation_crossing_jd(
+                vbody, cur_t, prev_lon, next_t, next_lon, spec.natal_lon, spec.target_sep, 12, 1e-4,
+            ) {
                 hits.push((
                     hit_jd,
                     moving_name.to_string(),

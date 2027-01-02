@@ -174,7 +174,9 @@ fn compute_saju_for_input(
         .map_err(|e| format!("Saju error: {}", e))
 }
 
-fn compute_western_for_input(
+/// Compute Western astrology chart from a pre-computed [`EphemerisSnapshot`] and [`FortuneCalculationInput`],
+/// applying default house system and tradition rules consistently across Natal and Horary callers.
+pub fn compute_western_for_input(
     ephem: &EphemerisSnapshot,
     input: &FortuneCalculationInput,
 ) -> WesternChart {

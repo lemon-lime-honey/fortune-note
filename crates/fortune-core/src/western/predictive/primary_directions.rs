@@ -4,7 +4,7 @@ pub use crate::celestial::ecliptic_to_equatorial;
 use crate::celestial::{
     normalize_western_body_name, MEAN_OBLIQUITY_J2000_DEG, NAIBOD_DAILY_RATE_DEG,
 };
-use super::MAJOR_PTOLEMAIC_ASPECTS;
+use crate::western::aspects::MAJOR_PTOLEMAIC_ASPECT_SPECS;
 
 /// Calculate ascensional difference (AD) in degrees: sin(AD) = tan(phi) * tan(delta).
 pub fn ascensional_difference(declination_deg: f64, latitude_deg: f64) -> f64 {
@@ -136,12 +136,7 @@ pub fn calculate_primary_directions(
     let mut all_directions = Vec::new();
     for &(prom_raw_name, prom_lon) in natal_planets {
         let prom_name = normalize_western_body_name(prom_raw_name);
-        for (angle, asp_name) in MAJOR_PTOLEMAIC_ASPECTS {
-            let rays: &[f64] = if angle == 0.0 || angle == 180.0 {
-                &[angle]
-            } else {
-                &[angle, 360.0 - angle]
-            };
+        for &(asp_name, _, rays) in &MAJOR_PTOLEMAIC_ASPECT_SPECS {
             for &ray_offset in rays {
                 let asp_lon = (prom_lon + ray_offset).rem_euclid(360.0);
                 let (ra_asp, dec_asp) = ecliptic_to_equatorial(asp_lon, obliquity);

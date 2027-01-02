@@ -46,6 +46,7 @@ use crate::celestial::{
 };
 use crate::ephemeris::{EphemerisOptions, NodeMode};
 use crate::timezone::resolve_local_to_utc_with_tz;
+use crate::western::aspects::{is_aspect_applying, MAJOR_PTOLEMAIC_ASPECT_SPECS};
 use returns::{calculate_planetary_return_from_natal, NatalReturnContext};
 
 pub(crate) use crate::celestial::ZODIAC_SIGNS;
@@ -59,14 +60,6 @@ pub const RETURN_ASPECT_MAX_ORB_DEG: f64 = 2.0;
 /// Default maximum arc window (degrees) for Primary Directions.
 pub const PRIMARY_DIRECTION_MAX_ARC_DEG: f64 = 100.0;
 
-pub(crate) const MAJOR_PTOLEMAIC_ASPECTS: [(f64, &str); 5] = [
-    (0.0, "Conjunction"),
-    (60.0, "Sextile"),
-    (90.0, "Square"),
-    (120.0, "Trine"),
-    (180.0, "Opposition"),
-];
-
 pub(crate) fn find_aspect_with_target(
     lon1: f64,
     lon2: f64,
@@ -74,13 +67,63 @@ pub(crate) fn find_aspect_with_target(
 ) -> Option<(&'static str, f64, f64)> {
     let diff = (lon1 - lon2).abs().rem_euclid(360.0);
     let shortest = if diff > 180.0 { 360.0 - diff } else { diff };
-    for (angle, name) in MAJOR_PTOLEMAIC_ASPECTS {
+    for &(name, angle, _) in &MAJOR_PTOLEMAIC_ASPECT_SPECS {
         let orb = (shortest - angle).abs();
         if orb <= max_orb {
             return Some((name, angle, orb));
         }
     }
     None
+}
+
+pub(crate) struct RawPredictiveContact {
+    pub moving_body: String,
+    pub moving_longitude: f64,
+    pub natal_body: String,
+    pub natal_longitude: f64,
+    pub aspect_type: &'static str,
+    pub orb: f64,
+    pub is_applying: bool,
+}
+
+/// Shared moving-to-natal Ptolemaic aspect contact scanner used across Transits, Returns,
+/// Solar Arc Directions, and Secondary Progressions.
+pub(crate) fn collect_moving_to_natal_contacts(
+    moving_bodies: &[(&str, f64, f64)],
+    natal_targets: &[(&str, f64)],
+    max_orb: f64,
+    skip_same_body: bool,
+) -> Vec<RawPredictiveContact> {
+    let mut contacts = Vec::new();
+    for &(moving_raw, moving_lon, moving_speed) in moving_bodies {
+        let moving_name = normalize_western_body_name(moving_raw);
+        for &(natal_raw, natal_lon) in natal_targets {
+            let natal_name = normalize_western_body_name(natal_raw);
+            if skip_same_body && moving_name == natal_name {
+                continue;
+            }
+            if let Some((asp, target_angle, orb)) =
+                find_aspect_with_target(moving_lon, natal_lon, max_orb)
+            {
+                contacts.push(RawPredictiveContact {
+                    moving_body: moving_name.clone(),
+                    moving_longitude: moving_lon,
+                    natal_body: natal_name,
+                    natal_longitude: natal_lon,
+                    aspect_type: asp,
+                    orb,
+                    is_applying: is_aspect_applying(
+                        moving_lon,
+                        moving_speed,
+                        natal_lon,
+                        0.0,
+                        target_angle,
+                    ),
+                });
+            }
+        }
+    }
+    contacts
 }
 
 pub(crate) fn get_body_tropical_lon_and_speed(
@@ -132,6 +175,30 @@ pub(crate) struct SeparationBracket {
     pub left_t: f64,
     pub right_t: f64,
     pub left_e: f64,
+}
+
+/// Detect whether `[left_t, right_t]` brackets a genuine zero-crossing of `separation_error`
+/// (guarding against `±180°` branch wraparound) and solve the exact Julian Day via bisection.
+#[allow(clippy::too_many_arguments)]
+pub(crate) fn detect_separation_crossing_jd(
+    vbody: vedaksha::ephem::bodies::Body,
+    left_t: f64,
+    left_lon: f64,
+    right_t: f64,
+    right_lon: f64,
+    ref_lon: f64,
+    target_sep: f64,
+    max_iters: usize,
+    tol_deg: f64,
+) -> Option<f64> {
+    let e0 = separation_error(left_lon, ref_lon, target_sep);
+    let e1 = separation_error(right_lon, ref_lon, target_sep);
+    if e0.abs() < 12.0 && e1.abs() < 12.0 && (e0 * e1 <= 0.0) && (e0 != e1) {
+        let bracket = SeparationBracket { left_t, right_t, left_e: e0 };
+        Some(bisect_body_separation_jd(vbody, bracket, ref_lon, target_sep, max_iters, tol_deg))
+    } else {
+        None
+    }
 }
 
 /// Shared bisection root solver for the exact Julian Day when `body` crosses `target_sep` from `ref_lon`.

@@ -7,7 +7,8 @@
 //! - Next applying aspect before leaving the sign
 
 use serde::{Deserialize, Serialize};
-use super::aspects::is_valid_sign_aspect;
+use crate::celestial::longitude_to_sign_and_degree;
+use super::aspects::{is_valid_sign_aspect, MAJOR_PTOLEMAIC_ASPECT_SPECS};
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct MoonCondition {
@@ -20,28 +21,33 @@ pub struct MoonCondition {
     pub next_applying_aspect: Option<String>,
 }
 
+pub const NATAL_LUNAR_PHASES: [&str; 8] = [
+    "New Moon",
+    "Waxing Crescent",
+    "First Quarter",
+    "Waxing Gibbous",
+    "Full Moon",
+    "Waning Gibbous",
+    "Third Quarter",
+    "Waning Crescent",
+];
+
+/// Compute Moon-Sun elongation in `[0, 360)` and its 8-phase octant index `0..8`
+/// (each 45° sector centered on `0°, 45°, ..., 315°`).
+pub fn lunar_elongation_and_octant(sun_longitude: f64, moon_longitude: f64) -> (f64, usize) {
+    let elongation = (moon_longitude - sun_longitude).rem_euclid(360.0);
+    let octant = (((elongation + 22.5).rem_euclid(360.0)) / 45.0).floor() as usize % 8;
+    (elongation, octant)
+}
+
 /// Evaluates Moon's phase and elongation for Natal charts without Horary-only VOC or Via Combusta flags.
 pub fn evaluate_natal_moon_condition(
     moon_longitude: f64,
     sun_longitude: f64,
 ) -> MoonCondition {
-    let mut elongation = moon_longitude - sun_longitude;
-    if elongation < 0.0 {
-        elongation += 360.0;
-    }
+    let (elongation, octant) = lunar_elongation_and_octant(sun_longitude, moon_longitude);
     let is_waxing = elongation < 180.0;
-
-    let lunar_phase_name = match elongation {
-        e if !(22.5..337.5).contains(&e) => "New Moon",
-        e if (22.5..67.5).contains(&e) => "Waxing Crescent",
-        e if (67.5..112.5).contains(&e) => "First Quarter",
-        e if (112.5..157.5).contains(&e) => "Waxing Gibbous",
-        e if (157.5..202.5).contains(&e) => "Full Moon",
-        e if (202.5..247.5).contains(&e) => "Waning Gibbous",
-        e if (247.5..292.5).contains(&e) => "Third Quarter",
-        _ => "Waning Crescent",
-    }
-    .to_string();
+    let lunar_phase_name = NATAL_LUNAR_PHASES[octant].to_string();
 
     MoonCondition {
         is_void_of_course: false,
@@ -64,28 +70,20 @@ pub fn evaluate_moon_condition(
     sun_longitude: f64,
     other_planets: &[(&str, f64, f64)], // (name, longitude, speed)
 ) -> MoonCondition {
-    let sign_idx = (moon_longitude / 30.0).floor() as u8 % 12;
-    let sign_degree = moon_longitude - (sign_idx as f64 * 30.0);
+    let (sign_idx, sign_degree) = longitude_to_sign_and_degree(moon_longitude);
+    let norm_moon_lon = moon_longitude.rem_euclid(360.0);
 
     // Via Combusta: 15° Libra (195.0°) to 15° Scorpio (225.0°)
-    let is_via_combusta = (195.0..=225.0).contains(&moon_longitude);
+    let is_via_combusta = (195.0..=225.0).contains(&norm_moon_lon);
 
     // Lilly exception: In Taurus(1), Cancer(3), Sagittarius(8), or Pisces(11), VOC "rarely hurts"
     let is_in_tincture_exception = matches!(sign_idx, 1 | 3 | 8 | 11);
 
-    let natal_base = evaluate_natal_moon_condition(moon_longitude, sun_longitude);
+    let natal_base = evaluate_natal_moon_condition(norm_moon_lon, sun_longitude);
     let elongation = natal_base.elongation_deg;
     let is_waxing = natal_base.is_waxing;
     let lunar_phase_name = natal_base.lunar_phase_name;
 
-    // Check for applying major aspects (0°, 60°, 90°, 120°, 180°) before leaving the sign
-    let aspect_angles: [(f64, &[f64]); 5] = [
-        (0.0, &[0.0]),
-        (60.0, &[60.0, 300.0]),
-        (90.0, &[90.0, 270.0]),
-        (120.0, &[120.0, 240.0]),
-        (180.0, &[180.0]),
-    ];
     let mut next_aspect: Option<(f64, String)> = None; // (degrees_to_perfection, description)
     let dist_to_sign_end = 30.0 - sign_degree;
 
@@ -98,35 +96,30 @@ pub fn evaluate_moon_condition(
             continue;
         }
 
-        // Test each aspect angle and its directed ray offsets
-        for &(target, offsets) in &aspect_angles {
+        // Test each major aspect angle and its directed ray offsets
+        for &(asp_name, target, offsets) in &MAJOR_PTOLEMAIC_ASPECT_SPECS {
             for &ray_offset in offsets {
-                // At t = 0, exact ray position is (p_lon + ray_offset) mod 360.
-                // Distance Moon needs to catch up to the moving ray:
                 let current_ray_pos = (p_lon + ray_offset).rem_euclid(360.0);
-                let diff = (current_ray_pos - moon_longitude).rem_euclid(360.0);
+                let diff = (current_ray_pos - norm_moon_lon).rem_euclid(360.0);
                 if diff <= 1e-6 || diff > 45.0 {
                     continue;
                 }
 
-                // Exact time (in days) until (moon_lon + moon_speed * t) == (p_lon + p_speed * t + ray_offset)
                 let t = diff / rel_speed;
                 let dist_moon_moves = moon_speed * t;
 
-                // The aspect must be perfected before Moon exits her current sign
                 if dist_moon_moves < dist_to_sign_end {
-                    let future_moon_lon = (moon_longitude + dist_moon_moves).rem_euclid(360.0);
-                    let future_moon_sign = ((future_moon_lon / 30.0).floor() as u8) % 12;
+                    let future_moon_lon = (norm_moon_lon + dist_moon_moves).rem_euclid(360.0);
+                    let (future_moon_sign, _) = longitude_to_sign_and_degree(future_moon_lon);
                     if future_moon_sign != sign_idx {
                         continue;
                     }
 
                     let future_p_lon = (p_lon + p_speed * t).rem_euclid(360.0);
-                    let future_p_sign = ((future_p_lon / 30.0).floor() as u8) % 12;
+                    let (future_p_sign, _) = longitude_to_sign_and_degree(future_p_lon);
 
-                    // At the moment of perfection, the two signs must form the valid traditional sign aspect
                     if is_valid_sign_aspect(sign_idx, future_p_sign, target) {
-                        let desc = format!("{} to {} in {:.2}°", aspect_name(target), p_name, dist_moon_moves);
+                        let desc = format!("{} to {} in {:.2}°", asp_name, p_name, dist_moon_moves);
                         if next_aspect.as_ref().is_none_or(|(d, _)| dist_moon_moves < *d) {
                             next_aspect = Some((dist_moon_moves, desc));
                         }
@@ -147,17 +140,6 @@ pub fn evaluate_moon_condition(
         is_waxing,
         elongation_deg: elongation,
         next_applying_aspect,
-    }
-}
-
-fn aspect_name(angle: f64) -> &'static str {
-    match angle as u32 {
-        0 => "Conjunction",
-        60 => "Sextile",
-        90 => "Square",
-        120 => "Trine",
-        180 => "Opposition",
-        _ => "Aspect",
     }
 }
 
