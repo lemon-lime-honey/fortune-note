@@ -27,32 +27,26 @@ pub enum VedicDignity {
 }
 
 impl VedicDignity {
-    pub const fn as_str(self) -> &'static str {
+    const fn meta(self) -> (&'static str, i8) {
         match self {
-            Self::Exalted => "Exalted",
-            Self::Moolatrikona => "Moolatrikona",
-            Self::OwnSign => "Own Sign",
-            Self::GreatFriend => "Great Friend",
-            Self::Friend => "Friend",
-            Self::Neutral => "Neutral",
-            Self::Enemy => "Enemy",
-            Self::GreatEnemy => "Great Enemy",
-            Self::Debilitated => "Debilitated",
+            Self::Exalted => ("Exalted", 5),
+            Self::Moolatrikona => ("Moolatrikona", 4),
+            Self::OwnSign => ("Own Sign", 3),
+            Self::GreatFriend => ("Great Friend", 2),
+            Self::Friend => ("Friend", 1),
+            Self::Neutral => ("Neutral", 0),
+            Self::Enemy => ("Enemy", -1),
+            Self::GreatEnemy => ("Great Enemy", -2),
+            Self::Debilitated => ("Debilitated", -3),
         }
     }
 
+    pub const fn as_str(self) -> &'static str {
+        self.meta().0
+    }
+
     pub const fn rank(self) -> i8 {
-        match self {
-            Self::Exalted => 5,
-            Self::Moolatrikona => 4,
-            Self::OwnSign => 3,
-            Self::GreatFriend => 2,
-            Self::Friend => 1,
-            Self::Neutral => 0,
-            Self::Enemy => -1,
-            Self::GreatEnemy => -2,
-            Self::Debilitated => -3,
-        }
+        self.meta().1
     }
 }
 
@@ -95,14 +89,10 @@ impl core::fmt::Display for CombustionState {
 }
 
 pub(crate) fn parse_graha(name: &str) -> Option<Graha> {
+    if let Some(cp) = crate::western::dignity::ClassicalPlanet::from_name(name) {
+        return Some(cp.to_vedic_graha());
+    }
     match name {
-        "Sun" => Some(Graha::Sun),
-        "Moon" => Some(Graha::Moon),
-        "Mars" => Some(Graha::Mars),
-        "Mercury" => Some(Graha::Mercury),
-        "Jupiter" => Some(Graha::Jupiter),
-        "Venus" => Some(Graha::Venus),
-        "Saturn" => Some(Graha::Saturn),
         "Rahu" => Some(Graha::Rahu),
         "Ketu" => Some(Graha::Ketu),
         _ => None,

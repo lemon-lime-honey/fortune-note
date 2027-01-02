@@ -157,6 +157,26 @@ pub struct SolarHorizonState {
     pub local_noon_jd: f64,
 }
 
+impl SolarHorizonState {
+    /// Return `-1` when the instant precedes local astronomical sunrise on a non-polar day, else `0`.
+    #[inline]
+    pub fn sunrise_day_shift(self) -> i64 {
+        if !self.is_polar_day && !self.is_polar_night && self.hour_angle_deg < -self.semi_diurnal_deg {
+            -1
+        } else {
+            0
+        }
+    }
+
+    /// Compute 0-based weekday (`0 = Sunday .. 6 = Saturday`) bounded by astronomical sunrise (Suryodaya).
+    #[inline]
+    pub fn sunrise_weekday_sun0(self, solar_date_offset_days: f64) -> u8 {
+        let local_civil_noon_jd = self.local_noon_jd + solar_date_offset_days;
+        let civil_weekday = ((local_civil_noon_jd + 1.5).floor() as i64).rem_euclid(7);
+        (civil_weekday + self.sunrise_day_shift()).rem_euclid(7) as u8
+    }
+}
+
 /// Convert ecliptic longitude (at ecliptic latitude = 0) to equatorial coordinates (RA, Dec) in degrees.
 pub fn ecliptic_to_equatorial(longitude_deg: f64, obliquity_deg: f64) -> (f64, f64) {
     let l_rad = longitude_deg.to_radians();

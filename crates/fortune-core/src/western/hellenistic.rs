@@ -11,9 +11,9 @@ use serde::{Deserialize, Serialize};
 use crate::celestial::longitude_to_sign_and_degree;
 use super::aspects::{self, TraditionalAspect};
 use super::dignity::ClassicalPlanet;
-use super::fixed_stars::{self, FixedStarConjunction};
+use super::fixed_stars::FixedStarConjunction;
 use super::parts::{self, ArabicPart};
-use super::syzygy::{self, PrenatalSyzygy};
+use super::syzygy::PrenatalSyzygy;
 
 /// Qualitative condition of a classical planet in Hellenistic astrology.
 #[derive(Debug, Clone, Serialize, Deserialize)]
@@ -65,20 +65,7 @@ pub struct HellenisticData {
 }
 
 /// Input parameters for Hellenistic Whole Sign calculation.
-pub struct HellenisticInput<'a> {
-    pub planet_tuples: &'a [(&'a str, f64, f64)],
-    pub planet_pos_tuples: &'a [(&'a str, f64)],
-    pub ascendant: f64,
-    pub midheaven: f64,
-    pub cusps: &'a [f64; 12],
-    pub is_day_chart: bool,
-    pub is_male: bool,
-    pub jd_ut1: f64,
-    pub jd_tt: f64,
-    pub observer_lat: f64,
-    pub obliquity_deg: f64,
-    pub fixed_star_max_orb: f64,
-}
+pub type HellenisticInput<'a> = super::WesternTraditionContext<'a>;
 
 fn build_angle_points(ascendant: f64, midheaven: f64, cusps: &[f64; 12]) -> HellenisticAnglePoints {
     let (asc_sign, asc_deg) = longitude_to_sign_and_degree(ascendant);
@@ -148,43 +135,14 @@ fn build_planet_conditions(
     conditions
 }
 
-fn find_lon(tuples: &[(&str, f64)], name: &str) -> f64 {
-    tuples.iter().find(|(n, _)| *n == name).map_or(0.0, |(_, l)| *l)
-}
-
 /// Calculate Hellenistic chart dataset for a Whole Sign chart.
 pub fn calculate_hellenistic_data(input: &HellenisticInput<'_>) -> HellenisticData {
     let angles = build_angle_points(input.ascendant, input.midheaven, input.cusps);
     let planet_conditions = build_planet_conditions(input.planet_tuples, input.cusps, angles.ascendant_sign);
-
-    let sun_lon = find_lon(input.planet_pos_tuples, "Sun");
-    let moon_lon = find_lon(input.planet_pos_tuples, "Moon");
-    let lots = parts::calculate_hellenistic_lots_from_context(&parts::LotCalcContext {
-        ascendant: input.ascendant,
-        sun_lon,
-        moon_lon,
-        mercury_lon: find_lon(input.planet_pos_tuples, "Mercury"),
-        venus_lon: find_lon(input.planet_pos_tuples, "Venus"),
-        mars_lon: find_lon(input.planet_pos_tuples, "Mars"),
-        jupiter_lon: find_lon(input.planet_pos_tuples, "Jupiter"),
-        saturn_lon: find_lon(input.planet_pos_tuples, "Saturn"),
-        cusps: input.cusps,
-        is_day_chart: input.is_day_chart,
-        is_male: input.is_male,
-    });
-
+    let lots = parts::calculate_hellenistic_lots_from_context(&input.lot_calc_context());
     let aspects = aspects::calculate_traditional_aspects(input.planet_tuples);
-    let (_, fixed_star_conjunctions) = fixed_stars::compute_chart_fixed_star_bundle(
-        input.jd_tt,
-        input.observer_lat,
-        input.obliquity_deg,
-        input.planet_pos_tuples,
-        input.ascendant,
-        input.midheaven,
-        input.fixed_star_max_orb,
-    );
-
-    let prenatal_syzygy = syzygy::calculate_prenatal_syzygy_with_coords(input.jd_ut1, sun_lon, moon_lon).ok();
+    let (_, fixed_star_conjunctions) = input.fixed_star_bundle();
+    let prenatal_syzygy = input.prenatal_syzygy();
 
     HellenisticData {
         planet_conditions,

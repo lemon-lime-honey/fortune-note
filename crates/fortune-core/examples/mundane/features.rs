@@ -1,5 +1,6 @@
 use std::collections::HashMap;
 
+use fortune_core::celestial::whole_sign_house_from;
 use fortune_core::ephemeris::compute_ephemeris;
 use fortune_core::vedic::{calculate_vedic, VedicChart};
 use vedaksha::math::angle::normalize_degrees;
@@ -10,47 +11,24 @@ use super::{
     StelliumSignal, RASHI_NAMES,
 };
 
-fn is_planet_combust(name: &str, dist_from_sun: f64) -> bool {
-    match name {
-        "Mercury" => dist_from_sun < 14.0,
-        "Venus" => dist_from_sun < 10.0,
-        "Mars" => dist_from_sun < 17.0,
-        "Jupiter" => dist_from_sun < 11.0,
-        "Saturn" => dist_from_sun < 15.0,
-        _ => false,
-    }
-}
-
 fn build_exported_planets(vedic: &VedicChart, lagna_sign_idx: u8) -> Vec<ExportedPlanet> {
-    let sun_abs_lon = vedic
-        .planets
-        .iter()
-        .find(|p| p.name == "Sun")
-        .map(|p| {
-            let (s_idx, s_deg) = normalize_placement_display(p.sign_index, p.sign_degree);
-            f64::from(s_idx) * 30.0 + s_deg
-        })
-        .unwrap_or(0.0);
-
     vedic
         .planets
         .iter()
         .map(|p| {
             let (s_idx, s_deg) = normalize_placement_display(p.sign_index, p.sign_degree);
             let abs_lon = normalize_degrees(f64::from(s_idx) * 30.0 + s_deg);
-            let house = ((s_idx + 12 - lagna_sign_idx) % 12) + 1;
-            let dist_from_sun = angular_distance(abs_lon, sun_abs_lon);
             ExportedPlanet {
                 name: p.name.clone(),
                 sign: RASHI_NAMES[s_idx as usize].to_string(),
                 sign_index: s_idx,
                 sign_degree: s_deg,
                 abs_longitude: abs_lon,
-                house,
+                house: whole_sign_house_from(lagna_sign_idx, s_idx),
                 nakshatra: p.nakshatra_name.clone(),
                 nakshatra_pada: p.nakshatra_pada,
                 is_retrograde: p.is_retrograde,
-                is_combust: is_planet_combust(&p.name, dist_from_sun),
+                is_combust: p.combustion.is_combust(),
             }
         })
         .collect()

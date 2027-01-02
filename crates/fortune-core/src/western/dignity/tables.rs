@@ -37,6 +37,32 @@ impl ClassicalPlanet {
         }
     }
 
+    pub const fn to_ephem_body(self) -> vedaksha::ephem::bodies::Body {
+        use vedaksha::ephem::bodies::Body;
+        match self {
+            Self::Sun => Body::Sun,
+            Self::Moon => Body::Moon,
+            Self::Mercury => Body::Mercury,
+            Self::Venus => Body::Venus,
+            Self::Mars => Body::Mars,
+            Self::Jupiter => Body::Jupiter,
+            Self::Saturn => Body::Saturn,
+        }
+    }
+
+    pub const fn to_vedic_graha(self) -> vedaksha::vedic::graha::Graha {
+        use vedaksha::vedic::graha::Graha;
+        match self {
+            Self::Sun => Graha::Sun,
+            Self::Moon => Graha::Moon,
+            Self::Mercury => Graha::Mercury,
+            Self::Venus => Graha::Venus,
+            Self::Mars => Graha::Mars,
+            Self::Jupiter => Graha::Jupiter,
+            Self::Saturn => Graha::Saturn,
+        }
+    }
+
     pub fn symbol(self) -> &'static str {
         match self {
             Self::Sun => "☉",

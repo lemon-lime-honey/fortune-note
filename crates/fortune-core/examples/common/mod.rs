@@ -87,11 +87,8 @@ pub fn parse_required_birth_args(args: &[String]) -> Result<BirthCliArgs, String
 }
 
 pub fn parse_house_system_arg(raw: &str) -> Result<WesternHouseSystem, String> {
-    match raw.trim().to_lowercase().as_str() {
-        "regiomontanus" | "regio" | "medieval" => Ok(WesternHouseSystem::Regiomontanus),
-        "wholesign" | "whole_sign" | "whole" | "hellenistic" => Ok(WesternHouseSystem::WholeSign),
-        other => Err(format!("Unknown house system '{other}'.")),
-    }
+    WesternHouseSystem::from_str_name(raw)
+        .ok_or_else(|| format!("Unknown house system '{}'.", raw.trim()))
 }
 
 pub fn strip_cli_flags(
@@ -115,31 +112,7 @@ pub fn strip_cli_flags(
 }
 
 pub fn format_dignity_status_tags(d: &PlanetDignityReport, weighted: bool, empty_label: &str) -> String {
-    let specs = if weighted {
-        [
-            (d.is_in_domicile, "Domicile(+5)"),
-            (d.is_in_exaltation, "Exaltation(+4)"),
-            (d.is_in_triplicity, "Triplicity(+3)"),
-            (d.is_in_term, "Term(+2)"),
-            (d.is_in_face, "Face(+1)"),
-            (d.is_in_detriment, "Detriment(-5)"),
-            (d.is_in_fall, "Fall(-4)"),
-            (d.is_peregrine, "Peregrine(-5)"),
-        ]
-    } else {
-        [
-            (d.is_in_domicile, "Domicile"),
-            (d.is_in_exaltation, "Exaltation"),
-            (d.is_in_triplicity, "Triplicity"),
-            (d.is_in_term, "Term"),
-            (d.is_in_face, "Face"),
-            (d.is_in_detriment, "Detriment"),
-            (d.is_in_fall, "Fall"),
-            (d.is_peregrine, "Peregrine"),
-        ]
-    };
-    let tags: Vec<&str> = specs.into_iter().filter_map(|(ok, s)| ok.then_some(s)).collect();
-    if tags.is_empty() { empty_label.to_string() } else { tags.join(", ") }
+    d.format_status_tags(weighted.then_some(""), empty_label)
 }
 
 pub fn print_detailed_fixed_stars(header: &str, stars: &[FixedStarConjunction]) {

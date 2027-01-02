@@ -33,6 +33,40 @@ pub struct PlanetDignityReport {
     pub accidental_factors: Vec<String>,
 }
 
+impl PlanetDignityReport {
+    /// Format active dignity/debility flags in canonical William Lilly order.
+    /// When `score_sep` is `Some(sep)`, appends signed Lilly point weights (e.g. `"Domicile (+5)"` or `"Domicile(+5)"`).
+    pub fn format_status_tags(&self, score_sep: Option<&str>, empty_label: &str) -> String {
+        let flags = [
+            (self.is_in_domicile, "Domicile", "+5"),
+            (self.is_in_exaltation, "Exaltation", "+4"),
+            (self.is_in_triplicity, "Triplicity", "+3"),
+            (self.is_in_term, "Term", "+2"),
+            (self.is_in_face, "Face", "+1"),
+            (self.is_in_detriment, "Detriment", "-5"),
+            (self.is_in_fall, "Fall", "-4"),
+            (self.is_peregrine, "Peregrine", "-5"),
+        ];
+        let tags: Vec<String> = flags
+            .into_iter()
+            .filter_map(|(active, name, pts)| {
+                if !active {
+                    None
+                } else if let Some(sep) = score_sep {
+                    Some(format!("{name}{sep}({pts})"))
+                } else {
+                    Some(name.to_string())
+                }
+            })
+            .collect();
+        if tags.is_empty() {
+            empty_label.to_string()
+        } else {
+            tags.join(", ")
+        }
+    }
+}
+
 /// Bundled context for William Lilly essential and accidental dignity evaluation.
 pub struct PlanetDignityInput<'a> {
     pub planet: ClassicalPlanet,

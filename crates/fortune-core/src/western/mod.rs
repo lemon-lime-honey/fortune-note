@@ -29,6 +29,64 @@ pub mod traditional;
 pub use hellenistic::{HellenisticAnglePoints, HellenisticData, HellenisticInput, HellenisticPlanetCondition};
 pub use traditional::WesternTraditionalData;
 
+/// Shared astronomical and chart context for Medieval (`traditional`) and Hellenistic (`hellenistic`) domain engines.
+pub struct WesternTraditionContext<'a> {
+    pub ephem: &'a EphemerisSnapshot,
+    pub planets: &'a [WesternPlanet],
+    pub planet_tuples: &'a [(&'a str, f64, f64)],
+    pub planet_pos_tuples: &'a [(&'a str, f64)],
+    pub cusps: &'a [f64; 12],
+    pub ascendant: f64,
+    pub midheaven: f64,
+    pub latitude: f64,
+    pub system: WesternHouseSystem,
+    pub is_day_chart: bool,
+    pub is_male: bool,
+    pub is_horary: bool,
+    pub fixed_star_max_orb: f64,
+}
+
+impl<'a> WesternTraditionContext<'a> {
+    pub(crate) fn lot_calc_context(&self) -> parts::LotCalcContext<'a> {
+        parts::LotCalcContext::from_planet_positions(
+            self.ascendant,
+            self.planet_pos_tuples,
+            self.cusps,
+            self.is_day_chart,
+            self.is_male,
+        )
+    }
+
+    pub(crate) fn fixed_star_bundle(
+        &self,
+    ) -> (Vec<fixed_stars::FixedStarInfo>, Vec<fixed_stars::FixedStarConjunction>) {
+        fixed_stars::compute_chart_fixed_star_bundle(&fixed_stars::FixedStarChartInput {
+            jd_tt: self.ephem.jd_tt,
+            observer_lat: self.latitude,
+            obliquity_deg: self.ephem.true_obliquity_deg,
+            planet_pos_tuples: self.planet_pos_tuples,
+            ascendant: self.ascendant,
+            midheaven: self.midheaven,
+            max_orb: self.fixed_star_max_orb,
+        })
+    }
+
+    pub(crate) fn prenatal_syzygy(&self) -> Option<syzygy::PrenatalSyzygy> {
+        let find_lon = |name: &str| -> f64 {
+            self.planet_pos_tuples
+                .iter()
+                .find(|&&(n, _)| n == name)
+                .map_or(0.0, |&(_, lon)| lon)
+        };
+        syzygy::calculate_prenatal_syzygy_with_coords(
+            self.ephem.jd_ut1,
+            find_lon("Sun"),
+            find_lon("Moon"),
+        )
+        .ok()
+    }
+}
+
 /// Supported Western house division systems.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Default, Serialize, Deserialize)]
 pub enum WesternHouseSystem {
@@ -271,27 +329,11 @@ fn compute_major_aspects(planets: &[WesternPlanet]) -> Vec<WesternAspect> {
 }
 
 fn build_domain_analysis(
-    ctx: &traditional::TraditionalBuildContext<'_>,
+    ctx: &WesternTraditionContext<'_>,
     tradition: WesternTradition,
 ) -> (Option<WesternTraditionalData>, Option<HellenisticData>) {
     match tradition {
-        WesternTradition::Hellenistic => {
-            let h_input = HellenisticInput {
-                planet_tuples: ctx.planet_tuples,
-                planet_pos_tuples: ctx.planet_pos_tuples,
-                ascendant: ctx.ascendant,
-                midheaven: ctx.midheaven,
-                cusps: ctx.cusps,
-                is_day_chart: ctx.is_day_chart,
-                is_male: ctx.is_male,
-                jd_ut1: ctx.ephem.jd_ut1,
-                jd_tt: ctx.ephem.jd_tt,
-                observer_lat: ctx.latitude,
-                obliquity_deg: ctx.ephem.true_obliquity_deg,
-                fixed_star_max_orb: DEFAULT_FIXED_STAR_MAX_ORB,
-            };
-            (None, Some(hellenistic::calculate_hellenistic_data(&h_input)))
-        }
+        WesternTradition::Hellenistic => (None, Some(hellenistic::calculate_hellenistic_data(ctx))),
         WesternTradition::Medieval => (Some(traditional::build_traditional_data(ctx)), None),
     }
 }
@@ -355,7 +397,7 @@ pub fn calculate_western_with_options(
     let sun_lon = ephem.get_body("Sun").map_or(0.0, |b| b.tropical_longitude);
     let is_day_chart = (sun_lon - ascendant).rem_euclid(360.0) >= 180.0;
 
-    let ctx = traditional::TraditionalBuildContext {
+    let ctx = WesternTraditionContext {
         ephem,
         planets: &planets,
         planet_tuples: &planet_tuples,
@@ -368,6 +410,7 @@ pub fn calculate_western_with_options(
         is_day_chart,
         is_male,
         is_horary,
+        fixed_star_max_orb: DEFAULT_FIXED_STAR_MAX_ORB,
     };
     let (traditional, hellenistic) = build_domain_analysis(&ctx, tradition);
 

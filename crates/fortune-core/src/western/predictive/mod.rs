@@ -138,14 +138,10 @@ pub(crate) fn body_from_name_with_mode(
     name: &str,
     node_mode: NodeMode,
 ) -> Option<vedaksha::ephem::bodies::Body> {
+    if let Some(cp) = crate::western::dignity::ClassicalPlanet::from_name(name) {
+        return Some(cp.to_ephem_body());
+    }
     match name {
-        "Sun" => Some(vedaksha::ephem::bodies::Body::Sun),
-        "Moon" => Some(vedaksha::ephem::bodies::Body::Moon),
-        "Mercury" => Some(vedaksha::ephem::bodies::Body::Mercury),
-        "Venus" => Some(vedaksha::ephem::bodies::Body::Venus),
-        "Mars" => Some(vedaksha::ephem::bodies::Body::Mars),
-        "Jupiter" => Some(vedaksha::ephem::bodies::Body::Jupiter),
-        "Saturn" => Some(vedaksha::ephem::bodies::Body::Saturn),
         "North Node" | "Rahu" => Some(node_mode.north_body()),
         "South Node" | "Ketu" => Some(node_mode.south_body()),
         _ => None,

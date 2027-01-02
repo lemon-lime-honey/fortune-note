@@ -34,7 +34,36 @@ pub struct LotCalcContext<'a> {
     pub is_male: bool,
 }
 
-impl LotCalcContext<'_> {
+impl<'a> LotCalcContext<'a> {
+    /// Construct a [`LotCalcContext`] by resolving the 7 classical planet longitudes from `(name, longitude)` pairs.
+    pub fn from_planet_positions(
+        ascendant: f64,
+        planet_positions: &[(&str, f64)],
+        cusps: &'a [f64; 12],
+        is_day_chart: bool,
+        is_male: bool,
+    ) -> Self {
+        let find_lon = |target: &str| -> f64 {
+            planet_positions
+                .iter()
+                .find(|&&(name, _)| name == target)
+                .map_or(0.0, |&(_, lon)| lon)
+        };
+        Self {
+            ascendant,
+            sun_lon: find_lon("Sun"),
+            moon_lon: find_lon("Moon"),
+            mercury_lon: find_lon("Mercury"),
+            venus_lon: find_lon("Venus"),
+            mars_lon: find_lon("Mars"),
+            jupiter_lon: find_lon("Jupiter"),
+            saturn_lon: find_lon("Saturn"),
+            cusps,
+            is_day_chart,
+            is_male,
+        }
+    }
+
     fn planet_longitude(&self, planet: ClassicalPlanet) -> f64 {
         match planet {
             ClassicalPlanet::Sun => self.sun_lon,

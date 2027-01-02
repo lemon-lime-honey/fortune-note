@@ -54,14 +54,14 @@ const ARUDHA_META: [(&str, &str); 12] = [
     ("A10", "Rajya Pada"), ("A11", "Labha Pada"), ("UL", "Upapada Lagna"),
 ];
 
-const VARA_META: [(&str, &str); 7] = [
+const VARA_META_SUN0: [(&str, &str); 7] = [
+    ("Ravivara (Sunday)", "Sun"),
     ("Somavara (Monday)", "Moon"),
     ("Mangalavara (Tuesday)", "Mars"),
     ("Budhavara (Wednesday)", "Mercury"),
     ("Guruvara (Thursday)", "Jupiter"),
     ("Shukravara (Friday)", "Venus"),
     ("Shanivara (Saturday)", "Saturn"),
-    ("Ravivara (Sunday)", "Sun"),
 ];
 
 /// Matches `vedaksha-vedic`'s fixed internal `DASHA_YEAR_DAYS` constant (365.25 days).
@@ -229,17 +229,8 @@ pub(crate) fn compute_panchanga(
         ephem.ramc,
         ephem.jd_ut1,
     );
-    let day_shift = if !horizon.is_polar_day && !horizon.is_polar_night
-        && horizon.hour_angle_deg < -horizon.semi_diurnal_deg
-    {
-        -1i64
-    } else {
-        0i64
-    };
-    let local_civil_noon_jd = horizon.local_noon_jd + ephem.solar_date_offset_days();
-    let base_weekday = ((local_civil_noon_jd + 0.5).floor() as i64).rem_euclid(7);
-    let weekday_idx = (base_weekday + day_shift).rem_euclid(7) as usize;
-    let (vara_name, vara_lord) = VARA_META[weekday_idx];
+    let weekday_sun0 = horizon.sunrise_weekday_sun0(ephem.solar_date_offset_days()) as usize;
+    let (vara_name, vara_lord) = VARA_META_SUN0[weekday_sun0];
 
     let moon_nak = Nakshatra::from_longitude(moon_sidereal_lon);
     let moon_pada = Nakshatra::pada_from_longitude(moon_sidereal_lon);

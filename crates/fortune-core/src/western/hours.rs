@@ -55,27 +55,38 @@ const DAY_RULERS: [ClassicalPlanet; 7] = [
     ClassicalPlanet::Saturn,
 ];
 
-fn day_night_fraction(state: SolarHorizonState) -> (bool, f64, i64) {
+fn day_night_fraction(state: SolarHorizonState) -> (bool, f64) {
     let h = state.hour_angle_deg;
     let semi = state.semi_diurnal_deg;
 
     if state.is_polar_day {
-        (true, ((h + 180.0) / 360.0).clamp(0.0, 0.999_999), 0)
+        (true, ((h + 180.0) / 360.0).clamp(0.0, 0.999_999))
     } else if state.is_polar_night {
-        (false, ((h + 180.0) / 360.0).clamp(0.0, 0.999_999), 0)
+        (false, ((h + 180.0) / 360.0).clamp(0.0, 0.999_999))
     } else if h >= -semi && h <= semi {
         let f = (h + semi) / (2.0 * semi);
-        (true, f.clamp(0.0, 0.999_999), 0)
+        (true, f.clamp(0.0, 0.999_999))
     } else {
         let night_span = (360.0 - 2.0 * semi).max(0.1);
-        if h < -semi {
-            let dist = (180.0 - semi) + (180.0 + h);
-            (false, (dist / night_span).clamp(0.0, 0.999_999), -1)
+        let dist = if h < -semi {
+            (180.0 - semi) + (180.0 + h)
         } else {
-            let dist = h - semi;
-            (false, (dist / night_span).clamp(0.0, 0.999_999), 0)
-        }
+            h - semi
+        };
+        (false, (dist / night_span).clamp(0.0, 0.999_999))
     }
+}
+
+/// Local weekday, diurnal/nocturnal progress, and horary radicality context for planetary hours.
+#[derive(Debug, Clone, Copy)]
+pub struct PlanetaryHoursQuery {
+    pub day_of_week: u32,
+    pub is_daytime: bool,
+    pub fraction_of_day_or_night: f64,
+    pub asc_longitude: f64,
+    pub saturn_house: u8,
+    pub is_moon_voc: bool,
+    pub is_moon_via_combusta: bool,
 }
 
 /// Compute day ruler and hour ruler using astronomical hour angles and true sunrise/sunset.
@@ -89,22 +100,18 @@ pub fn calculate_astronomical_planetary_hours_with_mode(
         input.ramc,
         input.jd_ut1,
     );
-    let (is_daytime, fraction, day_shift) = day_night_fraction(horizon);
+    let (is_daytime, fraction) = day_night_fraction(horizon);
+    let astrological_weekday = u32::from(horizon.sunrise_weekday_sun0(input.solar_date_offset_days));
 
-    // Shift solar noon JD into the observer's civil/LMT day before +1.5 weekday floor (0 = Sunday .. 6 = Saturday).
-    let local_civil_noon_jd = horizon.local_noon_jd + input.solar_date_offset_days;
-    let base_weekday = ((local_civil_noon_jd + 1.5).floor() as i64).rem_euclid(7);
-    let astrological_weekday = (base_weekday + day_shift).rem_euclid(7) as u32;
-
-    let mut report = calculate_planetary_hours(
-        astrological_weekday,
+    let mut report = calculate_planetary_hours(&PlanetaryHoursQuery {
+        day_of_week: astrological_weekday,
         is_daytime,
-        fraction,
-        input.asc_longitude,
-        input.saturn_house,
-        input.is_moon_voc,
-        input.is_moon_via_combusta,
-    );
+        fraction_of_day_or_night: fraction,
+        asc_longitude: input.asc_longitude,
+        saturn_house: input.saturn_house,
+        is_moon_voc: input.is_moon_voc,
+        is_moon_via_combusta: input.is_moon_via_combusta,
+    });
 
     if !input.is_horary {
         report.is_radical = false;
@@ -167,35 +174,32 @@ fn collect_considerations(
 }
 
 /// Compute day ruler and hour ruler for a given local weekday and day/night fraction.
-pub fn calculate_planetary_hours(
-    day_of_week: u32,
-    is_daytime: bool,
-    fraction_of_day_or_night: f64,
-    asc_longitude: f64,
-    saturn_house: u8,
-    is_moon_voc: bool,
-    is_moon_via_combusta: bool,
-) -> PlanetaryHoursReport {
-    let day_ruler = DAY_RULERS[(day_of_week % 7) as usize];
+pub fn calculate_planetary_hours(query: &PlanetaryHoursQuery) -> PlanetaryHoursReport {
+    let day_ruler = DAY_RULERS[(query.day_of_week % 7) as usize];
     let day_start_idx = CHALDEAN_ORDER.iter().position(|&p| p == day_ruler).unwrap_or(0);
-    let hour_in_half = (fraction_of_day_or_night * 12.0).floor().clamp(0.0, 11.0) as usize;
-    let hour_idx = if is_daytime {
+    let hour_in_half = (query.fraction_of_day_or_night * 12.0).floor().clamp(0.0, 11.0) as usize;
+    let hour_idx = if query.is_daytime {
         (day_start_idx + hour_in_half) % 7
     } else {
         (day_start_idx + 12 + hour_in_half) % 7
     };
     let hour_ruler = CHALDEAN_ORDER[hour_idx];
 
-    let (asc_sign, asc_degree) = longitude_to_sign_and_degree(asc_longitude);
+    let (asc_sign, asc_degree) = longitude_to_sign_and_degree(query.asc_longitude);
     let asc_ruler = DOMICILE_RULERS[asc_sign as usize];
 
     let (is_radical, radicality_reason) = evaluate_radicality(asc_ruler, hour_ruler, asc_sign);
-    let considerations = collect_considerations(asc_degree, saturn_house, is_moon_voc, is_moon_via_combusta);
+    let considerations = collect_considerations(
+        asc_degree,
+        query.saturn_house,
+        query.is_moon_voc,
+        query.is_moon_via_combusta,
+    );
 
     PlanetaryHoursReport {
         day_ruler: day_ruler.name().to_string(),
         hour_ruler: hour_ruler.name().to_string(),
-        is_day_hour: is_daytime,
+        is_day_hour: query.is_daytime,
         hour_number: (hour_in_half + 1) as u8,
         is_radical,
         radicality_reason,

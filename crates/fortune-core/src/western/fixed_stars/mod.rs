@@ -205,26 +205,32 @@ pub fn detect_fixed_star_conjunctions(
     conjunctions
 }
 
+/// Bundled astronomical and angle parameters for fixed-star catalog and conjunction evaluation.
+#[derive(Debug, Clone, Copy)]
+pub struct FixedStarChartInput<'a> {
+    pub jd_tt: f64,
+    pub observer_lat: f64,
+    pub obliquity_deg: f64,
+    pub planet_pos_tuples: &'a [(&'a str, f64)],
+    pub ascendant: f64,
+    pub midheaven: f64,
+    pub max_orb: f64,
+}
+
 /// Compute all 31 elite fixed stars and conjunctions against `planet_pos_tuples` plus the 4 angles (`ASC, MC, DSC, IC`).
 pub fn compute_chart_fixed_star_bundle(
-    jd_tt: f64,
-    observer_lat: f64,
-    obliquity_deg: f64,
-    planet_pos_tuples: &[(&str, f64)],
-    ascendant: f64,
-    midheaven: f64,
-    max_orb: f64,
+    input: &FixedStarChartInput<'_>,
 ) -> (Vec<FixedStarInfo>, Vec<FixedStarConjunction>) {
-    let stars = calculate_traditional_fixed_stars(jd_tt, observer_lat, obliquity_deg);
-    let dsc = (ascendant + 180.0).rem_euclid(360.0);
-    let ic = (midheaven + 180.0).rem_euclid(360.0);
-    let mut check_bodies = Vec::with_capacity(planet_pos_tuples.len() + 4);
-    check_bodies.extend_from_slice(planet_pos_tuples);
-    check_bodies.push(("Ascendant", ascendant));
-    check_bodies.push(("Midheaven", midheaven));
+    let stars = calculate_traditional_fixed_stars(input.jd_tt, input.observer_lat, input.obliquity_deg);
+    let dsc = (input.ascendant + 180.0).rem_euclid(360.0);
+    let ic = (input.midheaven + 180.0).rem_euclid(360.0);
+    let mut check_bodies = Vec::with_capacity(input.planet_pos_tuples.len() + 4);
+    check_bodies.extend_from_slice(input.planet_pos_tuples);
+    check_bodies.push(("Ascendant", input.ascendant));
+    check_bodies.push(("Midheaven", input.midheaven));
     check_bodies.push(("Descendant", dsc));
     check_bodies.push(("Imum Coeli", ic));
-    let conjunctions = detect_fixed_star_conjunctions(&stars, &check_bodies, max_orb);
+    let conjunctions = detect_fixed_star_conjunctions(&stars, &check_bodies, input.max_orb);
     (stars, conjunctions)
 }
 

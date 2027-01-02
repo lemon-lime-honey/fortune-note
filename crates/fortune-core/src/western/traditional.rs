@@ -8,7 +8,7 @@ use serde::{Deserialize, Serialize};
 use crate::ephemeris::EphemerisSnapshot;
 use super::{
     almuten, antiscia, aspects, determine_house_traditional, dignity, fixed_stars, hours, moon,
-    parts, reception, syzygy, WesternHouseSystem, WesternPlanet, DEFAULT_FIXED_STAR_MAX_ORB,
+    parts, reception, syzygy, WesternTraditionContext,
 };
 
 /// Complete William Lilly Traditional Astrology Analysis Data.
@@ -28,42 +28,12 @@ pub struct WesternTraditionalData {
     pub prenatal_syzygy: Option<syzygy::PrenatalSyzygy>,
 }
 
-/// Bundled input context for building medieval traditional data.
-pub(crate) struct TraditionalBuildContext<'a> {
-    pub ephem: &'a EphemerisSnapshot,
-    pub planets: &'a [WesternPlanet],
-    pub planet_tuples: &'a [(&'a str, f64, f64)],
-    pub planet_pos_tuples: &'a [(&'a str, f64)],
-    pub cusps: &'a [f64; 12],
-    pub ascendant: f64,
-    pub midheaven: f64,
-    pub latitude: f64,
-    pub system: WesternHouseSystem,
-    pub is_day_chart: bool,
-    pub is_male: bool,
-    pub is_horary: bool,
-}
-
 fn body_tropical_lon(ephem: &EphemerisSnapshot, name: &str, default_val: f64) -> f64 {
     ephem.get_body(name).map_or(default_val, |b| b.tropical_longitude)
 }
 
-fn compute_fixed_star_bundle(
-    ctx: &TraditionalBuildContext<'_>,
-) -> (Vec<fixed_stars::FixedStarInfo>, Vec<fixed_stars::FixedStarConjunction>) {
-    fixed_stars::compute_chart_fixed_star_bundle(
-        ctx.ephem.jd_tt,
-        ctx.latitude,
-        ctx.ephem.true_obliquity_deg,
-        ctx.planet_pos_tuples,
-        ctx.ascendant,
-        ctx.midheaven,
-        DEFAULT_FIXED_STAR_MAX_ORB,
-    )
-}
-
 fn build_planet_dignities(
-    ctx: &TraditionalBuildContext<'_>,
+    ctx: &WesternTraditionContext<'_>,
     sun_lon: f64,
     conjunctions: &[fixed_stars::FixedStarConjunction],
 ) -> Vec<dignity::PlanetDignityReport> {
@@ -94,7 +64,7 @@ fn build_planet_dignities(
 }
 
 fn build_planetary_hours(
-    ctx: &TraditionalBuildContext<'_>,
+    ctx: &WesternTraditionContext<'_>,
     sun_lon: f64,
     moon_condition: &moon::MoonCondition,
 ) -> hours::PlanetaryHoursReport {
@@ -118,34 +88,14 @@ fn build_planetary_hours(
     })
 }
 
-fn build_arabic_parts(
-    ctx: &TraditionalBuildContext<'_>,
-    sun_lon: f64,
-    moon_lon: f64,
-) -> Vec<parts::ArabicPart> {
-    parts::calculate_arabic_parts_from_context(&parts::LotCalcContext {
-        ascendant: ctx.ascendant,
-        sun_lon,
-        moon_lon,
-        mercury_lon: body_tropical_lon(ctx.ephem, "Mercury", 0.0),
-        venus_lon: body_tropical_lon(ctx.ephem, "Venus", 0.0),
-        mars_lon: body_tropical_lon(ctx.ephem, "Mars", 0.0),
-        jupiter_lon: body_tropical_lon(ctx.ephem, "Jupiter", 0.0),
-        saturn_lon: body_tropical_lon(ctx.ephem, "Saturn", 0.0),
-        cusps: ctx.cusps,
-        is_day_chart: ctx.is_day_chart,
-        is_male: ctx.is_male,
-    })
-}
-
 /// Assemble the complete William Lilly medieval dataset for quadrant house charts.
-pub(crate) fn build_traditional_data(ctx: &TraditionalBuildContext<'_>) -> WesternTraditionalData {
+pub(crate) fn build_traditional_data(ctx: &WesternTraditionContext<'_>) -> WesternTraditionalData {
     let sun_lon = body_tropical_lon(ctx.ephem, "Sun", 0.0);
     let moon_opt = ctx.ephem.get_body("Moon");
     let moon_lon = moon_opt.map_or(0.0, |b| b.tropical_longitude);
     let moon_speed = moon_opt.map_or(13.176, |b| b.speed);
 
-    let (fixed_stars, fixed_star_conjunctions) = compute_fixed_star_bundle(ctx);
+    let (fixed_stars, fixed_star_conjunctions) = ctx.fixed_star_bundle();
     let planet_dignities = build_planet_dignities(ctx, sun_lon, &fixed_star_conjunctions);
 
     let moon_condition = if ctx.is_horary {
@@ -174,9 +124,9 @@ pub(crate) fn build_traditional_data(ctx: &TraditionalBuildContext<'_>) -> Weste
         mutual_receptions: reception::find_mutual_receptions(ctx.planet_pos_tuples, ctx.is_day_chart),
         perfection,
         cusp_dignities: almuten::calculate_house_cusp_dignities(ctx.cusps, ctx.is_day_chart),
-        arabic_parts: build_arabic_parts(ctx, sun_lon, moon_lon),
+        arabic_parts: parts::calculate_arabic_parts_from_context(&ctx.lot_calc_context()),
         fixed_stars,
         fixed_star_conjunctions,
-        prenatal_syzygy: syzygy::calculate_prenatal_syzygy_with_coords(ctx.ephem.jd_ut1, sun_lon, moon_lon).ok(),
+        prenatal_syzygy: ctx.prenatal_syzygy(),
     }
 }
