@@ -114,6 +114,7 @@ fn build_planetary_hours(
         is_moon_voc: moon_condition.is_void_of_course,
         is_moon_via_combusta: moon_condition.is_via_combusta,
         is_horary: ctx.is_horary,
+        solar_date_offset_days: ctx.ephem.solar_date_offset_days(),
     })
 }
 

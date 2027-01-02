@@ -115,12 +115,22 @@ pub struct EphemerisSnapshot {
     pub ayanamsha: SiderealAyanamsha,
     #[serde(default)]
     pub node_mode: NodeMode,
+    #[serde(default)]
+    pub observer_longitude_deg: f64,
+    #[serde(default)]
+    pub utc_offset_hours: Option<f64>,
     pub bodies: Vec<CelestialBody>,
 }
 
 impl EphemerisSnapshot {
     pub fn get_body(&self, name: &str) -> Option<&CelestialBody> {
         self.bodies.iter().find(|b| b.name == name)
+    }
+
+    /// Civil or local-mean-solar day offset from UTC for mapping solar noon JD to local weekday.
+    pub fn solar_date_offset_days(&self) -> f64 {
+        self.utc_offset_hours
+            .map_or(self.observer_longitude_deg / 360.0, |hours| hours / 24.0)
     }
 }
 
@@ -200,6 +210,8 @@ pub fn compute_ephemeris_with_options(
         true_ayanamsha_deg,
         ayanamsha: options.ayanamsha,
         node_mode: options.node_mode,
+        observer_longitude_deg: loc.longitude,
+        utc_offset_hours: None,
         bodies,
     })
 }

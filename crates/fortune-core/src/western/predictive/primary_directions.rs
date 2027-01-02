@@ -39,6 +39,9 @@ impl PrimaryDirectionContact {
     }
 }
 
+/// Active realization-age half-window (years) around `target_age` for Primary Directions.
+pub const PRIMARY_DIRECTION_AGE_WINDOW_YEARS: f64 = 5.0;
+
 #[derive(Clone, Copy)]
 struct DirectionWindow {
     ramc: f64,
@@ -103,6 +106,7 @@ fn deduplicate_and_window(
         }
     }
 
+    unique.retain(|d| (d.realization_age - target_age).abs() <= PRIMARY_DIRECTION_AGE_WINDOW_YEARS);
     unique.sort_by(|a, b| {
         let diff_a = (a.realization_age - target_age).abs();
         let diff_b = (b.realization_age - target_age).abs();

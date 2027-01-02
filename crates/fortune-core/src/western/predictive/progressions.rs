@@ -1,8 +1,9 @@
 use serde::{Deserialize, Serialize};
 
 use crate::celestial::{
-    completed_age, jd_to_calendar, longitude_to_sign_and_degree, normalize_western_body_name,
-    CalendarDate, CalendarDateTime, GeoCoordinate, NAIBOD_DAILY_RATE_DEG,
+    clamp_calendar_day, completed_age, jd_to_calendar, longitude_to_sign_and_degree,
+    normalize_western_body_name, CalendarDate, CalendarDateTime, GeoCoordinate,
+    NAIBOD_DAILY_RATE_DEG,
 };
 use crate::ephemeris::compute_ephemeris;
 use crate::timezone::resolve_local_to_utc_with_tz;
@@ -43,14 +44,18 @@ fn compute_elapsed_years_and_prog_jd(
     birth_utc_jd: f64,
     target: CalendarDate,
 ) -> (f64, f64) {
+    if (target.year, target.month, target.day) <= (birth.year, birth.month, birth.day) {
+        return (0.0, birth_utc_jd);
+    }
     let (completed_years, last_bday_year) = completed_age(birth, target);
-    let last_bday_jd = CalendarDate::new(last_bday_year, birth.month, birth.day).to_julian_day();
-    let next_bday_jd = CalendarDate::new(last_bday_year + 1, birth.month, birth.day).to_julian_day();
+    let last_bday_jd = clamp_calendar_day(last_bday_year, birth.month, birth.day).to_julian_day();
+    let next_bday_jd =
+        clamp_calendar_day(last_bday_year.saturating_add(1), birth.month, birth.day).to_julian_day();
     let target_day_jd = target.to_julian_day();
 
     let year_span = (next_bday_jd - last_bday_jd).max(1.0);
     let year_fraction = ((target_day_jd - last_bday_jd) / year_span).clamp(0.0, 1.0);
-    let elapsed_years = completed_years as f64 + year_fraction;
+    let elapsed_years = f64::from(completed_years) + year_fraction;
     (elapsed_years, birth_utc_jd + elapsed_years)
 }
 
@@ -77,14 +82,20 @@ pub(crate) fn calculate_solar_arc_from_birth_jd(
     natal_planets: &[(&str, f64)],
 ) -> (f64, f64, Vec<SolarArcBody>) {
     let (elapsed_years, prog_jd) = compute_elapsed_years_and_prog_jd(birth, birth_utc_jd, target);
-    let natal_sun_lon = natal_planets.iter().find(|(n, _)| *n == "Sun").map(|(_, lon)| *lon);
+    let sun_body = vedaksha::ephem::bodies::Body::Sun;
 
-    let (arc, sun_prog_speed) = match (
-        natal_sun_lon,
-        get_body_tropical_lon_and_speed(vedaksha::ephem::bodies::Body::Sun, prog_jd),
-    ) {
-        (Some(natal_sun), Ok((prog_sun, spd))) => ((prog_sun - natal_sun).rem_euclid(360.0), spd),
-        _ => ((elapsed_years * NAIBOD_DAILY_RATE_DEG).rem_euclid(360.0), NAIBOD_DAILY_RATE_DEG),
+    let (arc, sun_prog_speed) = if elapsed_years <= 0.0 {
+        let spd = get_body_tropical_lon_and_speed(sun_body, birth_utc_jd)
+            .map_or(NAIBOD_DAILY_RATE_DEG, |(_, s)| s);
+        (0.0, spd)
+    } else {
+        match (
+            get_body_tropical_lon_and_speed(sun_body, birth_utc_jd),
+            get_body_tropical_lon_and_speed(sun_body, prog_jd),
+        ) {
+            (Ok((base_sun, _)), Ok((prog_sun, spd))) => ((prog_sun - base_sun).rem_euclid(360.0), spd),
+            _ => ((elapsed_years * NAIBOD_DAILY_RATE_DEG).rem_euclid(360.0), NAIBOD_DAILY_RATE_DEG),
+        }
     };
 
     let directed = natal_planets
@@ -186,6 +197,8 @@ pub struct SecondaryProgressionResult {
     pub planets: Vec<ProgressedBody>,
     pub progressed_lunar_phase: String,
     pub contacts: Vec<PredictiveAspect>,
+    #[serde(default)]
+    pub house_cusps: Option<[f64; 12]>,
 }
 
 const PROGRESSED_PHASE_NAMES: [&str; 8] = [
@@ -252,5 +265,6 @@ pub fn calculate_secondary_progressions(
         planets,
         progressed_lunar_phase: progressed_lunar_phase_label(prog_sun_lon, prog_moon_lon),
         contacts,
+        house_cusps: None,
     })
 }

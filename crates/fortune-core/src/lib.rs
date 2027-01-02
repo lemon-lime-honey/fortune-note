@@ -18,7 +18,10 @@ pub mod western;
 
 use serde::{Deserialize, Serialize};
 
-pub use celestial::{longitude_to_sign_and_degree, CalendarDate, CalendarDateTime, GeoCoordinate};
+pub use celestial::{
+    clamp_calendar_day, clamp_sign_degree_2dp, longitude_to_sign_and_degree, CalendarDate,
+    CalendarDateTime, GeoCoordinate,
+};
 pub use ephemeris::{
     compute_ephemeris, compute_ephemeris_with_options, CelestialBody, EphemerisOptions,
     EphemerisSnapshot, NodeMode, SiderealAyanamsha,
@@ -160,8 +163,9 @@ pub fn resolve_fortune_context(
     let tz_res = resolve_local_to_utc_with_tz(dt, loc, input.timezone_id.as_deref())
         .map_err(|e| format!("Timezone resolution error: {}", e))?;
 
-    let ephem = compute_ephemeris_with_options(tz_res.utc_datetime(), loc, input.ephemeris_options)
+    let mut ephem = compute_ephemeris_with_options(tz_res.utc_datetime(), loc, input.ephemeris_options)
         .map_err(|e| format!("Ephemeris error: {}", e))?;
+    ephem.utc_offset_hours = Some(tz_res.utc_offset_hours);
 
     Ok((tz_res, ephem))
 }
@@ -374,5 +378,32 @@ mod tests {
         .unwrap();
         let mean_rahu = mean_ephem.get_body("Rahu").unwrap().tropical_longitude;
         assert!((true_rahu - mean_rahu).abs() > 1e-4);
+    }
+
+    #[test]
+    fn test_international_date_line_planetary_hours_and_vedic_vara() {
+        // Apia, Samoa (Pacific/Apia, UTC+13, lon -171.76): Sunday 2024-02-04 12:30 local = 2024-02-03 23:30 UTC.
+        let mut apia = FortuneCalculationInput::new(
+            CalendarDateTime::new(2024, 2, 4, 12, 30, 0.0),
+            GeoCoordinate::new(-13.8333, -171.7667),
+            Gender::Male,
+        );
+        apia.timezone_id = Some("Pacific/Apia".to_string());
+        let apia_out = calculate_fortune(apia).expect("Apia calculation should succeed");
+        assert_eq!(apia_out.western.traditional.unwrap().planetary_hours.day_ruler, "Sun");
+        assert_eq!(apia_out.vedic.panchanga.vara_name, "Ravivara (Sunday)");
+        assert_eq!(apia_out.vedic.utc_offset_hours, 13.0);
+
+        // Adak, Alaska (America/Adak, UTC-10, lon -176.65): Saturday 2024-02-03 14:05 local = 2024-02-04 00:05 UTC.
+        let mut adak = FortuneCalculationInput::new(
+            CalendarDateTime::new(2024, 2, 3, 14, 5, 0.0),
+            GeoCoordinate::new(51.8800, -176.6581),
+            Gender::Female,
+        );
+        adak.timezone_id = Some("America/Adak".to_string());
+        let adak_out = calculate_fortune(adak).expect("Adak calculation should succeed");
+        assert_eq!(adak_out.western.traditional.unwrap().planetary_hours.day_ruler, "Saturn");
+        assert_eq!(adak_out.vedic.panchanga.vara_name, "Shanivara (Saturday)");
+        assert_eq!(adak_out.vedic.utc_offset_hours, -10.0);
     }
 }

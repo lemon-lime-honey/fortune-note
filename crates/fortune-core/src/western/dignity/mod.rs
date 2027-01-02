@@ -204,7 +204,7 @@ fn score_partile_aspects(
         let norm_other = raw_lon.rem_euclid(360.0);
         let other_sign = (norm_other / 30.0).floor() as u8 % 12;
         let other_deg = norm_other - (other_sign as f64 * 30.0);
-        if deg_int != other_deg.floor() as i32 && (sign_degree - other_deg).abs() > 1.0 {
+        if deg_int != other_deg.floor() as i32 {
             continue;
         }
         let sign_diff = (sign_index as i16 - other_sign as i16).rem_euclid(12) as u8;
@@ -389,5 +389,26 @@ mod tests {
         inp.fixed_star_conjunctions = &unqual_algol;
         let rep = calculate_planet_dignity_with_context(&inp);
         assert!(!rep.accidental_factors.iter().any(|f| f.contains("Algol")));
+    }
+
+    #[test]
+    fn test_partile_aspect_requires_same_integer_degree() {
+        let cross_degree = [("Jupiter", 120.0 + 16.2)];
+        let mut platic_inp = sample_input(ClassicalPlanet::Mars, 15.8, 0.5, 200.0);
+        platic_inp.other_planets = &cross_degree;
+        let platic_rep = calculate_planet_dignity_with_context(&platic_inp);
+        assert!(
+            !platic_rep.accidental_factors.iter().any(|f| f.contains("Partile Trine with Jupiter")),
+            "15.8° vs 16.2° crosses integer degree boundary and must not count as Partile"
+        );
+
+        let same_degree = [("Jupiter", 120.0 + 15.1)];
+        let mut partile_inp = sample_input(ClassicalPlanet::Mars, 15.8, 0.5, 200.0);
+        partile_inp.other_planets = &same_degree;
+        let partile_rep = calculate_planet_dignity_with_context(&partile_inp);
+        assert!(
+            partile_rep.accidental_factors.iter().any(|f| f.contains("Partile Trine with Jupiter (+4)")),
+            "15.8° vs 15.1° shares integer degree 15° and must count as Partile"
+        );
     }
 }

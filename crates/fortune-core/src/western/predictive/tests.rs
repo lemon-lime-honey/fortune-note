@@ -13,17 +13,21 @@ const SAMPLE_PLANETS: [(&str, f64); 9] = [
     ("Ketu", 10.0),
 ];
 
-#[test]
-fn test_predictive_suite() {
-    let natal = NatalPredictiveContext {
-        birth_dt: CalendarDateTime::new(1990, 5, 15, 14, 30, 0.0),
+fn sample_natal_context(birth_dt: CalendarDateTime) -> NatalPredictiveContext<'static> {
+    NatalPredictiveContext {
+        birth_dt,
         location: GeoCoordinate::new(37.5665, 126.9780),
         timezone_id: Some("Asia/Seoul"),
         ascendant: 180.0,
         midheaven: 90.0,
         planets: &SAMPLE_PLANETS,
         true_obliquity_deg: Some(23.44),
-    };
+    }
+}
+
+#[test]
+fn test_predictive_suite() {
+    let natal = sample_natal_context(CalendarDateTime::new(1990, 5, 15, 14, 30, 0.0));
     let target = PredictiveTarget {
         date: CalendarDate::new(2026, 5, 15),
         hour: Some(14),
@@ -160,4 +164,37 @@ fn test_planetary_return_and_transit_search() {
     assert!(!hits.is_empty());
     assert!(matches_natal_target("IC", "Cusp 4"));
     assert!(matches_natal_target("DSC", "Cusp 7"));
+}
+
+#[test]
+fn test_primary_directions_window_pre_birth_and_leap_day() {
+    let natal = sample_natal_context(CalendarDateTime::new(2000, 2, 29, 12, 0, 0.0));
+    let target_for = |y, m, d, sys| PredictiveTarget {
+        date: CalendarDate::new(y, m, d),
+        hour: Some(12),
+        minute: Some(0),
+        house_system: sys,
+    };
+
+    let suite = calculate_predictive_suite(&natal, target_for(2025, 3, 1, Some(HouseSystem::Regiomontanus)));
+    assert_eq!(suite.age, 25);
+    assert!(suite.secondary_progression.as_ref().unwrap().house_cusps.is_some());
+    assert!(!suite.primary_directions.is_empty());
+    for d in &suite.primary_directions {
+        assert!(
+            (d.realization_age - 25.0).abs() <= PRIMARY_DIRECTION_AGE_WINDOW_YEARS + 1e-9,
+            "Direction realization_age {} outside ±{} window around 25",
+            d.realization_age,
+            PRIMARY_DIRECTION_AGE_WINDOW_YEARS
+        );
+    }
+
+    let feb28 = calculate_predictive_suite(&natal, target_for(2025, 2, 28, Some(HouseSystem::WholeSign)));
+    assert_eq!(feb28.age, 24);
+    assert!((feb28.secondary_progression.unwrap().elapsed_tropical_years - 25.0).abs() < 1e-6);
+
+    let pre_birth = calculate_predictive_suite(&natal, target_for(1999, 8, 15, None));
+    assert_eq!(pre_birth.age, 0);
+    assert_eq!(pre_birth.solar_arc.arc_degrees, 0.0);
+    assert_eq!(pre_birth.secondary_progression.unwrap().elapsed_tropical_years, 0.0);
 }

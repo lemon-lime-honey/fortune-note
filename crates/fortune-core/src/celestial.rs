@@ -234,31 +234,62 @@ pub fn format_jd_utc_seconds(jd: f64) -> String {
 }
 
 /// Compute completed age and the year of the most recent birthday on or before `target`.
+/// When `target` precedes or equals `birth`, returns `(0, birth.year)`.
 pub fn completed_age(birth: CalendarDate, target: CalendarDate) -> (u32, i32) {
-    if (target.month, target.day) >= (birth.month, birth.day) {
-        ((target.year - birth.year).max(0) as u32, target.year)
-    } else {
-        ((target.year - birth.year - 1).max(0) as u32, target.year - 1)
+    if (target.year, target.month, target.day) <= (birth.year, birth.month, birth.day) {
+        return (0, birth.year);
     }
+    let had_birthday = (target.month, target.day) >= (birth.month, birth.day);
+    let raw_years = i64::from(target.year) - i64::from(birth.year) - i64::from(!had_birthday);
+    let age = raw_years.clamp(0, i64::from(u32::MAX)) as u32;
+    let last_bday_year = if had_birthday {
+        target.year
+    } else {
+        target.year.saturating_sub(1)
+    };
+    (age, last_bday_year)
 }
 
-/// Format an ecliptic longitude as `"<ZodiacSign> DD°MM'SS\""` with carry-safe arcsecond rounding.
+/// Round an intra-sign degree (`[0.0, 30.0)`) to 2 decimal places without rolling over to `30.00°`.
+#[inline]
+pub fn clamp_sign_degree_2dp(sign_degree: f64) -> f64 {
+    ((sign_degree * 100.0).round() / 100.0).clamp(0.0, 29.99)
+}
+
+/// Clamp `(year, month, day)` to a valid Gregorian calendar date (e.g., `2025-02-29` -> `2025-02-28`).
+pub fn clamp_calendar_day(year: i32, month: u32, day: u32) -> CalendarDate {
+    let clamped_month = month.clamp(1, 12);
+    let y64 = i64::from(year);
+    let is_leap = (y64.rem_euclid(4) == 0 && y64.rem_euclid(100) != 0) || y64.rem_euclid(400) == 0;
+    let max_day = match clamped_month {
+        2 => {
+            if is_leap {
+                29
+            } else {
+                28
+            }
+        }
+        4 | 6 | 9 | 11 => 30,
+        _ => 31,
+    };
+    CalendarDate::new(year, clamped_month, day.clamp(1, max_day))
+}
+
+/// Format an ecliptic longitude as `"<ZodiacSign> DD°MM'SS\""` without premature sign rollover.
 pub fn format_longitude_dms(longitude_deg: f64) -> String {
-    let total_arcsec = (longitude_deg.rem_euclid(360.0) * 3600.0).round() as u32 % (360 * 3600);
-    let sign_idx = ((total_arcsec / (30 * 3600)) % 12) as usize;
-    let rem_sec = total_arcsec % (30 * 3600);
+    let (sign_idx, sign_deg) = longitude_to_sign_and_degree(longitude_deg);
+    let rem_sec = ((sign_deg * 3600.0).round() as u32).min(30 * 3600 - 1);
     let d = rem_sec / 3600;
     let m = (rem_sec % 3600) / 60;
     let s = rem_sec % 60;
-    format!("{} {:02}°{:02}'{:02}\"", ZODIAC_SIGNS[sign_idx], d, m, s)
+    format!("{} {:02}°{:02}'{:02}\"", ZODIAC_SIGNS[sign_idx as usize], d, m, s)
 }
 
-/// Format an ecliptic longitude as `"<ZodiacSign> DD°MM'"` with carry-safe arcminute rounding.
+/// Format an ecliptic longitude as `"<ZodiacSign> DD°MM'"` without premature sign rollover.
 pub fn format_longitude_dm(longitude_deg: f64) -> String {
-    let total_arcmin = (longitude_deg.rem_euclid(360.0) * 60.0).round() as u32 % (360 * 60);
-    let sign_idx = ((total_arcmin / (30 * 60)) % 12) as usize;
-    let rem_min = total_arcmin % (30 * 60);
-    format!("{} {:02}°{:02}'", ZODIAC_SIGNS[sign_idx], rem_min / 60, rem_min % 60)
+    let (sign_idx, sign_deg) = longitude_to_sign_and_degree(longitude_deg);
+    let rem_min = ((sign_deg * 60.0).round() as u32).min(30 * 60 - 1);
+    format!("{} {:02}°{:02}'", ZODIAC_SIGNS[sign_idx as usize], rem_min / 60, rem_min % 60)
 }
 
 /// Normalize Vedic lunar node names (`Rahu`/`Ketu`) to canonical Western names.
@@ -277,4 +308,46 @@ pub fn matches_western_body(body_name: &str, query: &str) -> bool {
         || (body_name == "Ketu" && query.eq_ignore_ascii_case("South Node"))
         || (body_name == "North Node" && query.eq_ignore_ascii_case("Rahu"))
         || (body_name == "South Node" && query.eq_ignore_ascii_case("Ketu"))
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn test_cusp_ingress_never_rolls_into_next_sign_prematurely() {
+        assert_eq!(format_longitude_dm(29.996), "Aries 29°59'");
+        assert_eq!(format_longitude_dm(30.0), "Taurus 00°00'");
+        assert_eq!(format_longitude_dm(359.996), "Pisces 29°59'");
+        assert_eq!(format_longitude_dm(14.996), "Aries 15°00'");
+
+        assert_eq!(format_longitude_dms(29.99999), "Aries 29°59'59\"");
+        assert_eq!(format_longitude_dms(30.0), "Taurus 00°00'00\"");
+        assert_eq!(format_longitude_dms(359.99999), "Pisces 29°59'59\"");
+        assert_eq!(clamp_sign_degree_2dp(29.996), 29.99);
+        assert_eq!(clamp_sign_degree_2dp(12.345), 12.35);
+    }
+
+    #[test]
+    fn test_clamp_calendar_day_handles_leap_years() {
+        assert_eq!(clamp_calendar_day(2024, 2, 29), CalendarDate::new(2024, 2, 29));
+        assert_eq!(clamp_calendar_day(2025, 2, 29), CalendarDate::new(2025, 2, 28));
+        assert_eq!(clamp_calendar_day(1900, 2, 29), CalendarDate::new(1900, 2, 28));
+        assert_eq!(clamp_calendar_day(2000, 2, 29), CalendarDate::new(2000, 2, 29));
+    }
+
+    #[test]
+    fn test_completed_age_overflow_and_pre_birth_safety() {
+        let birth = CalendarDate::new(2000, 5, 15);
+        assert_eq!(completed_age(birth, CalendarDate::new(1999, 8, 20)), (0, 2000));
+        assert_eq!(completed_age(birth, CalendarDate::new(2000, 5, 15)), (0, 2000));
+        assert_eq!(completed_age(birth, CalendarDate::new(2000, 12, 1)), (0, 2000));
+        assert_eq!(completed_age(birth, CalendarDate::new(2001, 5, 14)), (0, 2000));
+        assert_eq!(completed_age(birth, CalendarDate::new(2001, 5, 15)), (1, 2001));
+
+        let min_birth = CalendarDate::new(i32::MIN, 6, 15);
+        let max_target = CalendarDate::new(i32::MAX, 6, 15);
+        assert_eq!(completed_age(min_birth, max_target), (u32::MAX, i32::MAX));
+        assert_eq!(completed_age(max_target, min_birth), (0, i32::MAX));
+    }
 }

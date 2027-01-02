@@ -32,6 +32,7 @@ pub struct AstroPlanetaryHoursInput {
     pub is_moon_voc: bool,
     pub is_moon_via_combusta: bool,
     pub is_horary: bool,
+    pub solar_date_offset_days: f64,
 }
 
 const CHALDEAN_ORDER: [ClassicalPlanet; 7] = [
@@ -90,8 +91,9 @@ pub fn calculate_astronomical_planetary_hours_with_mode(
     );
     let (is_daytime, fraction, day_shift) = day_night_fraction(horizon);
 
-    // Local solar noon JD rolls over at noon; +1.5 maps Julian Day to 0 = Sunday .. 6 = Saturday.
-    let base_weekday = ((horizon.local_noon_jd + 1.5).floor() as i64).rem_euclid(7);
+    // Shift solar noon JD into the observer's civil/LMT day before +1.5 weekday floor (0 = Sunday .. 6 = Saturday).
+    let local_civil_noon_jd = horizon.local_noon_jd + input.solar_date_offset_days;
+    let base_weekday = ((local_civil_noon_jd + 1.5).floor() as i64).rem_euclid(7);
     let astrological_weekday = (base_weekday + day_shift).rem_euclid(7) as u32;
 
     let mut report = calculate_planetary_hours(
@@ -241,6 +243,7 @@ mod tests {
             is_moon_voc: false,
             is_moon_via_combusta: false,
             is_horary: true,
+            solar_date_offset_days: ephem.solar_date_offset_days(),
         })
     }
 

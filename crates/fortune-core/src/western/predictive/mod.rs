@@ -16,7 +16,7 @@ pub mod transits;
 pub use crate::celestial::normalize_western_body_name;
 pub use primary_directions::{
     ascensional_difference, calculate_primary_directions, ecliptic_to_equatorial,
-    oblique_ascension, PrimaryDirectionContact,
+    oblique_ascension, PrimaryDirectionContact, PRIMARY_DIRECTION_AGE_WINDOW_YEARS,
 };
 pub use profection::{
     calculate_annual_profection, calculate_zodiacal_releasing, zr_sign_minor_years,
@@ -334,6 +334,20 @@ fn build_all_natal_points<'a>(natal: &NatalPredictiveContext<'a>) -> Vec<(&'a st
     pts
 }
 
+fn compute_natal_house_cusps(
+    natal: &NatalPredictiveContext<'_>,
+    h_sys: HouseSystem,
+    eps: f64,
+) -> [f64; 12] {
+    if matches!(h_sys, HouseSystem::WholeSign) {
+        let asc_sign = (natal.ascendant.rem_euclid(360.0) / 30.0).floor() as usize % 12;
+        core::array::from_fn(|h| ((asc_sign + h) % 12) as f64 * 30.0)
+    } else {
+        let (ramc, _) = ecliptic_to_equatorial(natal.midheaven, eps);
+        vedaksha::astro::houses::compute_houses(ramc, natal.location.latitude, eps, h_sys).cusps
+    }
+}
+
 /// Compute all 6 predictive techniques using default ephemeris options (`NodeMode::True`, `TrueLahiri`).
 pub fn calculate_predictive_suite(
     natal: &NatalPredictiveContext<'_>,
@@ -353,6 +367,10 @@ pub fn calculate_predictive_suite_with_options(
         .unwrap_or_else(|_| natal.birth_dt.date().to_julian_day());
     let all_natal_points = build_all_natal_points(natal);
     let birth_date = natal.birth_dt.date();
+    let h_sys = target.house_system.unwrap_or(HouseSystem::Regiomontanus);
+    let eps = natal.true_obliquity_deg.unwrap_or(MEAN_OBLIQUITY_J2000_DEG);
+    let natal_cusps = compute_natal_house_cusps(natal, h_sys, eps);
+
     let profection = calculate_annual_profection(birth_date, target.date, natal.ascendant, natal.planets);
     let solar_arc = progressions::calculate_solar_arc_detailed_from_birth_jd(
         birth_date, birth_utc_jd, target.date, natal.planets, &all_natal_points,
@@ -360,9 +378,11 @@ pub fn calculate_predictive_suite_with_options(
     let secondary_progression = calculate_secondary_progressions(
         natal.birth_dt, natal.location, target.date, &all_natal_points, natal.timezone_id,
     )
-    .ok();
-
-    let h_sys = target.house_system.unwrap_or(HouseSystem::Regiomontanus);
+    .ok()
+    .map(|mut sp| {
+        sp.house_cusps = Some(natal_cusps);
+        sp
+    });
     let (solar_return, planetary_returns) =
         compute_all_returns(natal, birth_utc_jd, target.date.year, &all_natal_points, h_sys);
 
@@ -377,9 +397,8 @@ pub fn calculate_predictive_suite_with_options(
     .unwrap_or_default();
 
     let (age, _) = completed_age(birth_date, target.date);
-    let eps = natal.true_obliquity_deg.unwrap_or(MEAN_OBLIQUITY_J2000_DEG);
     let primary_directions = calculate_primary_directions(
-        natal.planets, natal.ascendant, natal.midheaven, natal.location.latitude, eps, age as f64, PRIMARY_DIRECTION_MAX_ARC_DEG,
+        natal.planets, natal.ascendant, natal.midheaven, natal.location.latitude, eps, f64::from(age), PRIMARY_DIRECTION_MAX_ARC_DEG,
     );
 
     PredictiveSuite {

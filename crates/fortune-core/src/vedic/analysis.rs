@@ -236,7 +236,8 @@ pub(crate) fn compute_panchanga(
     } else {
         0i64
     };
-    let base_weekday = ((horizon.local_noon_jd + 0.5).floor() as i64).rem_euclid(7);
+    let local_civil_noon_jd = horizon.local_noon_jd + ephem.solar_date_offset_days();
+    let base_weekday = ((local_civil_noon_jd + 0.5).floor() as i64).rem_euclid(7);
     let weekday_idx = (base_weekday + day_shift).rem_euclid(7) as usize;
     let (vara_name, vara_lord) = VARA_META[weekday_idx];
 

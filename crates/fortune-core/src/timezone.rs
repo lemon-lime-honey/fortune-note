@@ -136,8 +136,14 @@ pub fn resolve_with_timezone(
     dt: CalendarDateTime,
     tz_id: &str,
 ) -> Result<TimezoneResolution, TimezoneError> {
-    let sec_u32 = dt.second.floor() as u32;
-    let nanos = ((dt.second - sec_u32 as f64) * 1e9).round() as u32;
+    if !dt.second.is_finite() || !(0.0..60.0).contains(&dt.second) {
+        return Err(TimezoneError::InvalidDateTime(format!(
+            "Invalid second: {}",
+            dt.second
+        )));
+    }
+    let sec_u32 = (dt.second.floor() as u32).min(59);
+    let nanos = (((dt.second - f64::from(sec_u32)) * 1e9).round() as u32).min(999_999_999);
 
     let naive_date = NaiveDate::from_ymd_opt(dt.year, dt.month, dt.day).ok_or_else(|| {
         TimezoneError::InvalidDateTime(format!("Invalid date: {:04}-{:02}-{:02}", dt.year, dt.month, dt.day))
@@ -288,5 +294,24 @@ mod tests {
             16,
             0,
         );
+    }
+
+    #[test]
+    fn test_sub_nanosecond_rounding_and_invalid_seconds() {
+        let near_next_sec = CalendarDateTime::new(2024, 2, 4, 17, 28, 12.999_999_999_9);
+        let res1 = resolve_with_timezone(near_next_sec, "Asia/Seoul").expect("12.9999999999s must succeed");
+        assert!(res1.utc_second >= 12.999_999_999 && res1.utc_second < 13.0);
+
+        let near_minute_end = CalendarDateTime::new(2024, 2, 4, 17, 28, 59.999_999_999_9);
+        let res2 = resolve_with_timezone(near_minute_end, "Asia/Seoul").expect("59.9999999999s must succeed");
+        assert!(res2.utc_second >= 59.999_999_999 && res2.utc_second < 60.0);
+
+        for invalid_sec in [-0.001, 60.0, f64::NAN, f64::INFINITY] {
+            let bad = CalendarDateTime::new(2024, 2, 4, 17, 28, invalid_sec);
+            assert!(matches!(
+                resolve_with_timezone(bad, "Asia/Seoul"),
+                Err(TimezoneError::InvalidDateTime(_))
+            ));
+        }
     }
 }

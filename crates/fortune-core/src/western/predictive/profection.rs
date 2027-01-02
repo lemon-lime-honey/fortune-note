@@ -1,7 +1,6 @@
 use serde::{Deserialize, Serialize};
-use vedaksha::ephem::julian::calendar_to_jd;
 
-use crate::celestial::{completed_age, CalendarDate};
+use crate::celestial::{clamp_calendar_day, completed_age, CalendarDate};
 use crate::western::dignity::DOMICILE_RULERS;
 use super::{normalize_western_body_name, ZODIAC_SIGNS};
 
@@ -157,7 +156,7 @@ pub fn calculate_annual_profection(
     let asc_sign = (natal_ascendant.rem_euclid(360.0) / 30.0).floor() as u8 % 12;
     let profected_sign_index = (asc_sign + shift_signs) % 12;
 
-    let jd_last_bday = calendar_to_jd(last_bday_year, birth_date.month, birth_date.day as f64);
+    let jd_last_bday = clamp_calendar_day(last_bday_year, birth_date.month, birth_date.day).to_julian_day();
     let jd_target = target_date.to_julian_day();
     let days_since_birthday = (jd_target - jd_last_bday).max(0.0);
 

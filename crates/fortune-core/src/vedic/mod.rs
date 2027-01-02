@@ -230,6 +230,8 @@ pub struct VedicChart {
     pub ayanamsha_name: String,
     #[serde(default)]
     pub ayanamsha_deg: f64,
+    #[serde(default)]
+    pub utc_offset_hours: f64,
 }
 
 fn default_ayanamsha_name() -> String {
@@ -322,5 +324,6 @@ pub fn calculate_vedic_with_options(
         planets,
         ayanamsha_name: ephem.ayanamsha.display_name().to_string(),
         ayanamsha_deg: ephem.true_ayanamsha_deg,
+        utc_offset_hours: ephem.utc_offset_hours.unwrap_or(0.0),
     }
 }
