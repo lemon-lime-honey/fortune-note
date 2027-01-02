@@ -3,6 +3,7 @@ package com.fortunenote.app.data
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import uniffi.fortune_backend.FortuneClient
+import uniffi.fortune_backend.fortuneValidateBackupJson
 
 interface ProfileCrudDataSource {
     suspend fun createProfile(request: CreateProfileRequest): Result<ProfileDto>
@@ -64,6 +65,7 @@ interface HoraryDataSource : HoraryCrudDataSource, HoraryCalculationDataSource
 
 interface BackupDataSource {
     suspend fun exportBackupJson(): Result<String>
+    suspend fun validateBackupPreview(jsonStr: String): Result<BackupPreview>
     suspend fun importBackupJson(jsonStr: String, replaceExisting: Boolean): Result<ImportSummaryDto>
 }
 
@@ -151,6 +153,19 @@ private class RustBackupDataSource(
 ) : BackupDataSource {
     override suspend fun exportBackupJson(): Result<String> =
         ioCatching { client.exportBackupJson() }
+
+    override suspend fun validateBackupPreview(jsonStr: String): Result<BackupPreview> =
+        ioCatching {
+            val preview = fortuneValidateBackupJson(jsonStr)
+            BackupPreview(
+                app = preview.app,
+                version = preview.version,
+                exportedAt = preview.exportedAt,
+                profileCount = preview.profileCount,
+                horaryCount = preview.horaryCount,
+                rawJson = jsonStr
+            )
+        }
 
     override suspend fun importBackupJson(
         jsonStr: String,

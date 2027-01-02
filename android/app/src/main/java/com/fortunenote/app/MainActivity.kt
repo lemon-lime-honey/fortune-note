@@ -70,7 +70,11 @@ private fun FortuneNavGraph(container: AppContainer, vm: FortuneViewModel) {
 
         composable("data_management") {
             val dataVm: DataManagementViewModel = viewModel(
-                factory = DataManagementViewModel.factory(container.backup, container.backupFileGateway)
+                factory = DataManagementViewModel.factory(
+                    backupDataSource = container.backup,
+                    fileGateway = container.backupFileGateway,
+                    messages = container.backupUiMessages
+                )
             )
             DataManagementScreen(
                 profileCount = homeState.allProfiles.size,

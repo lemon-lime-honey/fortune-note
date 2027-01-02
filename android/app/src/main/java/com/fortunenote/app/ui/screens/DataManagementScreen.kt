@@ -1,5 +1,8 @@
 package com.fortunenote.app.ui.screens
 
+import android.content.Context
+import android.content.Intent
+import android.net.Uri
 import android.widget.Toast
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
@@ -26,8 +29,8 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.fortunenote.app.R
+import com.fortunenote.app.data.BackupDocumentRef
 import com.fortunenote.app.data.BackupPreview
-import com.fortunenote.app.data.launchBackupShareSheet
 import com.fortunenote.app.ui.DataManagementViewModel
 import com.fortunenote.app.ui.theme.AstroTheme
 
@@ -48,8 +51,8 @@ fun DataManagementScreen(
         contract = ActivityResultContracts.CreateDocument("application/json")
     ) { uri ->
         if (uri == null) return@rememberLauncherForActivityResult
-        viewModel.exportToUri(
-            destinationUri = uri,
+        viewModel.exportToDocument(
+            destination = BackupDocumentRef(uri.toString()),
             onSaved = { Toast.makeText(context, context.getString(R.string.data_mgmt_saved_toast), Toast.LENGTH_SHORT).show() },
             onError = { msg -> Toast.makeText(context, msg, Toast.LENGTH_LONG).show() }
         )
@@ -59,8 +62,8 @@ fun DataManagementScreen(
         contract = ActivityResultContracts.OpenDocument()
     ) { uri ->
         if (uri == null) return@rememberLauncherForActivityResult
-        viewModel.inspectImportUri(
-            sourceUri = uri,
+        viewModel.inspectImportDocument(
+            source = BackupDocumentRef(uri.toString()),
             onError = { msg -> Toast.makeText(context, msg, Toast.LENGTH_LONG).show() }
         )
     }
@@ -92,7 +95,7 @@ fun DataManagementScreen(
                 isProcessing = state.isProcessing,
                 onShareBackup = {
                     viewModel.shareBackup(
-                        onReadyToShare = { uri -> launchBackupShareSheet(context, uri) },
+                        onReadyToShare = { doc -> launchBackupShareSheet(context, doc) },
                         onError = { msg -> Toast.makeText(context, msg, Toast.LENGTH_LONG).show() }
                     )
                 },
@@ -308,4 +311,15 @@ private fun RestorePreviewDialog(
         },
         containerColor = colors.background
     )
+}
+
+private fun launchBackupShareSheet(context: Context, document: BackupDocumentRef) {
+    val fileUri = Uri.parse(document.uriString)
+    val intent = Intent(Intent.ACTION_SEND).apply {
+        type = "application/json"
+        putExtra(Intent.EXTRA_STREAM, fileUri)
+        putExtra(Intent.EXTRA_SUBJECT, context.getString(R.string.backup_share_subject))
+        addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+    }
+    context.startActivity(Intent.createChooser(intent, context.getString(R.string.backup_share_chooser_title)))
 }

@@ -1,11 +1,10 @@
 package com.fortunenote.app.ui
 
-import android.net.Uri
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.viewModelScope
 import com.fortunenote.app.data.BackupDataSource
-import com.fortunenote.app.data.BackupErrorKind
+import com.fortunenote.app.data.BackupDocumentRef
 import com.fortunenote.app.data.BackupFileGateway
 import com.fortunenote.app.data.BackupPreview
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -13,6 +12,15 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
+
+data class BackupUiMessages(
+    val saveFailed: String,
+    val exportFailed: String,
+    val verifyFailed: String,
+    val restoreFailed: String,
+    val unknownTimestamp: String,
+    val formatRestoreSuccess: (importedProfiles: Int, importedHorary: Int) -> String
+)
 
 data class DataManagementUiState(
     val isProcessing: Boolean = false,
@@ -23,7 +31,8 @@ data class DataManagementUiState(
 
 class DataManagementViewModel(
     private val backupDataSource: BackupDataSource,
-    private val fileGateway: BackupFileGateway
+    private val fileGateway: BackupFileGateway,
+    private val messages: BackupUiMessages
 ) : ViewModel() {
     private val _state = MutableStateFlow(DataManagementUiState())
     val state: StateFlow<DataManagementUiState> = _state.asStateFlow()
@@ -38,8 +47,8 @@ class DataManagementViewModel(
         _state.update { it.copy(showPreviewDialog = false) }
     }
 
-    fun exportToUri(
-        destinationUri: Uri,
+    fun exportToDocument(
+        destination: BackupDocumentRef,
         onSaved: () -> Unit,
         onError: (String) -> Unit
     ) {
@@ -47,55 +56,56 @@ class DataManagementViewModel(
             _state.update { it.copy(isProcessing = true) }
             backupDataSource.exportBackupJson()
                 .onSuccess { jsonStr ->
-                    fileGateway.saveToUri(destinationUri, jsonStr)
+                    fileGateway.writeDocument(destination, jsonStr)
                         .onSuccess { onSaved() }
-                        .onFailure { err ->
-                            onError(err.localizedMessage ?: fileGateway.fallbackError(BackupErrorKind.SAVE))
-                        }
+                        .onFailure { err -> onError(err.localizedMessage ?: messages.saveFailed) }
                 }
-                .onFailure { err ->
-                    onError(err.localizedMessage ?: fileGateway.fallbackError(BackupErrorKind.EXPORT))
-                }
+                .onFailure { err -> onError(err.localizedMessage ?: messages.exportFailed) }
             _state.update { it.copy(isProcessing = false) }
         }
     }
 
     fun shareBackup(
-        onReadyToShare: (Uri) -> Unit,
+        onReadyToShare: (BackupDocumentRef) -> Unit,
         onError: (String) -> Unit
     ) {
         viewModelScope.launch {
             _state.update { it.copy(isProcessing = true) }
             backupDataSource.exportBackupJson()
                 .onSuccess { jsonStr ->
-                    fileGateway.createShareUri(jsonStr)
+                    fileGateway.createShareDocument(jsonStr)
                         .onSuccess(onReadyToShare)
-                        .onFailure { err ->
-                            onError(err.localizedMessage ?: fileGateway.fallbackError(BackupErrorKind.EXPORT))
-                        }
+                        .onFailure { err -> onError(err.localizedMessage ?: messages.exportFailed) }
                 }
-                .onFailure { err ->
-                    onError(err.localizedMessage ?: fileGateway.fallbackError(BackupErrorKind.EXPORT))
-                }
+                .onFailure { err -> onError(err.localizedMessage ?: messages.exportFailed) }
             _state.update { it.copy(isProcessing = false) }
         }
     }
 
-    fun inspectImportUri(
-        sourceUri: Uri,
+    fun inspectImportDocument(
+        source: BackupDocumentRef,
         onError: (String) -> Unit
     ) {
         viewModelScope.launch {
             _state.update { it.copy(isProcessing = true) }
-            fileGateway.readAndValidatePreview(sourceUri)
+            val previewResult = fileGateway.readDocument(source).fold(
+                onSuccess = { rawJson -> backupDataSource.validateBackupPreview(rawJson) },
+                onFailure = { err -> Result.failure(err) }
+            )
+            previewResult
                 .onSuccess { preview ->
+                    val normalizedPreview = if (preview.exportedAt.isBlank()) {
+                        preview.copy(exportedAt = messages.unknownTimestamp)
+                    } else {
+                        preview
+                    }
                     _state.update {
-                        it.copy(isProcessing = false, previewData = preview, showPreviewDialog = true)
+                        it.copy(isProcessing = false, previewData = normalizedPreview, showPreviewDialog = true)
                     }
                 }
                 .onFailure { err ->
                     _state.update { it.copy(isProcessing = false) }
-                    onError(err.localizedMessage ?: fileGateway.fallbackError(BackupErrorKind.VERIFY))
+                    onError(err.localizedMessage ?: messages.verifyFailed)
                 }
         }
     }
@@ -111,13 +121,11 @@ class DataManagementViewModel(
             backupDataSource.importBackupJson(preview.rawJson, current.replaceExisting)
                 .onSuccess { summary ->
                     _state.update { it.copy(isProcessing = false, previewData = null) }
-                    onRestored(
-                        fileGateway.formatRestoreSuccess(summary.importedProfiles, summary.importedHorary)
-                    )
+                    onRestored(messages.formatRestoreSuccess(summary.importedProfiles, summary.importedHorary))
                 }
                 .onFailure { err ->
                     _state.update { it.copy(isProcessing = false) }
-                    onError(err.localizedMessage ?: fileGateway.fallbackError(BackupErrorKind.RESTORE))
+                    onError(err.localizedMessage ?: messages.restoreFailed)
                 }
         }
     }
@@ -125,8 +133,9 @@ class DataManagementViewModel(
     companion object {
         fun factory(
             backupDataSource: BackupDataSource,
-            fileGateway: BackupFileGateway
+            fileGateway: BackupFileGateway,
+            messages: BackupUiMessages
         ): ViewModelProvider.Factory =
-            singleViewModelFactory { DataManagementViewModel(backupDataSource, fileGateway) }
+            singleViewModelFactory { DataManagementViewModel(backupDataSource, fileGateway, messages) }
     }
 }
