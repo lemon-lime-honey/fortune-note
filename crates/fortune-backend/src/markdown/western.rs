@@ -170,9 +170,17 @@ fn append_hellenistic_details(
     house_system: WesternHouseSystem,
     opts: WesternMarkdownOptions,
 ) {
+    let has_any = opts.include_dignities
+        || opts.include_parts
+        || opts.include_dynamic_aspects
+        || opts.include_moon
+        || opts.include_stars;
+    if !has_any {
+        return;
+    }
     let mut body = String::new();
+    append_hellenistic_angles(&mut body, h);
     if opts.include_dignities {
-        append_hellenistic_angles(&mut body, h);
         append_hellenistic_conditions_table(&mut body, h);
     }
     if opts.include_parts {

@@ -288,11 +288,8 @@ fn test_selective_saju_and_vedic_markdown_invariants() {
     assert!(!d9_block.contains('°'), "Non-D1 Vargas must not render artificial degree values: {}", d9_block);
 }
 
-#[test]
-fn test_selective_western_markdown_invariants() {
-    let (service, p) = init_service_with_profile("서양선택검증", "female", Some("Asia/Seoul"));
-
-    let mut west_opts = crate::markdown::WesternMarkdownOptions {
+fn minimal_western_markdown_opts() -> crate::markdown::WesternMarkdownOptions {
+    crate::markdown::WesternMarkdownOptions {
         include_meta: false,
         include_planets: true,
         include_aspects: false,
@@ -301,13 +298,21 @@ fn test_selective_western_markdown_invariants() {
         include_hours: false,
         include_dynamic_aspects: false,
         include_receptions: false,
-        include_stars: true,
+        include_stars: false,
         include_parts: false,
         include_profection: false,
         include_returns: false,
         include_progressions: false,
         include_transits_directions: false,
-    };
+    }
+}
+
+#[test]
+fn test_selective_western_markdown_invariants() {
+    let (service, p) = init_service_with_profile("서양선택검증", "female", Some("Asia/Seoul"));
+
+    let mut west_opts = minimal_western_markdown_opts();
+    west_opts.include_stars = true;
     let west_sel = service
         .export_profile_western_markdown_with_options(
             &p.id,
@@ -334,6 +339,31 @@ fn test_selective_western_markdown_invariants() {
     assert!(west_pred.contains("Annual Profection"));
     assert!(west_pred.contains("Target: 2026-10-25 23:45"));
     assert!(!west_pred.contains("Solar Arc Directions"));
+}
+
+#[test]
+fn test_hellenistic_selective_angles_without_dignities() {
+    let (service, p) = init_service_with_profile("헬레니즘각도복원", "female", Some("Asia/Seoul"));
+    let mut opts = minimal_western_markdown_opts();
+    let export_ws = |o| {
+        service
+            .export_profile_western_markdown_with_options(
+                &p.id,
+                Some(fortune_core::WesternHouseSystem::WholeSign),
+                o,
+                None,
+            )
+            .unwrap()
+    };
+
+    assert!(!export_ws(opts).contains("Hellenistic Traditional Analysis"));
+
+    opts.include_parts = true;
+    let lots_only = export_ws(opts);
+    assert!(lots_only.contains("Hellenistic Traditional Analysis (Whole Sign)"));
+    assert!(lots_only.contains("Independent Angles & Planetary Action Points"));
+    assert!(lots_only.contains("Hellenistic Lots (Vettius Valens)"));
+    assert!(!lots_only.contains("Qualitative Planet Conditions"));
 }
 
 #[test]
