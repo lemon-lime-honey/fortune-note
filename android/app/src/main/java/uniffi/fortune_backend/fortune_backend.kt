@@ -727,6 +727,8 @@ internal object IntegrityCheckingUniffiLib {
     ): Int
     external fun uniffi_fortune_backend_checksum_method_fortuneclient_export_horary_western_markdown(
     ): Int
+    external fun uniffi_fortune_backend_checksum_method_fortuneclient_export_horary_western_markdown_with_house(
+    ): Int
     external fun uniffi_fortune_backend_checksum_method_fortuneclient_export_prashna_vedic_markdown(
     ): Int
     external fun uniffi_fortune_backend_checksum_method_fortuneclient_get_horary(
@@ -819,6 +821,8 @@ internal object UniffiLib {
     ): Byte
     external fun uniffi_fortune_backend_fn_method_fortuneclient_export_horary_western_markdown(`ptr`: Long,`id`: RustBuffer.ByValue,uniffi_out_err: UniffiRustCallStatus, 
     ): RustBuffer.ByValue
+    external fun uniffi_fortune_backend_fn_method_fortuneclient_export_horary_western_markdown_with_house(`ptr`: Long,`id`: RustBuffer.ByValue,`houseSystem`: RustBuffer.ByValue,uniffi_out_err: UniffiRustCallStatus, 
+    ): RustBuffer.ByValue
     external fun uniffi_fortune_backend_fn_method_fortuneclient_export_prashna_vedic_markdown(`ptr`: Long,`id`: RustBuffer.ByValue,uniffi_out_err: UniffiRustCallStatus, 
     ): RustBuffer.ByValue
     external fun uniffi_fortune_backend_fn_method_fortuneclient_get_horary(`ptr`: Long,`id`: RustBuffer.ByValue,uniffi_out_err: UniffiRustCallStatus, 
@@ -837,7 +841,7 @@ internal object UniffiLib {
     ): RustBuffer.ByValue
     external fun uniffi_fortune_backend_fn_method_fortuneclient_export_profile_western_markdown(`ptr`: Long,`id`: RustBuffer.ByValue,`houseSystem`: RustBuffer.ByValue,uniffi_out_err: UniffiRustCallStatus, 
     ): RustBuffer.ByValue
-    external fun uniffi_fortune_backend_fn_method_fortuneclient_export_profile_western_markdown_selective(`ptr`: Long,`id`: RustBuffer.ByValue,`houseSystem`: RustBuffer.ByValue,`targetDate`: RustBuffer.ByValue,`options`: RustBuffer.ByValue,uniffi_out_err: UniffiRustCallStatus, 
+    external fun uniffi_fortune_backend_fn_method_fortuneclient_export_profile_western_markdown_selective(`ptr`: Long,`id`: RustBuffer.ByValue,`houseSystem`: RustBuffer.ByValue,`predictiveTarget`: RustBuffer.ByValue,`options`: RustBuffer.ByValue,uniffi_out_err: UniffiRustCallStatus, 
     ): RustBuffer.ByValue
     external fun uniffi_fortune_backend_fn_method_fortuneclient_calculate_annual_profection(`ptr`: Long,`request`: RustBuffer.ByValue,uniffi_out_err: UniffiRustCallStatus, 
     ): RustBuffer.ByValue
@@ -1071,6 +1075,9 @@ private fun uniffiCheckApiChecksums(lib: IntegrityCheckingUniffiLib) {
     if ((lib.uniffi_fortune_backend_checksum_method_fortuneclient_export_horary_western_markdown() and 0xFFFF) != 42859) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
+    if ((lib.uniffi_fortune_backend_checksum_method_fortuneclient_export_horary_western_markdown_with_house() and 0xFFFF) != 56973) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
     if ((lib.uniffi_fortune_backend_checksum_method_fortuneclient_export_prashna_vedic_markdown() and 0xFFFF) != 6064) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
@@ -1098,7 +1105,7 @@ private fun uniffiCheckApiChecksums(lib: IntegrityCheckingUniffiLib) {
     if ((lib.uniffi_fortune_backend_checksum_method_fortuneclient_export_profile_western_markdown() and 0xFFFF) != 15568) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
-    if ((lib.uniffi_fortune_backend_checksum_method_fortuneclient_export_profile_western_markdown_selective() and 0xFFFF) != 21798) {
+    if ((lib.uniffi_fortune_backend_checksum_method_fortuneclient_export_profile_western_markdown_selective() and 0xFFFF) != 4609) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
     if ((lib.uniffi_fortune_backend_checksum_method_fortuneclient_calculate_annual_profection() and 0xFFFF) != 22795) {
@@ -1537,6 +1544,8 @@ public interface FortuneClientInterface {
     
     fun `exportHoraryWesternMarkdown`(`id`: kotlin.String): kotlin.String
     
+    fun `exportHoraryWesternMarkdownWithHouse`(`id`: kotlin.String, `houseSystem`: FfiWesternHouseSystem?): kotlin.String
+    
     fun `exportPrashnaVedicMarkdown`(`id`: kotlin.String): kotlin.String
     
     fun `getHorary`(`id`: kotlin.String): FfiHoraryQuestion?
@@ -1555,7 +1564,7 @@ public interface FortuneClientInterface {
     
     fun `exportProfileWesternMarkdown`(`id`: kotlin.String, `houseSystem`: FfiWesternHouseSystem?): kotlin.String
     
-    fun `exportProfileWesternMarkdownSelective`(`id`: kotlin.String, `houseSystem`: FfiWesternHouseSystem?, `targetDate`: FfiCalendarDate?, `options`: FfiWesternMarkdownOptions): kotlin.String
+    fun `exportProfileWesternMarkdownSelective`(`id`: kotlin.String, `houseSystem`: FfiWesternHouseSystem?, `predictiveTarget`: FfiPredictiveSuiteRequest?, `options`: FfiWesternMarkdownOptions): kotlin.String
     
     fun `calculateAnnualProfection`(`request`: FfiProfectionRequest): FfiAnnualProfection
     
@@ -1950,6 +1959,22 @@ open class FortuneClient: Disposable, AutoCloseable, FortuneClientInterface
     
 
     
+    @Throws(FortuneBackendFfiException::class)override fun `exportHoraryWesternMarkdownWithHouse`(`id`: kotlin.String, `houseSystem`: FfiWesternHouseSystem?): kotlin.String {
+            return FfiConverterString.lift(
+    callWithHandle {
+    uniffiRustCallWithError(FortuneBackendFfiException) { _status ->
+    UniffiLib.uniffi_fortune_backend_fn_method_fortuneclient_export_horary_western_markdown_with_house(
+        it,
+        
+        FfiConverterString.lower(`id`),
+        FfiConverterOptionalTypeFfiWesternHouseSystem.lower(`houseSystem`),_status)
+}
+    }
+    )
+    }
+    
+
+    
     @Throws(FortuneBackendFfiException::class)override fun `exportPrashnaVedicMarkdown`(`id`: kotlin.String): kotlin.String {
             return FfiConverterString.lift(
     callWithHandle {
@@ -2090,7 +2115,7 @@ open class FortuneClient: Disposable, AutoCloseable, FortuneClientInterface
     
 
     
-    @Throws(FortuneBackendFfiException::class)override fun `exportProfileWesternMarkdownSelective`(`id`: kotlin.String, `houseSystem`: FfiWesternHouseSystem?, `targetDate`: FfiCalendarDate?, `options`: FfiWesternMarkdownOptions): kotlin.String {
+    @Throws(FortuneBackendFfiException::class)override fun `exportProfileWesternMarkdownSelective`(`id`: kotlin.String, `houseSystem`: FfiWesternHouseSystem?, `predictiveTarget`: FfiPredictiveSuiteRequest?, `options`: FfiWesternMarkdownOptions): kotlin.String {
             return FfiConverterString.lift(
     callWithHandle {
     uniffiRustCallWithError(FortuneBackendFfiException) { _status ->
@@ -2099,7 +2124,7 @@ open class FortuneClient: Disposable, AutoCloseable, FortuneClientInterface
         
         FfiConverterString.lower(`id`),
         FfiConverterOptionalTypeFfiWesternHouseSystem.lower(`houseSystem`),
-        FfiConverterOptionalTypeFfiCalendarDate.lower(`targetDate`),
+        FfiConverterOptionalTypeFfiPredictiveSuiteRequest.lower(`predictiveTarget`),
         FfiConverterTypeFfiWesternMarkdownOptions.lower(`options`),_status)
 }
     }
@@ -7298,38 +7323,6 @@ public object FfiConverterOptionalString: FfiConverterRustBuffer<kotlin.String?>
 /**
  * @suppress
  */
-public object FfiConverterOptionalTypeFfiCalendarDate: FfiConverterRustBuffer<FfiCalendarDate?> {
-    override fun read(buf: ByteBuffer): FfiCalendarDate? {
-        if (buf.get().toInt() == 0) {
-            return null
-        }
-        return FfiConverterTypeFfiCalendarDate.read(buf)
-    }
-
-    override fun allocationSize(value: FfiCalendarDate?): ULong {
-        if (value == null) {
-            return 1UL
-        } else {
-            return 1UL + FfiConverterTypeFfiCalendarDate.allocationSize(value)
-        }
-    }
-
-    override fun write(value: FfiCalendarDate?, buf: ByteBuffer) {
-        if (value == null) {
-            buf.put(0)
-        } else {
-            buf.put(1)
-            FfiConverterTypeFfiCalendarDate.write(value, buf)
-        }
-    }
-}
-
-
-
-
-/**
- * @suppress
- */
 public object FfiConverterOptionalTypeFfiHellenisticData: FfiConverterRustBuffer<FfiHellenisticData?> {
     override fun read(buf: ByteBuffer): FfiHellenisticData? {
         if (buf.get().toInt() == 0) {
@@ -7384,6 +7377,38 @@ public object FfiConverterOptionalTypeFfiHoraryQuestion: FfiConverterRustBuffer<
         } else {
             buf.put(1)
             FfiConverterTypeFfiHoraryQuestion.write(value, buf)
+        }
+    }
+}
+
+
+
+
+/**
+ * @suppress
+ */
+public object FfiConverterOptionalTypeFfiPredictiveSuiteRequest: FfiConverterRustBuffer<FfiPredictiveSuiteRequest?> {
+    override fun read(buf: ByteBuffer): FfiPredictiveSuiteRequest? {
+        if (buf.get().toInt() == 0) {
+            return null
+        }
+        return FfiConverterTypeFfiPredictiveSuiteRequest.read(buf)
+    }
+
+    override fun allocationSize(value: FfiPredictiveSuiteRequest?): ULong {
+        if (value == null) {
+            return 1UL
+        } else {
+            return 1UL + FfiConverterTypeFfiPredictiveSuiteRequest.allocationSize(value)
+        }
+    }
+
+    override fun write(value: FfiPredictiveSuiteRequest?, buf: ByteBuffer) {
+        if (value == null) {
+            buf.put(0)
+        } else {
+            buf.put(1)
+            FfiConverterTypeFfiPredictiveSuiteRequest.write(value, buf)
         }
     }
 }

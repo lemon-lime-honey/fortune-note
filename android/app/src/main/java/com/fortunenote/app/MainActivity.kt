@@ -144,8 +144,7 @@ private fun DataManagementRoute(nav: NavGraphContext, homeState: FortuneHomeUiSt
         viewModel = dataVm,
         onBack = { nav.navController.popBackStack() },
         onDataRestored = {
-            nav.vm.refreshAll()
-            nav.navController.popBackStack()
+            nav.vm.refreshAll(onComplete = { nav.navController.popBackStack() })
         }
     )
 }

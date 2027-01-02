@@ -134,18 +134,15 @@ fun formatDegMin(degInSign: Double): String {
     return String.format(Locale.US, "%02d°%02d'", d, m)
 }
 
-fun formatLongitudeSignDeg(longitude: Double): String {
-    val norm = ((longitude % 360.0) + 360.0) % 360.0
-    val totalMinutes = kotlin.math.round(norm * 60.0).toInt() % (360 * 60)
-    val signIdx = (totalMinutes / (30 * 60)) % 12
-    val remMin = totalMinutes % (30 * 60)
-    return String.format(Locale.US, "%s %02d°%02d'", signCode(signIdx), remMin / 60, remMin % 60)
-}
+fun formatSignAndDeg(signIndex: Int, degInSign: Double): String =
+    "${signCode(signIndex)} ${formatDegMin(degInSign)}"
 
-fun formatSignAndDeg(signIndex: Int, degInSign: Double): String {
-    val baseSign = ((signIndex % 12) + 12) % 12
-    val normDeg = ((degInSign % 30.0) + 30.0) % 30.0
-    return formatLongitudeSignDeg(baseSign * 30.0 + normDeg)
+fun formatLongitudeSignDeg(longitude: Double): String {
+    var norm = ((longitude % 360.0) + 360.0) % 360.0
+    if (360.0 - norm < 1e-12) norm = 0.0
+    val signIdx = (norm / 30.0).toInt().coerceIn(0, 11)
+    val degInSign = (norm - signIdx * 30.0).coerceIn(0.0, 30.0 - 1e-12)
+    return formatSignAndDeg(signIdx, degInSign)
 }
 
 fun formatOrb(orb: Double): String = String.format(Locale.US, "%04.2f°", abs(orb))

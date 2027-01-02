@@ -3,7 +3,6 @@ package com.fortunenote.app.ui
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.viewModelScope
-import com.fortunenote.app.data.CalendarDateDto
 import com.fortunenote.app.data.PredictiveSuiteData
 import com.fortunenote.app.data.PredictiveSuiteRequestDto
 import com.fortunenote.app.data.ProfileCalculationDataSource
@@ -108,6 +107,7 @@ class ProfileDetailViewModel(
 
     fun exportSelectiveMarkdown(
         houseSystem: WesternHouseSystemDto?,
+        predictiveTarget: PredictiveSuiteRequestDto?,
         selection: DomainCopySelection,
         fallbackError: String,
         onSuccess: (String) -> Unit,
@@ -128,13 +128,11 @@ class ProfileDetailViewModel(
                     )
                 )
                 is DomainCopySelection.Western -> {
-                    val targetDate = current.predictive.data?.let {
-                        CalendarDateDto(year = it.targetYear, month = it.targetMonth, day = it.targetDay)
-                    }
+                    val hasTarget = predictiveTarget != null
                     markdownExporter.exportWesternMarkdownSelective(
                         id = profileId,
                         houseSystem = houseSystem,
-                        targetDate = targetDate,
+                        predictiveTarget = predictiveTarget,
                         options = WesternMarkdownOptionsDto(
                             includeMeta = selection.includeMeta,
                             includePlanets = selection.includePlanets,
@@ -146,10 +144,10 @@ class ProfileDetailViewModel(
                             includeReceptions = selection.includeReceptions,
                             includeStars = selection.includeStars,
                             includeParts = selection.includeParts,
-                            includeProfection = selection.includeProfection && targetDate != null,
-                            includeReturns = selection.includeReturns && targetDate != null,
-                            includeProgressions = selection.includeProgressions && targetDate != null,
-                            includeTransitsDirections = selection.includeTransitsDirections && targetDate != null
+                            includeProfection = selection.includeProfection && hasTarget,
+                            includeReturns = selection.includeReturns && hasTarget,
+                            includeProgressions = selection.includeProgressions && hasTarget,
+                            includeTransitsDirections = selection.includeTransitsDirections && hasTarget
                         )
                     )
                 }

@@ -49,6 +49,12 @@ import kotlin.math.abs
 private fun formatCoordInput(value: Double?): String =
     value?.let { String.format(Locale.US, "%.4f", it) }.orEmpty()
 
+private fun syncCoordText(currentText: String, target: Double?, keepDraft: Boolean): String {
+    if (target == null) return if (keepDraft) currentText else ""
+    val current = currentText.trim().toDoubleOrNull()
+    return if (current == null || abs(current - target) > 1e-6) formatCoordInput(target) else currentText
+}
+
 private class LocationCoordinateDraftState(
     initialLat: Double?,
     initialLon: Double?
@@ -68,21 +74,11 @@ private class LocationCoordinateDraftState(
         get() = !showManualEdit || (parsedLat != null && parsedLon != null)
 
     fun syncLatitude(latitude: Double?) {
-        if (latitude != null) {
-            val current = latStr.trim().toDoubleOrNull()
-            if (current == null || abs(current - latitude) > 1e-6) {
-                latStr = formatCoordInput(latitude)
-            }
-        }
+        latStr = syncCoordText(latStr, latitude, showManualEdit)
     }
 
     fun syncLongitude(longitude: Double?) {
-        if (longitude != null) {
-            val current = lonStr.trim().toDoubleOrNull()
-            if (current == null || abs(current - longitude) > 1e-6) {
-                lonStr = formatCoordInput(longitude)
-            }
-        }
+        lonStr = syncCoordText(lonStr, longitude, showManualEdit)
     }
 
     fun toggleManualEdit(latitude: Double?, longitude: Double?) {
@@ -93,18 +89,20 @@ private class LocationCoordinateDraftState(
         }
     }
 
-    fun updateLat(filtered: String, fallbackLon: Double?, onLocationChanged: (Double, Double) -> Unit) {
-        latStr = filtered
-        val validLat = filtered.toDoubleOrNull()?.takeIf { it in -90.0..90.0 }
-        val validLon = parsedLon ?: fallbackLon
-        if (validLat != null && validLon != null) onLocationChanged(validLat, validLon)
+    private fun notifyIfBothValid(onLocationChanged: (Double, Double) -> Unit) {
+        val validLat = parsedLat ?: return
+        val validLon = parsedLon ?: return
+        onLocationChanged(validLat, validLon)
     }
 
-    fun updateLon(filtered: String, fallbackLat: Double?, onLocationChanged: (Double, Double) -> Unit) {
+    fun updateLat(filtered: String, onLocationChanged: (Double, Double) -> Unit) {
+        latStr = filtered
+        notifyIfBothValid(onLocationChanged)
+    }
+
+    fun updateLon(filtered: String, onLocationChanged: (Double, Double) -> Unit) {
         lonStr = filtered
-        val validLon = filtered.toDoubleOrNull()?.takeIf { it in -180.0..180.0 }
-        val validLat = parsedLat ?: fallbackLat
-        if (validLat != null && validLon != null) onLocationChanged(validLat, validLon)
+        notifyIfBothValid(onLocationChanged)
     }
 }
 
@@ -208,8 +206,8 @@ private fun LocationPickerCard(
                     lonStr = draft.lonStr,
                     isLatInvalid = draft.parsedLat == null,
                     isLonInvalid = draft.parsedLon == null,
-                    onLatChange = { filtered -> draft.updateLat(filtered, longitude, onLocationChanged) },
-                    onLonChange = { filtered -> draft.updateLon(filtered, latitude, onLocationChanged) }
+                    onLatChange = { filtered -> draft.updateLat(filtered, onLocationChanged) },
+                    onLonChange = { filtered -> draft.updateLon(filtered, onLocationChanged) }
                 )
             }
         }

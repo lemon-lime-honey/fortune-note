@@ -15,6 +15,8 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 
 data class FortuneHomeUiState(
     val allProfiles: List<ProfileDto> = emptyList(),
@@ -31,6 +33,7 @@ class FortuneViewModel(
     private val allProfilesFlow = MutableStateFlow<List<ProfileDto>>(emptyList())
     private val horaryListFlow = MutableStateFlow<List<HoraryDto>>(emptyList())
     private val searchQueryFlow = MutableStateFlow("")
+    private val refreshMutex = Mutex()
 
     val homeState: StateFlow<FortuneHomeUiState> = combine(
         allProfilesFlow,
@@ -72,14 +75,21 @@ class FortuneViewModel(
         refreshAll()
     }
 
-    fun refreshAll() {
-        viewModelScope.launch {
+    suspend fun refreshAllAwait() {
+        refreshMutex.withLock {
             profileCrud.listProfiles().onSuccess { profiles ->
                 allProfilesFlow.value = profiles
             }
             horaryCrud.listHorary().onSuccess { horaries ->
                 horaryListFlow.value = horaries
             }
+        }
+    }
+
+    fun refreshAll(onComplete: (() -> Unit)? = null) {
+        viewModelScope.launch {
+            refreshAllAwait()
+            onComplete?.invoke()
         }
     }
 
@@ -126,7 +136,7 @@ class FortuneViewModel(
         viewModelScope.launch {
             action()
                 .onSuccess {
-                    refreshAll()
+                    refreshAllAwait()
                     onSuccess()
                 }
                 .onFailure { err ->

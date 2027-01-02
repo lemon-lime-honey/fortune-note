@@ -4,6 +4,7 @@ import android.content.Context
 import android.location.Address
 import android.location.Geocoder
 import android.os.Build
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.suspendCancellableCoroutine
 import java.util.Locale
 import kotlin.coroutines.resume
@@ -21,6 +22,8 @@ class PlatformGeocoderDataSource(
             val now = System.currentTimeMillis()
             val parsed = addresses.mapNotNull { addr -> toCachedLocation(query, addr, now) }
             Result.success(parsed)
+        } catch (e: CancellationException) {
+            throw e
         } catch (e: Exception) {
             Result.failure(e)
         }

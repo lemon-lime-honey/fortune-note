@@ -33,7 +33,7 @@ interface ProfileMarkdownExportDataSource {
     suspend fun exportWesternMarkdownSelective(
         id: String,
         houseSystem: WesternHouseSystemDto?,
-        targetDate: CalendarDateDto?,
+        predictiveTarget: PredictiveSuiteRequestDto?,
         options: WesternMarkdownOptionsDto
     ): Result<String>
     suspend fun exportVedicMarkdownSelective(
@@ -114,10 +114,12 @@ private class RustProfileDataSource(
     override suspend fun exportWesternMarkdownSelective(
         id: String,
         houseSystem: WesternHouseSystemDto?,
-        targetDate: CalendarDateDto?,
+        predictiveTarget: PredictiveSuiteRequestDto?,
         options: WesternMarkdownOptionsDto
     ): Result<String> =
-        ioCatching { client.exportProfileWesternMarkdownSelective(id, houseSystem, targetDate, options) }
+        ioCatching {
+            client.exportProfileWesternMarkdownSelective(id, houseSystem, predictiveTarget, options)
+        }
 
     override suspend fun exportVedicMarkdownSelective(
         id: String,

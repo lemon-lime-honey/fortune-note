@@ -175,6 +175,7 @@ fun ProfileDetailScreen(
         ProfileDetailSheets(
             navState = navState,
             isCopyEnabled = isCopyEnabled,
+            effectivePredReq = effectivePredReq,
             charts = charts,
             detailViewModel = detailViewModel
         )
@@ -185,6 +186,7 @@ fun ProfileDetailScreen(
 private fun ProfileDetailSheets(
     navState: ProfileDetailNavState,
     isCopyEnabled: Boolean,
+    effectivePredReq: PredictiveSuiteRequestDto,
     charts: ProfileDetailChartsState,
     detailViewModel: ProfileDetailViewModel
 ) {
@@ -196,13 +198,11 @@ private fun ProfileDetailSheets(
         )
     }
     ProfileSelectiveCopyHost(
-        isOpen = navState.showSelectiveCopySheet,
-        selectedDomainTab = navState.selectedDomainTab,
+        navState = navState,
         isCopyEnabled = isCopyEnabled,
-        selectedHouse = navState.selectedHouse,
+        effectivePredReq = effectivePredReq,
         charts = charts,
-        detailViewModel = detailViewModel,
-        onDismiss = { navState.showSelectiveCopySheet = false }
+        detailViewModel = detailViewModel
     )
 }
 
@@ -232,6 +232,18 @@ private fun ProfileDetailLoadEffects(
     }
 }
 
+private fun clampDayOfMonth(year: Int, month: Int, day: Int): Int {
+    val clampedMonth = month.coerceIn(1, 12)
+    val isLeap = (Math.floorMod(year, 4) == 0 && Math.floorMod(year, 100) != 0) ||
+        Math.floorMod(year, 400) == 0
+    val maxDay = when (clampedMonth) {
+        2 -> if (isLeap) 29 else 28
+        4, 6, 9, 11 -> 30
+        else -> 31
+    }
+    return day.coerceIn(1, maxDay)
+}
+
 private fun buildPredictiveControlState(
     charts: ProfileDetailChartsState,
     detailViewModel: ProfileDetailViewModel,
@@ -244,13 +256,16 @@ private fun buildPredictiveControlState(
     isLoading = charts.predictive.isLoading,
     error = charts.predictive.error,
     onRetry = { detailViewModel.ensurePredictiveLoaded(effectivePredReq, force = true) },
-    onYearChange = { yr -> onUpdatePredRequest(effectivePredReq.copy(targetYear = yr)) },
+    onYearChange = { yr ->
+        val clampedDay = clampDayOfMonth(yr, effectivePredReq.targetMonth, effectivePredReq.targetDay)
+        onUpdatePredRequest(effectivePredReq.copy(targetYear = yr, targetDay = clampedDay))
+    },
     onDateTimeChange = { y, m, d, hr, min ->
         onUpdatePredRequest(
             effectivePredReq.copy(
                 targetYear = y,
                 targetMonth = m,
-                targetDay = d,
+                targetDay = clampDayOfMonth(y, m, d),
                 targetHour = hr,
                 targetMinute = min
             )
@@ -320,29 +335,29 @@ private fun ProfileDomainBody(
 
 @Composable
 private fun ProfileSelectiveCopyHost(
-    isOpen: Boolean,
-    selectedDomainTab: ProfileDomainTab,
+    navState: ProfileDetailNavState,
     isCopyEnabled: Boolean,
-    selectedHouse: WesternHouseSystemDto,
+    effectivePredReq: PredictiveSuiteRequestDto,
     charts: ProfileDetailChartsState,
-    detailViewModel: ProfileDetailViewModel,
-    onDismiss: () -> Unit
+    detailViewModel: ProfileDetailViewModel
 ) {
     val context = LocalContext.current
+    val dismiss = { navState.showSelectiveCopySheet = false }
     SelectiveCopyBottomSheet(
         state = SelectiveCopySheetState(
-            isOpen = isOpen,
-            domain = selectedDomainTab,
+            isOpen = navState.showSelectiveCopySheet,
+            domain = navState.selectedDomainTab,
             isDomainReady = isCopyEnabled,
-            isWholeSignWestern = isWholeSignHouseSystem(charts.western.data?.western, selectedHouse),
-            predictiveTargetYear = charts.predictive.data?.targetYear,
+            isWholeSignWestern = isWholeSignHouseSystem(charts.western.data?.western, navState.selectedHouse),
+            predictiveTargetYear = effectivePredReq.targetYear,
             isPredictiveLoading = charts.predictive.isLoading,
             isExporting = charts.isExportingMarkdown
         ),
-        onDismiss = onDismiss,
+        onDismiss = dismiss,
         onConfirmCopy = { selection ->
             detailViewModel.exportSelectiveMarkdown(
-                houseSystem = selectedHouse,
+                houseSystem = navState.selectedHouse,
+                predictiveTarget = effectivePredReq,
                 selection = selection,
                 fallbackError = context.getString(R.string.copy_toast_failed),
                 onSuccess = { markdown ->
@@ -351,7 +366,7 @@ private fun ProfileSelectiveCopyHost(
                         text = markdown,
                         toastMessage = context.getString(R.string.copy_toast_success)
                     )
-                    onDismiss()
+                    dismiss()
                 },
                 onError = { msg -> Toast.makeText(context, msg, Toast.LENGTH_LONG).show() }
             )

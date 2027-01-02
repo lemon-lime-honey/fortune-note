@@ -12,13 +12,37 @@ import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.unit.dp
 import com.fortunenote.app.data.WesternChartData
+import com.fortunenote.app.data.isWholeSignHouseSystem
 import com.fortunenote.app.ui.theme.AstroColorPalette
 import com.fortunenote.app.ui.theme.AstroTheme
 import java.util.Locale
 import kotlin.math.PI
 import kotlin.math.abs
 import kotlin.math.cos
+import kotlin.math.round
 import kotlin.math.sin
+
+private data class WheelAspectLine(
+    val planet1: String,
+    val planet2: String,
+    val aspectType: String,
+    val orb: Double
+)
+
+private fun resolveWheelAspects(data: WesternChartData): List<WheelAspectLine> {
+    val isWholeSign = isWholeSignHouseSystem(data)
+    val trad = if (isWholeSign) data.hellenistic?.aspects.orEmpty() else data.traditional?.traditionalAspects.orEmpty()
+    return if (trad.isNotEmpty()) {
+        trad.map { WheelAspectLine(it.planet1, it.planet2, it.aspectType, it.orb) }
+    } else {
+        data.aspects.map { WheelAspectLine(it.planet1, it.planet2, it.aspectType, it.orb) }
+    }
+}
+
+private fun clampedWheelDegree(signDegree: Double): Int {
+    val norm = ((signDegree % 30.0) + 30.0) % 30.0
+    return (round(norm * 60.0).toInt().coerceIn(0, 1799)) / 60
+}
 
 private data class WheelBodyItem(
     val code: String,
@@ -177,7 +201,7 @@ private fun DrawScope.drawAspectWeb(geom: WheelGeometry, data: WesternChartData,
         data.nodes.forEach { put(it.name, it.longitude) }
     }
     val rim = geom.innerAspectRadius - 2f * geom.d
-    data.aspects.forEach { asp ->
+    resolveWheelAspects(data).forEach { asp ->
         val lon1 = bodyLonMap[asp.planet1] ?: return@forEach
         val lon2 = bodyLonMap[asp.planet2] ?: return@forEach
         val lineColor = when {
@@ -207,13 +231,11 @@ private fun DrawScope.drawWheelBodies(
     val rawBodies = buildList {
         data.planets.forEach { p ->
             val lon = (p.longitude % 360.0 + 360.0) % 360.0
-            val deg = ((p.signDegree % 30.0 + 30.0) % 30.0).toInt().coerceIn(0, 29)
-            add(WheelBodyItem(bodyCode(p.name), lon, deg, p.isRetrograde, false, lon))
+            add(WheelBodyItem(bodyCode(p.name), lon, clampedWheelDegree(p.signDegree), p.isRetrograde, false, lon))
         }
         data.nodes.forEach { n ->
             val lon = (n.longitude % 360.0 + 360.0) % 360.0
-            val deg = ((n.signDegree % 30.0 + 30.0) % 30.0).toInt().coerceIn(0, 29)
-            add(WheelBodyItem(bodyCode(n.name), lon, deg, n.isRetrograde, true, lon))
+            add(WheelBodyItem(bodyCode(n.name), lon, clampedWheelDegree(n.signDegree), n.isRetrograde, true, lon))
         }
     }
     resolveAngularCollisions(rawBodies, minSepDeg = 7.2).forEach { b ->
