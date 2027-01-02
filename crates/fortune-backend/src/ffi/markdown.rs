@@ -1,8 +1,9 @@
 //! UniFFI Markdown report export entrypoints (full and section-selective with typed option records).
 
 use super::{
-    parse_calendar_date, FfiCalendarDate, FfiSajuMarkdownOptions, FfiVedicMarkdownOptions,
-    FfiWesternHouseSystem, FfiWesternMarkdownOptions, FortuneBackendFfiError, FortuneClient,
+    parse_calendar_date, FfiPredictiveSuiteRequest, FfiSajuMarkdownOptions,
+    FfiVedicMarkdownOptions, FfiWesternHouseSystem, FfiWesternMarkdownOptions,
+    FortuneBackendFfiError, FortuneClient,
 };
 
 #[uniffi::export]
@@ -33,17 +34,23 @@ impl FortuneClient {
         &self,
         id: String,
         house_system: Option<FfiWesternHouseSystem>,
-        target_date: Option<FfiCalendarDate>,
+        predictive_target: Option<FfiPredictiveSuiteRequest>,
         options: FfiWesternMarkdownOptions,
     ) -> Result<String, FortuneBackendFfiError> {
-        let core_date = target_date
-            .map(|d| parse_calendar_date(d.year, d.month, d.day))
-            .transpose()?;
-        Ok(self.service.export_profile_western_markdown_with_options(
+        let parsed_target = match predictive_target {
+            Some(req) => {
+                let d = parse_calendar_date(req.target_year, req.target_month, req.target_day)?;
+                let (h, m) =
+                    super::predictive::parse_predictive_clock(req.target_hour, req.target_minute)?;
+                Some((d, h, m))
+            }
+            None => None,
+        };
+        Ok(self.service.export_profile_western_markdown_with_predictive(
             &id,
             house_system.map(Into::into),
             options.into(),
-            core_date,
+            parsed_target,
         )?)
     }
 

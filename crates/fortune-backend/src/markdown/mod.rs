@@ -17,6 +17,35 @@ pub(super) fn zodiac_sign_name(idx: impl Into<usize>) -> &'static str {
     ZODIAC_SIGNS[idx.into() % 12]
 }
 
+pub(super) fn format_sign_deg_2dp(sign_index: impl Into<usize>, sign_degree: f64) -> String {
+    format!(
+        "{:.2}° ({})",
+        fortune_core::clamp_sign_degree_2dp(sign_degree),
+        zodiac_sign_name(sign_index)
+    )
+}
+
+pub(super) fn format_lon_as_sign_deg(longitude_deg: f64) -> String {
+    let (sign_idx, sign_deg) = fortune_core::longitude_to_sign_and_degree(longitude_deg);
+    format_sign_deg_2dp(sign_idx, sign_deg)
+}
+
+pub(super) fn push_titled_section_if_nonempty(out: &mut String, heading: &str, body: &str) {
+    let trimmed = body.trim_start_matches('\n');
+    if trimmed.trim().is_empty() {
+        return;
+    }
+    out.push_str(heading);
+    if !heading.ends_with('\n') {
+        out.push('\n');
+    }
+    out.push_str(trimmed);
+    if !out.ends_with('\n') {
+        out.push('\n');
+    }
+    out.push('\n');
+}
+
 pub use options::{SajuMarkdownOptions, VedicMarkdownOptions, WesternMarkdownOptions};
 pub use western_predictive::{
     append_western_predictive_details, append_western_predictive_details_with_options,

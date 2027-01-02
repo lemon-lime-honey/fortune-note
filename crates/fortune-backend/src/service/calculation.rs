@@ -1,19 +1,22 @@
+use chrono::NaiveDate;
 use fortune_core::celestial::{
     normalize_western_body_name, CalendarDate, CalendarDateTime, GeoCoordinate,
 };
 use fortune_core::western::predictive::{
     calculate_annual_profection, calculate_predictive_suite_with_options, calculate_solar_arc,
-    AnnualProfectionResult, NatalPredictiveContext, PredictiveSuite, PredictiveTarget,
-    SolarArcBody,
+    calculate_solar_arc_detailed, AnnualProfectionResult, NatalPredictiveContext, PredictiveSuite,
+    PredictiveTarget, SolarArcBody, SolarArcResult,
 };
 use fortune_core::{
     calculate_fortune, calculate_fortune_saju, calculate_fortune_vedic, calculate_fortune_western,
-    resolve_fortune_context, EphemerisSnapshot, FortuneCalculationInput, FortuneCalculationOutput,
-    Gender, SajuCalculationOutput, TimezoneResolution, VedicCalculationOutput,
-    WesternCalculationOutput, WesternHouseSystem,
+    lookup_timezone_id, resolve_fortune_context, EphemerisSnapshot, FortuneCalculationInput,
+    FortuneCalculationOutput, Gender, SajuCalculationOutput, TimezoneResolution,
+    VedicCalculationOutput, WesternCalculationOutput, WesternHouseSystem,
 };
 
-use crate::models::{parse_core_gender, CalculationOptions, Profile};
+use crate::models::{
+    parse_core_gender, CalculationOptions, Profile, VALID_YEAR_MAX, VALID_YEAR_MIN,
+};
 use crate::repository::ProfileRepositoryTrait;
 use super::{validate_datetime_and_coords, FortuneBackendError, FortuneBackendService};
 
@@ -88,6 +91,28 @@ pub(crate) fn compute_predictive_from_ephem(
     calculate_predictive_suite_with_options(&natal, target, input.ephemeris_options)
 }
 
+pub(crate) fn validate_predictive_request(
+    req: &PredictiveSuiteRequest<'_>,
+) -> Result<(), FortuneBackendError> {
+    if !(VALID_YEAR_MIN..=VALID_YEAR_MAX).contains(&req.target_year) {
+        return Err(FortuneBackendError::ValidationError(format!(
+            "Target year must be between {VALID_YEAR_MIN} and {VALID_YEAR_MAX}"
+        )));
+    }
+    if NaiveDate::from_ymd_opt(req.target_year, req.target_month, req.target_day).is_none() {
+        return Err(FortuneBackendError::ValidationError(format!(
+            "Invalid target date: {:04}-{:02}-{:02}",
+            req.target_year, req.target_month, req.target_day
+        )));
+    }
+    if req.target_hour.is_some_and(|h| h > 23) || req.target_minute.is_some_and(|m| m > 59) {
+        return Err(FortuneBackendError::ValidationError(
+            "Target hour must be 0..=23 and minute 0..=59".into(),
+        ));
+    }
+    Ok(())
+}
+
 /// Stateless direct full-domain chart calculation (no database connection required).
 pub fn calculate_direct_chart(
     dt: CalendarDateTime,
@@ -95,10 +120,13 @@ pub fn calculate_direct_chart(
     is_male: bool,
 ) -> Result<FortuneCalculationOutput, FortuneBackendError> {
     validate_datetime_and_coords(dt, loc)?;
-    let input = FortuneCalculationInput::new(
+    let mut input = FortuneCalculationInput::new(
         dt,
         loc,
         if is_male { Gender::Male } else { Gender::Female },
+    );
+    input.timezone_id = Some(
+        lookup_timezone_id(loc.latitude, loc.longitude).unwrap_or_else(|_| "UTC".to_string()),
     );
     calculate_fortune(input).map_err(FortuneBackendError::CalculationError)
 }
@@ -120,6 +148,23 @@ pub fn compute_solar_arc(
     natal_planets: &[(&str, f64)],
 ) -> (f64, Vec<SolarArcBody>) {
     calculate_solar_arc(
+        birth_date.year,
+        birth_date.month,
+        birth_date.day,
+        target_date.year,
+        target_date.month,
+        target_date.day,
+        natal_planets,
+    )
+}
+
+/// Stateless Solar Arc calculation with aspect contacts (no database connection required).
+pub fn compute_solar_arc_detailed(
+    birth_date: CalendarDate,
+    target_date: CalendarDate,
+    natal_planets: &[(&str, f64)],
+) -> SolarArcResult {
+    calculate_solar_arc_detailed(
         birth_date.year,
         birth_date.month,
         birth_date.day,
@@ -195,6 +240,7 @@ impl<P: ProfileRepositoryTrait, H, B> FortuneBackendService<P, H, B> {
         &self,
         req: &PredictiveSuiteRequest<'_>,
     ) -> Result<PredictiveSuite, FortuneBackendError> {
+        validate_predictive_request(req)?;
         let opts = CalculationOptions::with_house_system(req.house_system);
         let (profile, input, _, ephem) = self.resolve_profile_ephem(req.profile_id, opts)?;
         Ok(compute_predictive_from_ephem(&profile, &input, &ephem, req))

@@ -1,16 +1,17 @@
-use fortune_core::celestial::format_jd_date;
+use fortune_core::celestial::{format_jd_date, longitude_to_sign_and_degree};
 use fortune_core::vedic::RASHI_NAMES;
-use fortune_core::{VargaDivision, VedicChart};
+use fortune_core::{clamp_sign_degree_2dp, VargaDivision, VedicChart};
 
 use super::VedicMarkdownOptions;
 
 fn append_vedic_rasi_placements(out: &mut String, vedic: &VedicChart, is_prashna: bool) {
     let lagna_label = if is_prashna { "Prashna Lagna" } else { "Lagna" };
+    let (_, lagna_deg) = longitude_to_sign_and_degree(vedic.lagna_sidereal);
     out.push_str(&format!("- Ayanamsha: {} ({:.4}°)\n", vedic.ayanamsha_name, vedic.ayanamsha_deg));
     out.push_str(&format!(
         "- {}: {:.2}° ({})\n",
         lagna_label,
-        vedic.lagna_sidereal,
+        clamp_sign_degree_2dp(lagna_deg),
         RASHI_NAMES[vedic.lagna_sign as usize % 12]
     ));
     out.push_str("- D1 Rasi Placements:\n");
@@ -27,7 +28,7 @@ fn append_vedic_rasi_placements(out: &mut String, vedic: &VedicChart, is_prashna
             p.sidereal_longitude,
             p.house,
             RASHI_NAMES[p.sign_index as usize % 12],
-            p.sign_degree,
+            clamp_sign_degree_2dp(p.sign_degree),
             p.nakshatra_name,
             p.nakshatra_pada,
             p.dignity,
@@ -49,7 +50,7 @@ fn append_panchanga_and_karakas(out: &mut String, vedic: &VedicChart, is_prashna
     if !is_prashna && !vedic.chara_karakas.is_empty() {
         out.push_str("- Jaimini Chara Karakas:\n");
         for ck in &vedic.chara_karakas {
-            out.push_str(&format!("  * {}: {} ({:.2}°)\n", ck.karaka, ck.planet, ck.effective_degree));
+            out.push_str(&format!("  * {}: {} ({:.2}°)\n", ck.karaka, ck.planet, clamp_sign_degree_2dp(ck.effective_degree)));
         }
     }
 }
@@ -121,7 +122,7 @@ fn append_vedic_indicators(out: &mut String, vedic: &VedicChart, is_prashna: boo
 fn format_varga_placement(division: VargaDivision, p: &fortune_core::VargaPlacement) -> String {
     let p_sign = RASHI_NAMES[p.sign_index as usize % 12];
     if division == VargaDivision::D1 {
-        format!("{}: H{} {} {:.2}°", p.planet_name, p.house, p_sign, p.sign_degree)
+        format!("{}: H{} {} {:.2}°", p.planet_name, p.house, p_sign, clamp_sign_degree_2dp(p.sign_degree))
     } else {
         format!("{}: H{} {}", p.planet_name, p.house, p_sign)
     }
@@ -146,20 +147,21 @@ fn append_vedic_vargas(out: &mut String, vedic: &VedicChart, is_prashna: bool) {
 }
 
 fn append_vedic_dasha(out: &mut String, vedic: &VedicChart) {
+    let offset_days = vedic.utc_offset_hours / 24.0;
     out.push_str("- Vimshottari Dasha Sequence:\n");
     for d in &vedic.vimshottari_dashas {
         out.push_str(&format!(
             "  * Mahadasha {}: {} ~ {}\n",
             d.lord,
-            format_jd_date(d.start_jd),
-            format_jd_date(d.end_jd)
+            format_jd_date(d.start_jd + offset_days),
+            format_jd_date(d.end_jd + offset_days)
         ));
         for sub in &d.sub_periods {
             out.push_str(&format!(
                 "    - Antardasha {}: {} ~ {}\n",
                 sub.lord,
-                format_jd_date(sub.start_jd),
-                format_jd_date(sub.end_jd)
+                format_jd_date(sub.start_jd + offset_days),
+                format_jd_date(sub.end_jd + offset_days)
             ));
         }
     }

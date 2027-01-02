@@ -86,6 +86,21 @@ fn test_client_ffi_typed_calculations_and_domain_helpers() {
     assert!(sa.arc_degrees > 30.0);
 }
 
+fn pred_req(
+    hour: Option<i32>,
+    minute: Option<i32>,
+    house_system: Option<FfiWesternHouseSystem>,
+) -> FfiPredictiveSuiteRequest {
+    FfiPredictiveSuiteRequest {
+        target_year: 2026,
+        target_month: 5,
+        target_day: 15,
+        target_hour: hour,
+        target_minute: minute,
+        house_system,
+    }
+}
+
 #[test]
 fn test_client_ffi_typed_profile_and_selective_markdown() {
     let client = FortuneClient::new(":memory:".to_string()).expect("client init failed");
@@ -98,11 +113,7 @@ fn test_client_ffi_typed_profile_and_selective_markdown() {
     let pred = client
         .calculate_profile_predictive_suite(
             profile.id.clone(),
-            FfiPredictiveSuiteRequest {
-                target_year: 2026, target_month: 5, target_day: 15,
-                target_hour: Some(12), target_minute: Some(0),
-                house_system: Some(FfiWesternHouseSystem::Regiomontanus),
-            },
+            pred_req(Some(12), Some(0), Some(FfiWesternHouseSystem::Regiomontanus)),
         )
         .unwrap();
     assert!(pred.solar_return.is_some());
@@ -195,4 +206,50 @@ fn test_client_ffi_dasha_year_types() {
     assert!(((savana / julian) - (360.0 / 365.25)).abs() < 1e-9);
     assert!(((solar / julian) - (365.2425 / 365.25)).abs() < 1e-9);
     assert!(((sidereal / julian) - (365.256_363_004 / 365.25)).abs() < 1e-9);
+}
+
+#[test]
+fn test_ffi_validation_solar_arc_contacts_progressed_houses_and_local_dasha() {
+    let valid_d = FfiCalendarDate { year: 2024, month: 5, day: 15 };
+    let bad_feb29 = FfiCalendarDate { year: 2025, month: 2, day: 29 };
+    assert!(fortune_calculate_annual_profection(FfiProfectionRequest {
+        birth_date: valid_d, target_date: bad_feb29, natal_ascendant: 15.0, natal_planets: vec![],
+    }).is_err());
+    assert!(fortune_calculate_annual_profection(FfiProfectionRequest {
+        birth_date: valid_d, target_date: valid_d, natal_ascendant: f64::NAN, natal_planets: vec![],
+    }).is_err());
+
+    let sa = fortune_calculate_solar_arc(FfiSolarArcRequest {
+        birth_date: FfiCalendarDate { year: 1990, month: 5, day: 15 },
+        target_date: FfiCalendarDate { year: 2026, month: 5, day: 15 },
+        natal_planets: vec![
+            FfiBodyPositionInput { name: "Sun".to_string(), longitude: 54.0 },
+            FfiBodyPositionInput { name: "Venus".to_string(), longitude: 88.5 },
+        ],
+    })
+    .expect("stateless solar arc must succeed");
+    assert!(!sa.contacts.is_empty(), "stateless solar arc must populate aspect contacts");
+
+    let client = FortuneClient::new(":memory:".to_string()).unwrap();
+    let early_kst = client
+        .create_profile(FfiCreateProfileParams {
+            name: "새벽출생".to_string(), gender: "female".to_string(),
+            birth_year: 1995, birth_month: 10, birth_day: 25,
+            birth_hour: 2, birth_minute: 30, birth_second: 0.0,
+            latitude: 37.5665, longitude: 126.9780,
+            timezone_id: Some("Asia/Seoul".to_string()), notes: None,
+        })
+        .unwrap();
+
+    let vedic = client.calculate_profile_vedic(early_kst.id.clone()).unwrap();
+    assert_eq!(vedic.vedic.vimshottari_dashas[0].start_date_formatted, "1995.10.25");
+
+    assert!(client.calculate_profile_predictive_suite(early_kst.id.clone(), pred_req(Some(25), Some(0), None)).is_err());
+
+    let pred = client
+        .calculate_profile_predictive_suite(early_kst.id, pred_req(Some(18), Some(30), Some(FfiWesternHouseSystem::WholeSign)))
+        .unwrap();
+    let houses: Vec<i32> = pred.secondary_progression.unwrap().planets.iter().map(|p| p.house_number).collect();
+    assert!(houses.iter().all(|&h| (1..=12).contains(&h)));
+    assert!(houses.iter().any(|&h| h != 1));
 }

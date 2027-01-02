@@ -142,13 +142,22 @@ pub struct FfiSecondaryProgression {
     pub contacts: Vec<FfiPredictiveAspect>,
 }
 
-impl_ffi_record_from!(SecondaryProgressionResult => FfiSecondaryProgression, |s| {
-    copy: [progressed_date_utc, elapsed_tropical_years, progressed_lunar_phase],
-    vec_into: [contacts],
-    map: {
-        planets: s.planets.into_iter().map(|b| FfiProgressedBody::from_body_and_cusps(b, None)).collect(),
-    },
-});
+impl From<SecondaryProgressionResult> for FfiSecondaryProgression {
+    fn from(s: SecondaryProgressionResult) -> Self {
+        let cusps = s.house_cusps;
+        Self {
+            progressed_date_utc: s.progressed_date_utc,
+            elapsed_tropical_years: s.elapsed_tropical_years,
+            progressed_lunar_phase: s.progressed_lunar_phase,
+            planets: s
+                .planets
+                .into_iter()
+                .map(|b| FfiProgressedBody::from_body_and_cusps(b, cusps.as_ref()))
+                .collect(),
+            contacts: s.contacts.into_iter().map(Into::into).collect(),
+        }
+    }
+}
 
 #[derive(Debug, Clone, PartialEq, uniffi::Record)]
 pub struct FfiReturnAspectContact {

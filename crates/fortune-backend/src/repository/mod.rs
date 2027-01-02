@@ -37,8 +37,10 @@ pub trait HoraryRepositoryTrait: Send + Sync {
     fn delete(&self, id: &str) -> Result<bool, String>;
 }
 
-/// Storage-engine-independent contract for atomic full-backup import transactions.
+/// Storage-engine-independent contract for atomic full-backup export and import transactions.
 pub trait BackupRepositoryTrait: Send + Sync {
+    fn export_backup_atomic(&self) -> Result<(Vec<Profile>, Vec<HoraryQuestion>), String>;
+
     fn import_backup_atomic(
         &self,
         profiles: &[Profile],

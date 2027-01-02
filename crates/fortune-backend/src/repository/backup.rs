@@ -35,6 +35,14 @@ where
 }
 
 impl BackupRepositoryTrait for SqliteBackupRepository {
+    fn export_backup_atomic(&self) -> Result<(Vec<Profile>, Vec<HoraryQuestion>), String> {
+        let mut conn = self.pool.lock().map_err(repo_err)?;
+        let tx = conn.transaction().map_err(repo_err)?;
+        let profiles = ProfileRepository::list_all_conn(&tx, None).map_err(repo_err)?;
+        let horary_questions = HoraryRepository::list_all_conn(&tx, None, None).map_err(repo_err)?;
+        Ok((profiles, horary_questions))
+    }
+
     fn import_backup_atomic(
         &self,
         profiles: &[Profile],

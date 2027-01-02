@@ -77,6 +77,16 @@ impl FortuneClient {
         Ok(self.service.export_horary_western_markdown(&id)?)
     }
 
+    pub fn export_horary_western_markdown_with_house(
+        &self,
+        id: String,
+        house_system: Option<FfiWesternHouseSystem>,
+    ) -> Result<String, FortuneBackendFfiError> {
+        Ok(self
+            .service
+            .export_horary_western_markdown_with_house(&id, house_system.map(Into::into))?)
+    }
+
     pub fn export_prashna_vedic_markdown(&self, id: String) -> Result<String, FortuneBackendFfiError> {
         Ok(self.service.export_prashna_vedic_markdown(&id)?)
     }

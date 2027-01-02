@@ -12,7 +12,9 @@ use crate::markdown::{
 };
 use crate::models::CalculationOptions;
 use crate::repository::ProfileRepositoryTrait;
-use super::calculation::{compute_predictive_from_ephem, PredictiveSuiteRequest};
+use super::calculation::{
+    compute_predictive_from_ephem, validate_predictive_request, PredictiveSuiteRequest,
+};
 use super::{FortuneBackendError, FortuneBackendService};
 
 impl<P: ProfileRepositoryTrait, H, B> FortuneBackendService<P, H, B> {
@@ -58,6 +60,21 @@ impl<P: ProfileRepositoryTrait, H, B> FortuneBackendService<P, H, B> {
         opts: WesternMarkdownOptions,
         target_date: Option<CalendarDate>,
     ) -> Result<String, FortuneBackendError> {
+        self.export_profile_western_markdown_with_predictive(
+            id,
+            house_system,
+            opts,
+            target_date.map(|d| (d, None, None)),
+        )
+    }
+
+    pub fn export_profile_western_markdown_with_predictive(
+        &self,
+        id: &str,
+        house_system: Option<WesternHouseSystem>,
+        opts: WesternMarkdownOptions,
+        target: Option<(CalendarDate, Option<u32>, Option<u32>)>,
+    ) -> Result<String, FortuneBackendError> {
         let calc_opts = CalculationOptions::with_house_system(house_system);
         let (profile, input, tz_res, ephem) = self.resolve_profile_ephem(id, calc_opts)?;
         let western = compute_western_for_input(&ephem, &input);
@@ -65,26 +82,26 @@ impl<P: ProfileRepositoryTrait, H, B> FortuneBackendService<P, H, B> {
             || opts.include_returns
             || opts.include_progressions
             || opts.include_transits_directions;
-        let suite = need_predictive.then(|| {
-            let date = target_date.unwrap_or_else(|| {
-                let now = Utc::now();
-                CalendarDate::new(now.year(), now.month(), now.day())
+        let suite = if need_predictive {
+            let (date, target_hour, target_minute) = target.unwrap_or_else(|| {
+                let offset_secs = (tz_res.utc_offset_hours * 3600.0).round() as i64;
+                let local_now = Utc::now() + chrono::Duration::seconds(offset_secs);
+                (CalendarDate::new(local_now.year(), local_now.month(), local_now.day()), None, None)
             });
-            compute_predictive_from_ephem(
-                &profile,
-                &input,
-                &ephem,
-                &PredictiveSuiteRequest {
-                    profile_id: id,
-                    target_year: date.year,
-                    target_month: date.month,
-                    target_day: date.day,
-                    target_hour: None,
-                    target_minute: None,
-                    house_system,
-                },
-            )
-        });
+            let req = PredictiveSuiteRequest {
+                profile_id: id,
+                target_year: date.year,
+                target_month: date.month,
+                target_day: date.day,
+                target_hour,
+                target_minute,
+                house_system,
+            };
+            validate_predictive_request(&req)?;
+            Some(compute_predictive_from_ephem(&profile, &input, &ephem, &req))
+        } else {
+            None
+        };
         Ok(format_western_chart_markdown(
             &profile,
             MarkdownTimeMeta::from_tz_resolution(&tz_res),

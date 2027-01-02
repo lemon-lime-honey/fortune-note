@@ -164,10 +164,10 @@ pub struct FfiAntardashaPeriod {
     pub end_date_formatted: String,
 }
 
-impl From<DashaPeriodInfo> for FfiAntardashaPeriod {
-    fn from(d: DashaPeriodInfo) -> Self {
-        let (start_date_formatted, end_date_formatted) =
-            (format_jd_dot_date(d.start_jd), format_jd_dot_date(d.end_jd));
+impl FfiAntardashaPeriod {
+    fn from_period(d: DashaPeriodInfo, offset_days: f64) -> Self {
+        let start_date_formatted = format_jd_dot_date(d.start_jd + offset_days);
+        let end_date_formatted = format_jd_dot_date(d.end_jd + offset_days);
         Self {
             lord: d.lord,
             start_jd: d.start_jd,
@@ -175,6 +175,12 @@ impl From<DashaPeriodInfo> for FfiAntardashaPeriod {
             start_date_formatted,
             end_date_formatted,
         }
+    }
+}
+
+impl From<DashaPeriodInfo> for FfiAntardashaPeriod {
+    fn from(d: DashaPeriodInfo) -> Self {
+        Self::from_period(d, 0.0)
     }
 }
 
@@ -188,15 +194,22 @@ pub struct FfiDashaPeriod {
     pub sub_periods: Vec<FfiAntardashaPeriod>,
 }
 
-impl From<DashaPeriodInfo> for FfiDashaPeriod {
-    fn from(d: DashaPeriodInfo) -> Self {
-        let sub_periods = d.sub_periods.into_iter().map(Into::into).collect();
-        let head = FfiAntardashaPeriod::from(DashaPeriodInfo {
-            lord: d.lord,
-            start_jd: d.start_jd,
-            end_jd: d.end_jd,
-            sub_periods: Vec::new(),
-        });
+impl FfiDashaPeriod {
+    fn from_period(d: DashaPeriodInfo, offset_days: f64) -> Self {
+        let sub_periods = d
+            .sub_periods
+            .into_iter()
+            .map(|s| FfiAntardashaPeriod::from_period(s, offset_days))
+            .collect();
+        let head = FfiAntardashaPeriod::from_period(
+            DashaPeriodInfo {
+                lord: d.lord,
+                start_jd: d.start_jd,
+                end_jd: d.end_jd,
+                sub_periods: Vec::new(),
+            },
+            offset_days,
+        );
         Self {
             lord: head.lord,
             start_jd: head.start_jd,
@@ -205,6 +218,12 @@ impl From<DashaPeriodInfo> for FfiDashaPeriod {
             end_date_formatted: head.end_date_formatted,
             sub_periods,
         }
+    }
+}
+
+impl From<DashaPeriodInfo> for FfiDashaPeriod {
+    fn from(d: DashaPeriodInfo) -> Self {
+        Self::from_period(d, 0.0)
     }
 }
 
@@ -229,10 +248,17 @@ impl_ffi_record_from!(VedicChart => FfiVedicChart, |c| {
     copy: [lagna_sidereal, ayanamsha_name, ayanamsha_deg],
     i32_from: [lagna_sign],
     into: [ashtakavarga, panchanga],
-    vec_into: [planets, vimshottari_dashas, chara_karakas, drishti, arudha_padas],
+    vec_into: [planets, chara_karakas, drishti, arudha_padas],
     map: {
         wholesign_bhavas: c.wholesign_bhavas.to_vec(),
         vargas: c.vargas.into_iter().map(|(k, v)| (varga_code(k), v.into())).collect(),
+        vimshottari_dashas: {
+            let offset_days = c.utc_offset_hours / 24.0;
+            c.vimshottari_dashas
+                .into_iter()
+                .map(|d| FfiDashaPeriod::from_period(d, offset_days))
+                .collect()
+        },
     },
 });
 

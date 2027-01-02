@@ -36,10 +36,35 @@ fn sample_horary(title: &str, querent_profile_id: Option<String>) -> CreateHorar
     }
 }
 
+fn init_service_with_profile(
+    name: &str,
+    gender: &str,
+    tz: Option<&str>,
+) -> (FortuneBackendService, Profile) {
+    let service = FortuneBackendService::new(":memory:").unwrap();
+    let profile = service.create_profile(sample_profile(name, gender, tz)).unwrap();
+    (service, profile)
+}
+
+fn single_horary_backup_json(id: &str, category: &str, querent_id: Option<&str>) -> String {
+    serde_json::json!({
+        "app": "fortune-note", "version": 1, "exported_at": "2026-10-14T00:00:00Z",
+        "profiles": [],
+        "horary_questions": [{
+            "id": id, "title": "백업검증", "category": category, "question_text": "q",
+            "query_year": 2026, "query_month": 1, "query_day": 1,
+            "query_hour": 12, "query_minute": 0, "query_second": 0.0,
+            "latitude": 37.5, "longitude": 127.0, "timezone_id": "Asia/Seoul",
+            "querent_profile_id": querent_id, "result_notes": "",
+            "created_at": "2026-10-14T00:00:00Z", "updated_at": "2026-10-14T00:00:00Z"
+        }]
+    })
+    .to_string()
+}
+
 #[test]
 fn test_service_profile_and_markdown_flow() {
-    let service = FortuneBackendService::new(":memory:").expect("service init failed");
-    let profile = service.create_profile(sample_profile("테스트 인물", "female", None)).unwrap();
+    let (service, profile) = init_service_with_profile("테스트 인물", "female", None);
     assert_eq!(profile.timezone_id, "Asia/Seoul");
 
     let chart = service.calculate_profile_chart(&profile.id).unwrap();
@@ -93,8 +118,7 @@ fn test_service_horary_flow_and_querent_unlink() {
 
 #[test]
 fn test_default_house_system_and_western_json_contract() {
-    let service = FortuneBackendService::new(":memory:").unwrap();
-    let p = service.create_profile(sample_profile("하우스 검증", "male", Some("Asia/Seoul"))).unwrap();
+    let (service, p) = init_service_with_profile("하우스 검증", "male", Some("Asia/Seoul"));
 
     let default_out = service.calculate_profile_western(&p.id, None).unwrap();
     let regio_out = service
@@ -133,19 +157,8 @@ fn test_backup_restore_and_rollback_on_fk_failure() {
     assert_eq!((summary.imported_profiles, summary.imported_horary), (1, 1));
     assert_eq!(s2.list_horary(None, None).unwrap()[0].querent_profile_id, Some(p1.id.clone()));
 
-    let invalid_backup = serde_json::json!({
-        "app": "fortune-note", "version": 1, "exported_at": "2026-10-14T00:00:00Z",
-        "profiles": [],
-        "horary_questions": [{
-            "id": "bad-h", "title": "FK 오류", "category": "career", "question_text": "err",
-            "query_year": 2026, "query_month": 1, "query_day": 1,
-            "query_hour": 12, "query_minute": 0, "query_second": 0.0,
-            "latitude": 37.5, "longitude": 127.0, "timezone_id": "Asia/Seoul",
-            "querent_profile_id": "non-existent-profile", "result_notes": "",
-            "created_at": "2026-10-14T00:00:00Z", "updated_at": "2026-10-14T00:00:00Z"
-        }]
-    }).to_string();
-
+    let invalid_backup = single_horary_backup_json("bad-h", "career", Some("non-existent-profile"));
+    assert!(validate_backup_json(&invalid_backup).is_err());
     assert!(s2.import_backup_json(&invalid_backup, true).is_err());
     assert_eq!(s2.list_profiles(None).unwrap().len(), 1, "Rollback must preserve existing profiles");
 
@@ -223,8 +236,7 @@ fn test_backup_validation_and_v1_schema_compatibility() {
 
 #[test]
 fn test_horary_detail_bundle_invariants() {
-    let service = FortuneBackendService::new(":memory:").unwrap();
-    let p = service.create_profile(sample_profile("선택복사검증", "female", Some("Asia/Seoul"))).unwrap();
+    let (service, p) = init_service_with_profile("선택복사검증", "female", Some("Asia/Seoul"));
     let h = service.create_horary(sample_horary("프라슈나번들", Some(p.id.clone()))).unwrap();
 
     let bundle = service
@@ -241,11 +253,9 @@ fn test_horary_detail_bundle_invariants() {
 }
 
 #[test]
-fn test_selective_markdown_invariants() {
-    let service = FortuneBackendService::new(":memory:").unwrap();
-    let p = service.create_profile(sample_profile("선택복사검증", "female", Some("Asia/Seoul"))).unwrap();
+fn test_selective_saju_and_vedic_markdown_invariants() {
+    let (service, p) = init_service_with_profile("선택복사검증", "female", Some("Asia/Seoul"));
 
-    // Selective Saju: pillars only (exclude meta and daeun).
     let saju_sel = service
         .export_profile_saju_markdown_with_options(
             &p.id,
@@ -260,7 +270,28 @@ fn test_selective_markdown_invariants() {
     assert!(saju_sel.contains("사주팔자 명식"));
     assert!(!saju_sel.contains("10년 주기 대운 흐름"));
 
-    // Selective Western: planets only (skip predictive suite & filtered fixed stars).
+    let vedic_sel = service
+        .export_profile_vedic_markdown_with_options(
+            &p.id,
+            crate::markdown::VedicMarkdownOptions {
+                include_meta: false,
+                include_rasi: false,
+                include_indicators: false,
+                include_vargas: true,
+                include_dasha: false,
+            },
+        )
+        .unwrap();
+    assert!(vedic_sel.contains("Navamsha (D9)"));
+    assert!(!vedic_sel.contains("Vimshottari Dasha"));
+    let d9_block = vedic_sel.split("Navamsha (D9)").nth(1).unwrap().lines().nth(1).unwrap();
+    assert!(!d9_block.contains('°'), "Non-D1 Vargas must not render artificial degree values: {}", d9_block);
+}
+
+#[test]
+fn test_selective_western_markdown_invariants() {
+    let (service, p) = init_service_with_profile("서양선택검증", "female", Some("Asia/Seoul"));
+
     let mut west_opts = crate::markdown::WesternMarkdownOptions {
         include_meta: false,
         include_planets: true,
@@ -291,34 +322,18 @@ fn test_selective_markdown_invariants() {
     assert!(!west_sel.contains("Predictive Astrology Analysis"));
 
     west_opts.include_profection = true;
+    let d = fortune_core::CalendarDate::new(2026, 10, 25);
     let west_pred = service
-        .export_profile_western_markdown_with_options(
+        .export_profile_western_markdown_with_predictive(
             &p.id,
             Some(fortune_core::WesternHouseSystem::WholeSign),
             west_opts,
-            Some(fortune_core::CalendarDate::new(2026, 10, 25)),
+            Some((d, Some(23), Some(45))),
         )
         .unwrap();
     assert!(west_pred.contains("Annual Profection"));
+    assert!(west_pred.contains("Target: 2026-10-25 23:45"));
     assert!(!west_pred.contains("Solar Arc Directions"));
-
-    // Selective Vedic: Vargas only (D2..D60 must omit artificial degrees).
-    let vedic_sel = service
-        .export_profile_vedic_markdown_with_options(
-            &p.id,
-            crate::markdown::VedicMarkdownOptions {
-                include_meta: false,
-                include_rasi: false,
-                include_indicators: false,
-                include_vargas: true,
-                include_dasha: false,
-            },
-        )
-        .unwrap();
-    assert!(vedic_sel.contains("Navamsha (D9)"));
-    assert!(!vedic_sel.contains("Vimshottari Dasha"));
-    let d9_block = vedic_sel.split("Navamsha (D9)").nth(1).unwrap().lines().nth(1).unwrap();
-    assert!(!d9_block.contains('°'), "Non-D1 Vargas must not render artificial degree values: {}", d9_block);
 }
 
 #[test]
@@ -336,4 +351,43 @@ fn test_isp_segregated_repository_bounds() {
     assert_eq!(saju_out.saju.daeun_periods.len(), 10);
     let md = profile_only.export_profile_western_markdown(&created.id, None).unwrap();
     assert!(md.contains("ISP분리검증"));
+}
+
+#[test]
+fn test_timezone_validation_ocean_update_and_backup_normalization() {
+    let (service, created) = init_service_with_profile("해양갱신", "male", None);
+    assert!(service.create_profile(sample_profile("잘못된시간대", "male", Some("Mars/Olympus"))).is_err());
+    assert_eq!(created.timezone_id, "Asia/Seoul");
+
+    assert_eq!(super::fallback_tz_for_coords((37.5, 127.0), (37.5, 127.0), "Asia/Seoul"), "Asia/Seoul");
+    assert_eq!(super::fallback_tz_for_coords((37.5, 127.0), (-48.8767, -123.3933), "Asia/Seoul"), "UTC");
+
+    let mut ocean_update = sample_profile("해양갱신", "male", None);
+    ocean_update.latitude = -48.8767;
+    ocean_update.longitude = -123.3933;
+    assert_ne!(service.update_profile(&created.id, ocean_update).unwrap().timezone_id, "Asia/Seoul");
+
+    assert!(calculate_direct_chart(
+        CalendarDateTime::new(2024, 3, 20, 12, 0, 0.0),
+        GeoCoordinate::new(89.99, 0.0),
+        true,
+    )
+    .is_ok());
+
+    let mut untrimmed_h = sample_horary("공백카테고리", None);
+    untrimmed_h.category = "  career  ".to_string();
+    let saved_h = service.create_horary(untrimmed_h).unwrap();
+    assert_eq!(saved_h.category, "career");
+    assert_eq!(service.list_horary(Some("career"), None).unwrap().len(), 1);
+    let ws_md = service
+        .export_horary_western_markdown_with_house(&saved_h.id, Some(fortune_core::WesternHouseSystem::WholeSign))
+        .unwrap();
+    assert!(ws_md.contains("Hellenistic Traditional Analysis (Whole Sign)"));
+
+    let empty_querent = single_horary_backup_json("h-empty", " career ", Some("   "));
+    assert!(validate_backup_json(&empty_querent).is_ok());
+    service.import_backup_json(&empty_querent, true).unwrap();
+    let imported_h = service.get_horary("h-empty").unwrap().unwrap();
+    assert_eq!(imported_h.querent_profile_id, None);
+    assert_eq!(imported_h.category, "career");
 }

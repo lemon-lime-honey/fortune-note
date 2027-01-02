@@ -1,3 +1,4 @@
+use std::collections::HashSet;
 use chrono::Utc;
 use fortune_core::{CalendarDateTime, GeoCoordinate};
 
@@ -5,8 +6,11 @@ use crate::models::{
     normalize_gender_str, BackupData, BackupPreviewInfo, HoraryQuestion, ImportSummary, Profile,
     BACKUP_APP_IDENTIFIER, CURRENT_BACKUP_VERSION,
 };
-use crate::repository::{BackupRepositoryTrait, HoraryRepositoryTrait, ProfileRepositoryTrait};
-use super::{db_err, validate_datetime_and_coords, FortuneBackendError, FortuneBackendService};
+use crate::repository::BackupRepositoryTrait;
+use super::{
+    db_err, validate_datetime_and_coords, validate_iana_timezone, FortuneBackendError,
+    FortuneBackendService,
+};
 
 fn normalize_and_validate_backup_profile(mut p: Profile) -> Result<Profile, FortuneBackendError> {
     if p.id.trim().is_empty() || p.name.trim().is_empty() {
@@ -18,6 +22,7 @@ fn normalize_and_validate_backup_profile(mut p: Profile) -> Result<Profile, Fort
         FortuneBackendError::ValidationError(format!("Invalid backup gender: {}", p.gender))
     })?;
     p.gender = normalized.to_string();
+    p.timezone_id = validate_iana_timezone(&p.timezone_id)?;
     validate_datetime_and_coords(
         CalendarDateTime::new(
             p.birth_year,
@@ -32,12 +37,20 @@ fn normalize_and_validate_backup_profile(mut p: Profile) -> Result<Profile, Fort
     Ok(p)
 }
 
-fn validate_backup_horary(h: &HoraryQuestion) -> Result<(), FortuneBackendError> {
+fn normalize_and_validate_backup_horary(
+    mut h: HoraryQuestion,
+) -> Result<HoraryQuestion, FortuneBackendError> {
     if h.id.trim().is_empty() || h.title.trim().is_empty() {
         return Err(FortuneBackendError::ValidationError(
             "Backup horary id/title cannot be empty".into(),
         ));
     }
+    h.category = h.category.trim().to_string();
+    h.timezone_id = validate_iana_timezone(&h.timezone_id)?;
+    h.querent_profile_id = h
+        .querent_profile_id
+        .map(|s| s.trim().to_string())
+        .filter(|s| !s.is_empty());
     validate_datetime_and_coords(
         CalendarDateTime::new(
             h.query_year,
@@ -48,7 +61,8 @@ fn validate_backup_horary(h: &HoraryQuestion) -> Result<(), FortuneBackendError>
             h.query_second,
         ),
         GeoCoordinate::new(h.latitude, h.longitude),
-    )
+    )?;
+    Ok(h)
 }
 
 fn parse_and_validate_backup_payload(mut backup: BackupData) -> Result<BackupData, FortuneBackendError> {
@@ -68,10 +82,22 @@ fn parse_and_validate_backup_payload(mut backup: BackupData) -> Result<BackupDat
     for p in backup.profiles {
         normalized_profiles.push(normalize_and_validate_backup_profile(p)?);
     }
-    for h in &backup.horary_questions {
-        validate_backup_horary(h)?;
+    let profile_ids: HashSet<&str> = normalized_profiles.iter().map(|p| p.id.as_str()).collect();
+    let mut normalized_horary = Vec::with_capacity(backup.horary_questions.len());
+    for raw_h in backup.horary_questions {
+        let h = normalize_and_validate_backup_horary(raw_h)?;
+        if let Some(ref qid) = h.querent_profile_id
+            && !profile_ids.contains(qid.as_str())
+        {
+            return Err(FortuneBackendError::ValidationError(format!(
+                "Backup horary '{}' references missing querent_profile_id '{}'",
+                h.id, qid
+            )));
+        }
+        normalized_horary.push(h);
     }
     backup.profiles = normalized_profiles;
+    backup.horary_questions = normalized_horary;
     Ok(backup)
 }
 
@@ -95,14 +121,9 @@ pub fn validate_backup_json(json_str: &str) -> Result<BackupPreviewInfo, Fortune
     })
 }
 
-impl<P, H, B> FortuneBackendService<P, H, B>
-where
-    P: ProfileRepositoryTrait,
-    H: HoraryRepositoryTrait,
-{
+impl<P, H, B: BackupRepositoryTrait> FortuneBackendService<P, H, B> {
     pub fn export_backup_json(&self) -> Result<String, FortuneBackendError> {
-        let profiles = self.list_profiles(None)?;
-        let horary_questions = self.list_horary(None, None)?;
+        let (profiles, horary_questions) = self.backup_repo.export_backup_atomic().map_err(db_err)?;
         let backup = BackupData {
             app: BACKUP_APP_IDENTIFIER.to_string(),
             version: CURRENT_BACKUP_VERSION,
@@ -113,9 +134,7 @@ where
         serde_json::to_string_pretty(&backup)
             .map_err(|e| FortuneBackendError::SerializationError(e.to_string()))
     }
-}
 
-impl<P, H, B: BackupRepositoryTrait> FortuneBackendService<P, H, B> {
     pub fn import_backup_json(
         &self,
         json_str: &str,

@@ -18,7 +18,7 @@ use fortune_core::celestial::{completed_age, CalendarDate, CalendarDateTime, Geo
 use fortune_core::vedic::RASHI_NAMES;
 use fortune_core::VargaDivision;
 
-use crate::models::{CreateProfileParams, UpdateProfileParams};
+use crate::models::{CreateProfileParams, UpdateProfileParams, VALID_YEAR_MAX, VALID_YEAR_MIN};
 use crate::service::{
     validate_backup_json, validate_datetime_and_coords, FortuneBackendError, FortuneBackendService,
 };
@@ -87,10 +87,18 @@ pub(crate) fn parse_calendar_datetime(
 }
 
 pub(crate) fn parse_calendar_date(y: i32, m: i32, d: i32) -> Result<CalendarDate, FortuneBackendFfiError> {
-    if !(1..=12).contains(&m) || !(1..=31).contains(&d) {
+    if !(VALID_YEAR_MIN..=VALID_YEAR_MAX).contains(&y) {
+        return Err(validation_err(format!(
+            "Year must be between {VALID_YEAR_MIN} and {VALID_YEAR_MAX}"
+        )));
+    }
+    let (Ok(mu), Ok(du)) = (u32::try_from(m), u32::try_from(d)) else {
+        return Err(validation_err(format!("Invalid calendar date: {y:04}-{m:02}-{d:02}")));
+    };
+    if chrono::NaiveDate::from_ymd_opt(y, mu, du).is_none() {
         return Err(validation_err(format!("Invalid calendar date: {y:04}-{m:02}-{d:02}")));
     }
-    Ok(CalendarDate::new(y, m as u32, d as u32))
+    Ok(CalendarDate::new(y, mu, du))
 }
 
 #[derive(uniffi::Object)]

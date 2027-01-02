@@ -6,7 +6,10 @@ use fortune_core::western::fixed_stars::FixedStarConjunction;
 use fortune_core::western::{HellenisticData, WesternTradition, WesternTraditionalData};
 use fortune_core::{WesternChart, WesternHouseSystem};
 
-use super::{zodiac_sign_name, WesternMarkdownOptions};
+use super::{
+    format_lon_as_sign_deg, format_sign_deg_2dp, push_titled_section_if_nonempty, zodiac_sign_name,
+    WesternMarkdownOptions,
+};
 
 fn aspect_motion_label(is_applying: bool) -> &'static str {
     if is_applying { "Applying" } else { "Separating" }
@@ -63,16 +66,16 @@ fn append_prenatal_syzygy(
     let Some(san) = san_opt else {
         return;
     };
-    let sign = zodiac_sign_name(san.sign_index);
+    let pos = format_lon_as_sign_deg(san.longitude);
     if as_subheading {
         out.push_str(&format!(
-            "\n### Prenatal Syzygy (SAN)\n- Type: {}, Longitude: {:.2}° ({}), Moment: {}\n",
-            san.syzygy_type, san.longitude, sign, san.exact_datetime_utc
+            "\n### Prenatal Syzygy (SAN)\n- Type: {}, Position: {}, Moment: {}\n",
+            san.syzygy_type, pos, san.exact_datetime_utc
         ));
     } else {
         out.push_str(&format!(
-            "- Prenatal Syzygy (SAN): {} at {:.2}° ({}) on {}\n",
-            san.syzygy_type, san.longitude, sign, san.exact_datetime_utc
+            "- Prenatal Syzygy (SAN): {} at {} on {}\n",
+            san.syzygy_type, pos, san.exact_datetime_utc
         ));
     }
 }
@@ -94,7 +97,7 @@ fn append_house_cusps(out: &mut String, western: &WesternChart, is_whole_sign: b
     for (i, &cusp) in western.house_cusps.iter().enumerate() {
         let (sign_idx_u8, sign_deg) = longitude_to_sign_and_degree(cusp);
         let tag = match i + 1 { 1 => " (ASC)", 4 => " (IC)", 7 => " (DSC)", 10 => " (MC)", _ => "" };
-        out.push_str(&format!("  * House {:02}{}: {:.2}° ({})\n", i + 1, tag, sign_deg, zodiac_sign_name(sign_idx_u8)));
+        out.push_str(&format!("  * House {:02}{}: {}\n", i + 1, tag, format_sign_deg_2dp(sign_idx_u8, sign_deg)));
     }
 }
 
@@ -105,8 +108,15 @@ fn append_hellenistic_angles(out: &mut String, h: &HellenisticData) {
     } else {
         format!("House {:02} (Special Action Point)", h.angles.midheaven_house)
     };
-    out.push_str(&format!("- Ascendant (ASC): {:.2}° ({})\n", h.angles.ascendant_degree, zodiac_sign_name(h.angles.ascendant_sign)));
-    out.push_str(&format!("- Midheaven (MC): {:.2}° ({}) - {}\n", h.angles.midheaven_degree, zodiac_sign_name(h.angles.midheaven_sign), mc_note));
+    out.push_str(&format!(
+        "- Ascendant (ASC): {}\n",
+        format_sign_deg_2dp(h.angles.ascendant_sign, h.angles.ascendant_degree)
+    ));
+    out.push_str(&format!(
+        "- Midheaven (MC): {} - {}\n",
+        format_sign_deg_2dp(h.angles.midheaven_sign, h.angles.midheaven_degree),
+        mc_note
+    ));
 }
 
 fn append_hellenistic_conditions_table(out: &mut String, h: &HellenisticData) {
@@ -135,13 +145,18 @@ fn append_lot_entries(out: &mut String, heading: &str, entries: &[fortune_core::
     }
     out.push_str(&format!("\n### {}\n", heading));
     for item in entries {
-        let sign = zodiac_sign_name(item.sign_index);
         let h_str = if pad_house {
             format!("House {:02}", item.house_number)
         } else {
             format!("House {}", item.house_number)
         };
-        out.push_str(&format!("- {}: {:.2}° ({}) - {} (Ruler: {})\n", item.name, item.longitude, sign, h_str, item.ruler));
+        out.push_str(&format!(
+            "- {}: {} - {} (Ruler: {})\n",
+            item.name,
+            format_sign_deg_2dp(item.sign_index, item.sign_degree),
+            h_str,
+            item.ruler
+        ));
     }
 }
 
@@ -149,38 +164,36 @@ fn append_hellenistic_aspects(out: &mut String, h: &HellenisticData) {
     append_traditional_aspect_lines(out, "Sign-Based Aspects & Degree Contacts", &h.aspects, false);
 }
 
-fn append_hellenistic_details(out: &mut String, h: &HellenisticData, opts: WesternMarkdownOptions) {
-    let has_any = opts.include_dignities
-        || opts.include_parts
-        || opts.include_dynamic_aspects
-        || opts.include_moon
-        || opts.include_stars;
-    if !has_any {
-        return;
-    }
-    out.push_str("## 3. Hellenistic Traditional Analysis (Whole Sign)\n");
-    append_hellenistic_angles(out, h);
+fn append_hellenistic_details(
+    out: &mut String,
+    h: &HellenisticData,
+    house_system: WesternHouseSystem,
+    opts: WesternMarkdownOptions,
+) {
+    let mut body = String::new();
     if opts.include_dignities {
-        append_hellenistic_conditions_table(out, h);
+        append_hellenistic_angles(&mut body, h);
+        append_hellenistic_conditions_table(&mut body, h);
     }
     if opts.include_parts {
-        append_lot_entries(out, "Hellenistic Lots (Vettius Valens)", &h.lots, true);
+        append_lot_entries(&mut body, "Hellenistic Lots (Vettius Valens)", &h.lots, true);
     }
     if opts.include_dynamic_aspects {
-        append_hellenistic_aspects(out, h);
+        append_hellenistic_aspects(&mut body, h);
     }
     if opts.include_moon || opts.include_parts {
-        append_prenatal_syzygy(out, &h.prenatal_syzygy, true);
+        append_prenatal_syzygy(&mut body, &h.prenatal_syzygy, true);
     }
     if opts.include_stars {
-        append_fixed_star_conjunctions(out, &h.fixed_star_conjunctions);
+        append_fixed_star_conjunctions(&mut body, &h.fixed_star_conjunctions);
     }
-    out.push('\n');
+    let heading = format!("## 3. Hellenistic Traditional Analysis ({})", house_system.display_name());
+    push_titled_section_if_nonempty(out, &heading, &body);
 }
 
 fn append_medieval_dignities(out: &mut String, trad: &WesternTraditionalData) {
     out.push_str("\n### Essential & Accidental Dignities\n");
-    out.push_str("| Planet | Longitude | House | Dignity Status | Essential | Accidental | Total Score |\n");
+    out.push_str("| Planet | Placement | House | Dignity Status | Essential | Accidental | Total Score |\n");
     out.push_str("| :--- | :--- | :---: | :--- | :---: | :---: | :---: |\n");
     for d in &trad.planet_dignities {
         let flags = [
@@ -194,9 +207,14 @@ fn append_medieval_dignities(out: &mut String, trad: &WesternTraditionalData) {
             status.push("Neutral");
         }
         out.push_str(&format!(
-            "| {} | {:.2}° | H{} | {} | {:+} | {:+} | **{:+}** |\n",
-            d.planet.name(), d.longitude, d.house_number, status.join(", "),
-            d.essential_score, d.accidental_score, d.total_lilly_score
+            "| {} | {} | H{} | {} | {:+} | {:+} | **{:+}** |\n",
+            d.planet.name(),
+            format_sign_deg_2dp(d.sign_index, d.sign_degree),
+            d.house_number,
+            status.join(", "),
+            d.essential_score,
+            d.accidental_score,
+            d.total_lilly_score
         ));
     }
     if trad.cusp_dignities.is_empty() {
@@ -205,10 +223,16 @@ fn append_medieval_dignities(out: &mut String, trad: &WesternTraditionalData) {
     out.push_str("\n### House Cusp Dignities & Almutens\n| House | Cusp Degree | Domicile | Exaltation | Triplicity | Term | Face | Almuten (Score) |\n| :---: | :--- | :--- | :--- | :--- | :--- | :--- | :--- |\n");
     for cd in &trad.cusp_dignities {
         out.push_str(&format!(
-            "| H{:02} | {:.2}° ({}) | {} | {} | {} | {} | {} | **{}** ({}) |\n",
-            cd.house_number, cd.sign_degree, zodiac_sign_name(cd.sign_index),
-            cd.domicile, cd.exaltation.as_deref().unwrap_or("-"),
-            cd.triplicity, cd.term, cd.face, cd.almuten, cd.almuten_score
+            "| H{:02} | {} | {} | {} | {} | {} | {} | **{}** ({}) |\n",
+            cd.house_number,
+            format_sign_deg_2dp(cd.sign_index, cd.sign_degree),
+            cd.domicile,
+            cd.exaltation.as_deref().unwrap_or("-"),
+            cd.triplicity,
+            cd.term,
+            cd.face,
+            cd.almuten,
+            cd.almuten_score
         ));
     }
 }
@@ -231,8 +255,10 @@ fn append_medieval_receptions_and_antiscia(
         out.push_str("\n### Antiscia & Contra-Antiscia (Solstice Reflection)\n");
         for a in &trad.antiscia {
             out.push_str(&format!(
-                "- {}: Antiscion {:.2}° ({}) | Contra-Antiscion {:.2}°\n",
-                a.body_name, a.antiscion_degree, zodiac_sign_name(a.antiscion_sign_index), a.contra_antiscion_longitude
+                "- {}: Antiscion {} | Contra-Antiscion {}\n",
+                a.body_name,
+                format_sign_deg_2dp(a.antiscion_sign_index, a.antiscion_degree),
+                format_lon_as_sign_deg(a.contra_antiscion_longitude)
             ));
         }
     }
@@ -304,50 +330,45 @@ fn append_medieval_dynamic_aspects(out: &mut String, trad: &WesternTraditionalDa
 fn append_medieval_details(
     out: &mut String,
     trad: &WesternTraditionalData,
+    house_system: WesternHouseSystem,
     is_horary: bool,
     opts: WesternMarkdownOptions,
 ) {
-    let any_medieval = opts.include_hours || opts.include_moon || opts.include_dignities
-        || opts.include_dynamic_aspects || opts.include_receptions || opts.include_stars || opts.include_parts;
-    if !any_medieval {
-        return;
-    }
-    out.push_str("## 3. Medieval Traditional Analysis (Regiomontanus)\n");
+    let mut body = String::new();
     if opts.include_hours {
-        append_medieval_hours(out, trad, is_horary);
+        append_medieval_hours(&mut body, trad, is_horary);
     }
     if opts.include_moon {
-        append_medieval_moon(out, trad, is_horary);
+        append_medieval_moon(&mut body, trad, is_horary);
     }
     if opts.include_dignities {
-        append_medieval_dignities(out, trad);
+        append_medieval_dignities(&mut body, trad);
     }
     if opts.include_dynamic_aspects {
-        append_medieval_dynamic_aspects(out, trad);
+        append_medieval_dynamic_aspects(&mut body, trad);
     }
     if opts.include_stars {
-        append_fixed_star_conjunctions(out, &trad.fixed_star_conjunctions);
+        append_fixed_star_conjunctions(&mut body, &trad.fixed_star_conjunctions);
     }
     if opts.include_receptions {
-        append_medieval_receptions_and_antiscia(out, trad, is_horary);
+        append_medieval_receptions_and_antiscia(&mut body, trad, is_horary);
     }
     if opts.include_parts {
-        append_lot_entries(out, "Arabic Parts", &trad.arabic_parts, false);
+        append_lot_entries(&mut body, "Arabic Parts", &trad.arabic_parts, false);
     }
-    out.push('\n');
+    let heading = format!("## 3. Medieval Traditional Analysis ({})", house_system.display_name());
+    push_titled_section_if_nonempty(out, &heading, &body);
 }
 
 fn append_western_placements(out: &mut String, western: &WesternChart, is_whole_sign: bool) {
-    let (asc_sign, _) = longitude_to_sign_and_degree(western.ascendant);
-    let (mc_sign, _) = longitude_to_sign_and_degree(western.midheaven);
     let mc_desc = if is_whole_sign {
         let mc_h = fortune_core::western::determine_house(western.midheaven, &western.house_cusps);
         format!(" [Located in House {:02}]", mc_h)
     } else {
         String::new()
     };
-    out.push_str(&format!("- Ascendant (ASC): {:.2}° ({})\n", western.ascendant, zodiac_sign_name(asc_sign)));
-    out.push_str(&format!("- Midheaven (MC): {:.2}° ({}){}\n", western.midheaven, zodiac_sign_name(mc_sign), mc_desc));
+    out.push_str(&format!("- Ascendant (ASC): {}\n", format_lon_as_sign_deg(western.ascendant)));
+    out.push_str(&format!("- Midheaven (MC): {}{}\n", format_lon_as_sign_deg(western.midheaven), mc_desc));
     out.push_str(&format!("- House System: {}\n", western.house_system.display_name()));
     append_house_cusps(out, western, is_whole_sign);
 
@@ -355,15 +376,21 @@ fn append_western_placements(out: &mut String, western: &WesternChart, is_whole_
     for p in &western.planets {
         let rx = if p.is_retrograde { " [Rx]" } else { "" };
         out.push_str(&format!(
-            "  * {}: {:.2}° ({}) - House {}{} (Speed: {:+0.2}°/day)\n",
-            p.name, p.longitude, zodiac_sign_name(p.sign_index), p.house_number, rx, p.speed
+            "  * {}: {} - House {}{} (Speed: {:+0.2}°/day)\n",
+            p.name,
+            format_sign_deg_2dp(p.sign_index, p.sign_degree),
+            p.house_number,
+            rx,
+            p.speed
         ));
     }
     out.push_str("- Lunar Nodes:\n");
     for n in &western.nodes {
         out.push_str(&format!(
-            "  * {}: {:.2}° ({}) - House {}\n",
-            n.name, n.longitude, zodiac_sign_name(n.sign_index), n.house_number
+            "  * {}: {} - House {}\n",
+            n.name,
+            format_sign_deg_2dp(n.sign_index, n.sign_degree),
+            n.house_number
         ));
     }
 }
@@ -407,12 +434,12 @@ pub(crate) fn append_western_details_with_options(
     match western.tradition {
         WesternTradition::Hellenistic => {
             if let Some(ref h) = western.hellenistic {
-                append_hellenistic_details(out, h, opts);
+                append_hellenistic_details(out, h, western.house_system, opts);
             }
         }
         WesternTradition::Medieval => {
             if let Some(ref trad) = western.traditional {
-                append_medieval_details(out, trad, is_horary, opts);
+                append_medieval_details(out, trad, western.house_system, is_horary, opts);
             }
         }
     }

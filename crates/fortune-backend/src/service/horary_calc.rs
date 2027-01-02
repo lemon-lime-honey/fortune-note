@@ -14,7 +14,7 @@ use super::calculation::calculate_direct_chart;
 use super::{FortuneBackendError, FortuneBackendService};
 
 impl<P, H: HoraryRepositoryTrait, B> FortuneBackendService<P, H, B> {
-    fn require_horary(&self, id: &str) -> Result<HoraryQuestion, FortuneBackendError> {
+    pub(crate) fn require_horary(&self, id: &str) -> Result<HoraryQuestion, FortuneBackendError> {
         self.get_horary(id)?
             .ok_or_else(|| FortuneBackendError::NotFoundError(format!("Horary {} not found", id)))
     }
@@ -29,12 +29,13 @@ where
         &self,
         item: &HoraryQuestion,
         house_system: Option<WesternHouseSystem>,
-    ) -> FortuneCalculationInput {
-        let gender = item
-            .querent_profile_id
-            .as_deref()
-            .and_then(|qid| self.get_profile(qid).ok().flatten())
-            .map_or(Gender::Male, |p| parse_core_gender(&p.gender));
+    ) -> Result<FortuneCalculationInput, FortuneBackendError> {
+        let gender = match item.querent_profile_id.as_deref() {
+            Some(qid) => self
+                .get_profile(qid)?
+                .map_or(Gender::Male, |p| parse_core_gender(&p.gender)),
+            None => Gender::Male,
+        };
 
         let mut input = FortuneCalculationInput::new(
             CalendarDateTime::new(
@@ -51,7 +52,7 @@ where
         input.western_house_system = Some(house_system.unwrap_or(WesternHouseSystem::Regiomontanus));
         input.timezone_id = Some(item.timezone_id.clone());
         input.is_horary = true;
-        input
+        Ok(input)
     }
 
     fn resolve_horary_ephem(
@@ -60,7 +61,7 @@ where
         house_system: Option<WesternHouseSystem>,
     ) -> Result<(HoraryQuestion, FortuneCalculationInput, TimezoneResolution, EphemerisSnapshot), FortuneBackendError> {
         let item = self.require_horary(id)?;
-        let input = self.build_horary_input(&item, house_system);
+        let input = self.build_horary_input(&item, house_system)?;
         let (tz_res, ephem) = resolve_fortune_context(&input).map_err(FortuneBackendError::CalculationError)?;
         Ok((item, input, tz_res, ephem))
     }
@@ -100,13 +101,20 @@ where
         house_system: Option<WesternHouseSystem>,
     ) -> Result<FortuneCalculationOutput, FortuneBackendError> {
         let item = self.require_horary(id)?;
-        let input = self.build_horary_input(&item, house_system);
+        let input = self.build_horary_input(&item, house_system)?;
         calculate_fortune(input).map_err(FortuneBackendError::CalculationError)
     }
 
     pub fn export_horary_western_markdown(&self, id: &str) -> Result<String, FortuneBackendError> {
-        let (item, input, tz_res, ephem) =
-            self.resolve_horary_ephem(id, Some(WesternHouseSystem::Regiomontanus))?;
+        self.export_horary_western_markdown_with_house(id, Some(WesternHouseSystem::Regiomontanus))
+    }
+
+    pub fn export_horary_western_markdown_with_house(
+        &self,
+        id: &str,
+        house_system: Option<WesternHouseSystem>,
+    ) -> Result<String, FortuneBackendError> {
+        let (item, input, tz_res, ephem) = self.resolve_horary_ephem(id, house_system)?;
         let western = compute_western_for_input(&ephem, &input);
         Ok(format_horary_western_chart_markdown(&item, MarkdownTimeMeta::from_tz_resolution(&tz_res), &western))
     }

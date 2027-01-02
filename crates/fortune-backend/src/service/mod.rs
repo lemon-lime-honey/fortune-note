@@ -24,7 +24,8 @@ use crate::repository::{
 
 pub use backup::validate_backup_json;
 pub use calculation::{
-    calculate_direct_chart, compute_annual_profection, compute_solar_arc, PredictiveSuiteRequest,
+    calculate_direct_chart, compute_annual_profection, compute_solar_arc,
+    compute_solar_arc_detailed, PredictiveSuiteRequest,
 };
 
 #[derive(Debug, thiserror::Error)]
@@ -114,15 +115,40 @@ fn validate_profile_params(params: &CreateProfileParams) -> Result<(String, &'st
     Ok((name, gender))
 }
 
+pub(crate) fn validate_iana_timezone(raw: &str) -> Result<String, FortuneBackendError> {
+    let trimmed = raw.trim();
+    if trimmed.is_empty() {
+        return Err(FortuneBackendError::ValidationError(
+            "Timezone identifier cannot be empty".to_string(),
+        ));
+    }
+    fortune_core::resolve_with_timezone(CalendarDateTime::new(2000, 1, 1, 0, 0, 0.0), trimmed)
+        .map_err(|_| {
+            FortuneBackendError::ValidationError(format!(
+                "Unknown IANA timezone identifier: {trimmed}"
+            ))
+        })?;
+    Ok(trimmed.to_string())
+}
+
 fn resolve_timezone_or_fallback(
     explicit: Option<String>,
     latitude: f64,
     longitude: f64,
     fallback: &str,
-) -> String {
-    explicit.unwrap_or_else(|| {
-        lookup_timezone_id(latitude, longitude).unwrap_or_else(|_| fallback.to_string())
-    })
+) -> Result<String, FortuneBackendError> {
+    if let Some(raw) = explicit.map(|s| s.trim().to_string()).filter(|s| !s.is_empty()) {
+        return validate_iana_timezone(&raw);
+    }
+    Ok(lookup_timezone_id(latitude, longitude).unwrap_or_else(|_| fallback.to_string()))
+}
+
+fn fallback_tz_for_coords(old: (f64, f64), new: (f64, f64), old_tz: &str) -> &str {
+    if (old.0 - new.0).abs() < 1e-6 && (old.1 - new.1).abs() < 1e-6 {
+        old_tz
+    } else {
+        "UTC"
+    }
 }
 
 fn build_profile(
@@ -133,7 +159,8 @@ fn build_profile(
     fallback_notes: String,
 ) -> Result<Profile, FortuneBackendError> {
     let (name, gender) = validate_profile_params(&params)?;
-    let timezone_id = resolve_timezone_or_fallback(params.timezone_id, params.latitude, params.longitude, fallback_tz);
+    let timezone_id =
+        resolve_timezone_or_fallback(params.timezone_id, params.latitude, params.longitude, fallback_tz)?;
     Ok(Profile {
         id,
         name,
@@ -171,7 +198,8 @@ fn build_horary(
         ),
         GeoCoordinate::new(params.latitude, params.longitude),
     )?;
-    let timezone_id = resolve_timezone_or_fallback(params.timezone_id, params.latitude, params.longitude, fallback_tz);
+    let timezone_id =
+        resolve_timezone_or_fallback(params.timezone_id, params.latitude, params.longitude, fallback_tz)?;
     let querent_profile_id = params
         .querent_profile_id
         .map(|s| s.trim().to_string())
@@ -180,7 +208,7 @@ fn build_horary(
     Ok(HoraryQuestion {
         id,
         title,
-        category: params.category,
+        category: params.category.trim().to_string(),
         question_text: params.question_text,
         query_year: params.query_year,
         query_month: params.query_month,
@@ -220,11 +248,13 @@ impl<P: ProfileRepositoryTrait, H, B> FortuneBackendService<P, H, B> {
     }
 
     pub fn update_profile(&self, id: &str, params: UpdateProfileParams) -> Result<Profile, FortuneBackendError> {
-        let existing = self.profile_repo
-            .find_by_id(id)
-            .map_err(db_err)?
-            .ok_or_else(|| FortuneBackendError::NotFoundError(format!("Profile {} not found", id)))?;
-        let updated = build_profile(id.to_string(), params, existing.created_at, &existing.timezone_id, existing.notes)?;
+        let existing = self.require_profile(id)?;
+        let fb_tz = fallback_tz_for_coords(
+            (existing.latitude, existing.longitude),
+            (params.latitude, params.longitude),
+            &existing.timezone_id,
+        );
+        let updated = build_profile(id.to_string(), params, existing.created_at, fb_tz, existing.notes)?;
         self.profile_repo.update(&updated).map_err(db_err)?;
         Ok(updated)
     }
@@ -254,11 +284,13 @@ impl<P, H: HoraryRepositoryTrait, B> FortuneBackendService<P, H, B> {
     }
 
     pub fn update_horary(&self, id: &str, params: UpdateHoraryParams) -> Result<HoraryQuestion, FortuneBackendError> {
-        let existing = self.horary_repo
-            .find_by_id(id)
-            .map_err(db_err)?
-            .ok_or_else(|| FortuneBackendError::NotFoundError(format!("Horary {} not found", id)))?;
-        let updated = build_horary(id.to_string(), params, existing.created_at, &existing.timezone_id, existing.result_notes)?;
+        let existing = self.require_horary(id)?;
+        let fb_tz = fallback_tz_for_coords(
+            (existing.latitude, existing.longitude),
+            (params.latitude, params.longitude),
+            &existing.timezone_id,
+        );
+        let updated = build_horary(id.to_string(), params, existing.created_at, fb_tz, existing.result_notes)?;
         self.horary_repo.update(&updated).map_err(db_err)?;
         Ok(updated)
     }
