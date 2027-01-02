@@ -677,6 +677,8 @@ internal object IntegrityCheckingUniffiLib {
     ): Int
     external fun uniffi_fortune_backend_checksum_func_fortune_completed_age(
     ): Int
+    external fun uniffi_fortune_backend_checksum_func_fortune_validate_backup_json(
+    ): Int
     external fun uniffi_fortune_backend_checksum_func_fortune_validate_datetime_and_coords(
     ): Int
     external fun uniffi_fortune_backend_checksum_func_fortune_varga_definitions(
@@ -684,6 +686,12 @@ internal object IntegrityCheckingUniffiLib {
     external fun uniffi_fortune_backend_checksum_func_fortune_vedic_rashi_names(
     ): Int
     external fun uniffi_fortune_backend_checksum_func_fortune_zodiac_sign_names(
+    ): Int
+    external fun uniffi_fortune_backend_checksum_func_fortune_calculate_annual_profection(
+    ): Int
+    external fun uniffi_fortune_backend_checksum_func_fortune_calculate_direct(
+    ): Int
+    external fun uniffi_fortune_backend_checksum_func_fortune_calculate_solar_arc(
     ): Int
     external fun uniffi_fortune_backend_checksum_method_fortuneclient_calculate_profile_chart(
     ): Int
@@ -847,6 +855,8 @@ internal object UniffiLib {
     ): RustBuffer.ByValue
     external fun uniffi_fortune_backend_fn_func_fortune_completed_age(`birth`: RustBuffer.ByValue,`target`: RustBuffer.ByValue,uniffi_out_err: UniffiRustCallStatus, 
     ): Int
+    external fun uniffi_fortune_backend_fn_func_fortune_validate_backup_json(`jsonStr`: RustBuffer.ByValue,uniffi_out_err: UniffiRustCallStatus, 
+    ): RustBuffer.ByValue
     external fun uniffi_fortune_backend_fn_func_fortune_validate_datetime_and_coords(`input`: RustBuffer.ByValue,uniffi_out_err: UniffiRustCallStatus, 
     ): Unit
     external fun uniffi_fortune_backend_fn_func_fortune_varga_definitions(uniffi_out_err: UniffiRustCallStatus, 
@@ -854,6 +864,12 @@ internal object UniffiLib {
     external fun uniffi_fortune_backend_fn_func_fortune_vedic_rashi_names(uniffi_out_err: UniffiRustCallStatus, 
     ): RustBuffer.ByValue
     external fun uniffi_fortune_backend_fn_func_fortune_zodiac_sign_names(uniffi_out_err: UniffiRustCallStatus, 
+    ): RustBuffer.ByValue
+    external fun uniffi_fortune_backend_fn_func_fortune_calculate_annual_profection(`request`: RustBuffer.ByValue,uniffi_out_err: UniffiRustCallStatus, 
+    ): RustBuffer.ByValue
+    external fun uniffi_fortune_backend_fn_func_fortune_calculate_direct(`request`: RustBuffer.ByValue,uniffi_out_err: UniffiRustCallStatus, 
+    ): RustBuffer.ByValue
+    external fun uniffi_fortune_backend_fn_func_fortune_calculate_solar_arc(`request`: RustBuffer.ByValue,uniffi_out_err: UniffiRustCallStatus, 
     ): RustBuffer.ByValue
     external fun ffi_fortune_backend_rustbuffer_alloc(`size`: Long,uniffi_out_err: UniffiRustCallStatus, 
     ): RustBuffer.ByValue
@@ -980,6 +996,9 @@ private fun uniffiCheckApiChecksums(lib: IntegrityCheckingUniffiLib) {
     if ((lib.uniffi_fortune_backend_checksum_func_fortune_completed_age() and 0xFFFF) != 50440) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
+    if ((lib.uniffi_fortune_backend_checksum_func_fortune_validate_backup_json() and 0xFFFF) != 32971) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
     if ((lib.uniffi_fortune_backend_checksum_func_fortune_validate_datetime_and_coords() and 0xFFFF) != 45527) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
@@ -990,6 +1009,15 @@ private fun uniffiCheckApiChecksums(lib: IntegrityCheckingUniffiLib) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
     if ((lib.uniffi_fortune_backend_checksum_func_fortune_zodiac_sign_names() and 0xFFFF) != 62993) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
+    if ((lib.uniffi_fortune_backend_checksum_func_fortune_calculate_annual_profection() and 0xFFFF) != 33761) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
+    if ((lib.uniffi_fortune_backend_checksum_func_fortune_calculate_direct() and 0xFFFF) != 46957) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
+    if ((lib.uniffi_fortune_backend_checksum_func_fortune_calculate_solar_arc() and 0xFFFF) != 7016) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
     if ((lib.uniffi_fortune_backend_checksum_method_fortuneclient_calculate_profile_chart() and 0xFFFF) != 23228) {
@@ -2448,6 +2476,59 @@ public object FfiConverterTypeFfiArabicPart: FfiConverterRustBuffer<FfiArabicPar
             FfiConverterInt.write(value.`houseNumber`, buf)
             FfiConverterString.write(value.`ruler`, buf)
             FfiConverterString.write(value.`formula`, buf)
+    }
+}
+
+
+
+data class FfiBackupPreview (
+    var `app`: kotlin.String
+    , 
+    var `version`: kotlin.Int
+    , 
+    var `exportedAt`: kotlin.String
+    , 
+    var `profileCount`: kotlin.Int
+    , 
+    var `horaryCount`: kotlin.Int
+    
+){
+    
+
+    
+
+    
+    companion object
+}
+
+/**
+ * @suppress
+ */
+public object FfiConverterTypeFfiBackupPreview: FfiConverterRustBuffer<FfiBackupPreview> {
+    override fun read(buf: ByteBuffer): FfiBackupPreview {
+        return FfiBackupPreview(
+            FfiConverterString.read(buf),
+            FfiConverterInt.read(buf),
+            FfiConverterString.read(buf),
+            FfiConverterInt.read(buf),
+            FfiConverterInt.read(buf),
+        )
+    }
+
+    override fun allocationSize(value: FfiBackupPreview) = (
+            FfiConverterString.allocationSize(value.`app`) +
+            FfiConverterInt.allocationSize(value.`version`) +
+            FfiConverterString.allocationSize(value.`exportedAt`) +
+            FfiConverterInt.allocationSize(value.`profileCount`) +
+            FfiConverterInt.allocationSize(value.`horaryCount`)
+    )
+
+    override fun write(value: FfiBackupPreview, buf: ByteBuffer) {
+            FfiConverterString.write(value.`app`, buf)
+            FfiConverterInt.write(value.`version`, buf)
+            FfiConverterString.write(value.`exportedAt`, buf)
+            FfiConverterInt.write(value.`profileCount`, buf)
+            FfiConverterInt.write(value.`horaryCount`, buf)
     }
 }
 
@@ -8735,6 +8816,21 @@ public object FfiConverterMapStringTypeFfiVargaChart: FfiConverterRustBuffer<Map
     
 
         /**
+         * Validate a backup JSON file (schema, supported version range, and record integrity) and return preview metadata.
+         */
+    @Throws(FortuneBackendFfiException::class) fun `fortuneValidateBackupJson`(`jsonStr`: kotlin.String): FfiBackupPreview {
+            return FfiConverterTypeFfiBackupPreview.lift(
+    uniffiRustCallWithError(FortuneBackendFfiException) { _status ->
+    UniffiLib.uniffi_fortune_backend_fn_func_fortune_validate_backup_json(
+    
+        
+        FfiConverterString.lower(`jsonStr`),_status)
+}
+    )
+    }
+    
+
+        /**
          * Validate calendar date/time and observer coordinates via `fortune-backend` rules.
          */
     @Throws(FortuneBackendFfiException::class) fun `fortuneValidateDatetimeAndCoords`(`input`: FfiDateTimeCoordsInput)
@@ -8782,6 +8878,51 @@ public object FfiConverterMapStringTypeFfiVargaChart: FfiConverterRustBuffer<Map
     UniffiLib.uniffi_fortune_backend_fn_func_fortune_zodiac_sign_names(
     
         _status)
+}
+    )
+    }
+    
+
+        /**
+         * Stateless annual profection calculation (no database connection required).
+         */
+    @Throws(FortuneBackendFfiException::class) fun `fortuneCalculateAnnualProfection`(`request`: FfiProfectionRequest): FfiAnnualProfection {
+            return FfiConverterTypeFfiAnnualProfection.lift(
+    uniffiRustCallWithError(FortuneBackendFfiException) { _status ->
+    UniffiLib.uniffi_fortune_backend_fn_func_fortune_calculate_annual_profection(
+    
+        
+        FfiConverterTypeFfiProfectionRequest.lower(`request`),_status)
+}
+    )
+    }
+    
+
+        /**
+         * Stateless direct full-domain chart calculation (no database connection required).
+         */
+    @Throws(FortuneBackendFfiException::class) fun `fortuneCalculateDirect`(`request`: FfiDirectCalcRequest): FfiFortuneCalculationOutput {
+            return FfiConverterTypeFfiFortuneCalculationOutput.lift(
+    uniffiRustCallWithError(FortuneBackendFfiException) { _status ->
+    UniffiLib.uniffi_fortune_backend_fn_func_fortune_calculate_direct(
+    
+        
+        FfiConverterTypeFfiDirectCalcRequest.lower(`request`),_status)
+}
+    )
+    }
+    
+
+        /**
+         * Stateless Solar Arc calculation (no database connection required).
+         */
+    @Throws(FortuneBackendFfiException::class) fun `fortuneCalculateSolarArc`(`request`: FfiSolarArcRequest): FfiSolarArcResult {
+            return FfiConverterTypeFfiSolarArcResult.lift(
+    uniffiRustCallWithError(FortuneBackendFfiException) { _status ->
+    UniffiLib.uniffi_fortune_backend_fn_func_fortune_calculate_solar_arc(
+    
+        
+        FfiConverterTypeFfiSolarArcRequest.lower(`request`),_status)
 }
     )
     }

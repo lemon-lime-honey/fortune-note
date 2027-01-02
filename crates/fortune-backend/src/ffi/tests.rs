@@ -47,37 +47,42 @@ fn test_client_ffi_typed_calculations_and_domain_helpers() {
         .is_err()
     );
 
-    let client = FortuneClient::new(":memory:".to_string()).expect("client init failed");
-    let out = client
-        .calculate_direct(FfiDirectCalcRequest {
-            year: 2024, month: 3, day: 20, hour: 12, minute: 0, second: 0.0,
-            latitude: 37.5665, longitude: 126.9780, is_male: true,
-        })
-        .expect("direct calculation failed");
+    let out = fortune_calculate_direct(FfiDirectCalcRequest {
+        year: 2024, month: 3, day: 20, hour: 12, minute: 0, second: 0.0,
+        latitude: 37.5665, longitude: 126.9780, is_male: true,
+    })
+    .expect("stateless direct calculation failed");
     assert_eq!(out.timezone_id, "Asia/Seoul");
     assert_eq!(out.western.house_cusp_rulers.len(), 12);
     assert!(!out.saju.day_pillar.stem_hanja.is_empty());
     assert!(!out.vedic.vimshottari_dashas[0].start_date_formatted.is_empty());
 
+    let client = FortuneClient::new(":memory:".to_string()).expect("client init failed");
+    let client_out = client
+        .calculate_direct(FfiDirectCalcRequest {
+            year: 2024, month: 3, day: 20, hour: 12, minute: 0, second: 0.0,
+            latitude: 37.5665, longitude: 126.9780, is_male: true,
+        })
+        .expect("client direct calculation failed");
+    assert_eq!(client_out.timezone_id, out.timezone_id);
+
     let birth_date = FfiCalendarDate { year: 1990, month: 5, day: 15 };
     let target_date = FfiCalendarDate { year: 2026, month: 5, day: 15 };
-    let prof = client
-        .calculate_annual_profection(FfiProfectionRequest {
-            birth_date,
-            target_date,
-            natal_ascendant: 15.0,
-            natal_planets: vec![FfiBodyPositionInput { name: "Sun".to_string(), longitude: 50.0 }],
-        })
-        .expect("profection ffi failed");
+    let prof = fortune_calculate_annual_profection(FfiProfectionRequest {
+        birth_date,
+        target_date,
+        natal_ascendant: 15.0,
+        natal_planets: vec![FfiBodyPositionInput { name: "Sun".to_string(), longitude: 50.0 }],
+    })
+    .expect("stateless profection ffi failed");
     assert_eq!((prof.target_age, prof.profected_house), (36, 1));
 
-    let sa = client
-        .calculate_solar_arc(FfiSolarArcRequest {
-            birth_date,
-            target_date,
-            natal_planets: vec![FfiBodyPositionInput { name: "Sun".to_string(), longitude: 54.0 }],
-        })
-        .expect("solar arc ffi failed");
+    let sa = fortune_calculate_solar_arc(FfiSolarArcRequest {
+        birth_date,
+        target_date,
+        natal_planets: vec![FfiBodyPositionInput { name: "Sun".to_string(), longitude: 54.0 }],
+    })
+    .expect("stateless solar arc ffi failed");
     assert!(sa.arc_degrees > 30.0);
 }
 
@@ -153,6 +158,10 @@ fn test_client_ffi_typed_horary_bundle_and_v1_backup() {
 
     let backup_json = client.export_backup_json().unwrap();
     assert!(backup_json.contains("\"app\": \"fortune-note\""));
+    let preview = fortune_validate_backup_json(backup_json.clone()).unwrap();
+    assert_eq!((preview.version, preview.profile_count, preview.horary_count), (1, 1, 1));
+    assert!(fortune_validate_backup_json(r#"{"app":"other","version":1,"exported_at":"x","profiles":[],"horary_questions":[]}"#.to_string()).is_err());
+    assert!(fortune_validate_backup_json(r#"{"app":"fortune-note","version":2,"exported_at":"x","profiles":[],"horary_questions":[]}"#.to_string()).is_err());
     let summary = client.import_backup_json(backup_json, true).unwrap();
     assert_eq!((summary.imported_profiles, summary.imported_horary), (1, 1));
     assert!(client.delete_horary(horary.id).unwrap());

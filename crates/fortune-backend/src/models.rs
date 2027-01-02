@@ -182,7 +182,16 @@ pub struct BackupData {
     pub horary_questions: Vec<HoraryQuestion>,
 }
 
-#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct BackupPreviewInfo {
+    pub app: String,
+    pub version: u32,
+    pub exported_at: String,
+    pub profile_count: u32,
+    pub horary_count: u32,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 pub struct ImportSummary {
     pub imported_profiles: u32,
     pub imported_horary: u32,

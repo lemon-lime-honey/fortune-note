@@ -33,29 +33,15 @@ pub struct FfiPlanetDignity {
     pub accidental_factors: Vec<String>,
 }
 
-impl From<PlanetDignityReport> for FfiPlanetDignity {
-    fn from(d: PlanetDignityReport) -> Self {
-        Self {
-            planet: d.planet.name().to_string(),
-            longitude: d.longitude,
-            sign_index: i32::from(d.sign_index),
-            sign_degree: d.sign_degree,
-            house_number: i32::from(d.house_number),
-            is_in_domicile: d.is_in_domicile,
-            is_in_exaltation: d.is_in_exaltation,
-            is_in_triplicity: d.is_in_triplicity,
-            is_in_term: d.is_in_term,
-            is_in_face: d.is_in_face,
-            is_in_detriment: d.is_in_detriment,
-            is_in_fall: d.is_in_fall,
-            is_peregrine: d.is_peregrine,
-            essential_score: d.essential_score,
-            accidental_score: d.accidental_score,
-            total_lilly_score: d.total_lilly_score,
-            accidental_factors: d.accidental_factors,
-        }
-    }
-}
+impl_ffi_record_from!(PlanetDignityReport => FfiPlanetDignity, |d| {
+    copy: [
+        longitude, sign_degree, is_in_domicile, is_in_exaltation, is_in_triplicity, is_in_term,
+        is_in_face, is_in_detriment, is_in_fall, is_peregrine, essential_score, accidental_score,
+        total_lilly_score, accidental_factors,
+    ],
+    i32_from: [sign_index, house_number],
+    map: { planet: d.planet.name().to_string() },
+});
 
 #[derive(Debug, Clone, PartialEq, uniffi::Record)]
 pub struct FfiMoonCondition {
@@ -68,19 +54,12 @@ pub struct FfiMoonCondition {
     pub next_applying_aspect: Option<String>,
 }
 
-impl From<MoonCondition> for FfiMoonCondition {
-    fn from(m: MoonCondition) -> Self {
-        Self {
-            is_void_of_course: m.is_void_of_course,
-            is_via_combusta: m.is_via_combusta,
-            is_in_tincture_exception: m.is_in_tincture_exception,
-            lunar_phase_name: m.lunar_phase_name,
-            is_waxing: m.is_waxing,
-            elongation_deg: m.elongation_deg,
-            next_applying_aspect: m.next_applying_aspect,
-        }
-    }
-}
+impl_ffi_record_from!(MoonCondition => FfiMoonCondition, |m| {
+    copy: [
+        is_void_of_course, is_via_combusta, is_in_tincture_exception, lunar_phase_name,
+        is_waxing, elongation_deg, next_applying_aspect,
+    ],
+});
 
 #[derive(Debug, Clone, PartialEq, Eq, uniffi::Record)]
 pub struct FfiPlanetaryHours {
@@ -93,19 +72,10 @@ pub struct FfiPlanetaryHours {
     pub considerations: Vec<String>,
 }
 
-impl From<PlanetaryHoursReport> for FfiPlanetaryHours {
-    fn from(p: PlanetaryHoursReport) -> Self {
-        Self {
-            day_ruler: p.day_ruler,
-            hour_ruler: p.hour_ruler,
-            hour_number: i32::from(p.hour_number),
-            is_day_hour: p.is_day_hour,
-            is_radical: p.is_radical,
-            radicality_reason: p.radicality_reason,
-            considerations: p.considerations,
-        }
-    }
-}
+impl_ffi_record_from!(PlanetaryHoursReport => FfiPlanetaryHours, |p| {
+    copy: [day_ruler, hour_ruler, is_day_hour, is_radical, radicality_reason, considerations],
+    i32_from: [hour_number],
+});
 
 #[derive(Debug, Clone, PartialEq, uniffi::Record)]
 pub struct FfiTraditionalAspect {
@@ -121,22 +91,12 @@ pub struct FfiTraditionalAspect {
     pub degrees_to_perfection: f64,
 }
 
-impl From<TraditionalAspect> for FfiTraditionalAspect {
-    fn from(a: TraditionalAspect) -> Self {
-        Self {
-            planet1: a.planet1,
-            planet2: a.planet2,
-            aspect_type: a.aspect_type,
-            exact_angle: a.exact_angle,
-            actual_angle: a.actual_angle,
-            orb: a.orb,
-            max_allowed_orb: a.max_allowed_orb,
-            is_applying: a.is_applying,
-            is_partile: a.is_partile,
-            degrees_to_perfection: a.degrees_to_perfection,
-        }
-    }
-}
+impl_ffi_record_from!(TraditionalAspect => FfiTraditionalAspect, |a| {
+    copy: [
+        planet1, planet2, aspect_type, exact_angle, actual_angle, orb, max_allowed_orb,
+        is_applying, is_partile, degrees_to_perfection,
+    ],
+});
 
 #[derive(Debug, Clone, PartialEq, Eq, uniffi::Record)]
 pub struct FfiMutualReception {
@@ -146,16 +106,9 @@ pub struct FfiMutualReception {
     pub description: String,
 }
 
-impl From<MutualReception> for FfiMutualReception {
-    fn from(r: MutualReception) -> Self {
-        Self {
-            planet1: r.planet1,
-            planet2: r.planet2,
-            reception_type: r.reception_type,
-            description: r.description,
-        }
-    }
-}
+impl_ffi_record_from!(MutualReception => FfiMutualReception, |r| {
+    copy: [planet1, planet2, reception_type, description],
+});
 
 #[derive(Debug, Clone, PartialEq, Eq, uniffi::Record)]
 pub struct FfiPerfectionReport {
@@ -164,15 +117,9 @@ pub struct FfiPerfectionReport {
     pub besiegement: Vec<String>,
 }
 
-impl From<PerfectionReport> for FfiPerfectionReport {
-    fn from(p: PerfectionReport) -> Self {
-        Self {
-            translation_of_light: p.translation_of_light,
-            collection_of_light: p.collection_of_light,
-            besiegement: p.besiegement,
-        }
-    }
-}
+impl_ffi_record_from!(PerfectionReport => FfiPerfectionReport, |p| {
+    copy: [translation_of_light, collection_of_light, besiegement],
+});
 
 #[derive(Debug, Clone, PartialEq, uniffi::Record)]
 pub struct FfiAntisciaPoint {
@@ -184,18 +131,10 @@ pub struct FfiAntisciaPoint {
     pub contra_antiscion_longitude: f64,
 }
 
-impl From<AntiscionPoint> for FfiAntisciaPoint {
-    fn from(a: AntiscionPoint) -> Self {
-        Self {
-            body_name: a.body_name,
-            true_longitude: a.true_longitude,
-            antiscion_longitude: a.antiscion_longitude,
-            antiscion_sign_index: i32::from(a.antiscion_sign_index),
-            antiscion_degree: a.antiscion_degree,
-            contra_antiscion_longitude: a.contra_antiscion_longitude,
-        }
-    }
-}
+impl_ffi_record_from!(AntiscionPoint => FfiAntisciaPoint, |a| {
+    copy: [body_name, true_longitude, antiscion_longitude, antiscion_degree, contra_antiscion_longitude],
+    i32_from: [antiscion_sign_index],
+});
 
 #[derive(Debug, Clone, PartialEq, uniffi::Record)]
 pub struct FfiHouseCuspDignity {
@@ -212,23 +151,10 @@ pub struct FfiHouseCuspDignity {
     pub almuten_score: i32,
 }
 
-impl From<HouseCuspDignity> for FfiHouseCuspDignity {
-    fn from(c: HouseCuspDignity) -> Self {
-        Self {
-            house_number: i32::from(c.house_number),
-            cusp_degree: c.cusp_degree,
-            sign_index: i32::from(c.sign_index),
-            sign_degree: c.sign_degree,
-            domicile: c.domicile,
-            exaltation: c.exaltation,
-            triplicity: c.triplicity,
-            term: c.term,
-            face: c.face,
-            almuten: c.almuten,
-            almuten_score: c.almuten_score,
-        }
-    }
-}
+impl_ffi_record_from!(HouseCuspDignity => FfiHouseCuspDignity, |c| {
+    copy: [cusp_degree, sign_degree, domicile, exaltation, triplicity, term, face, almuten, almuten_score],
+    i32_from: [house_number, sign_index],
+});
 
 #[derive(Debug, Clone, PartialEq, uniffi::Record)]
 pub struct FfiArabicPart {
@@ -241,19 +167,10 @@ pub struct FfiArabicPart {
     pub formula: String,
 }
 
-impl From<ArabicPart> for FfiArabicPart {
-    fn from(p: ArabicPart) -> Self {
-        Self {
-            name: p.name,
-            longitude: p.longitude,
-            sign_index: i32::from(p.sign_index),
-            sign_degree: p.sign_degree,
-            house_number: i32::from(p.house_number),
-            ruler: p.ruler,
-            formula: p.formula,
-        }
-    }
-}
+impl_ffi_record_from!(ArabicPart => FfiArabicPart, |p| {
+    copy: [name, longitude, sign_degree, ruler, formula],
+    i32_from: [sign_index, house_number],
+});
 
 #[derive(Debug, Clone, PartialEq, uniffi::Record)]
 pub struct FfiFixedStarConjunction {
@@ -273,26 +190,13 @@ pub struct FfiFixedStarConjunction {
     pub meaning: String,
 }
 
-impl From<FixedStarConjunction> for FfiFixedStarConjunction {
-    fn from(s: FixedStarConjunction) -> Self {
-        Self {
-            star_name: s.star_name,
-            korean_name: s.korean_name,
-            body_name: s.body_name,
-            star_longitude: s.star_longitude,
-            star_latitude: s.star_latitude,
-            star_magnitude: s.star_magnitude,
-            body_longitude: s.body_longitude,
-            orb: s.orb,
-            is_visible: s.is_visible,
-            max_altitude: s.max_altitude,
-            is_qualified: s.is_qualified,
-            qualification_reason: s.qualification_reason,
-            nature: s.nature,
-            meaning: s.meaning,
-        }
-    }
-}
+impl_ffi_record_from!(FixedStarConjunction => FfiFixedStarConjunction, |s| {
+    copy: [
+        star_name, korean_name, body_name, star_longitude, star_latitude, star_magnitude,
+        body_longitude, orb, is_visible, max_altitude, is_qualified, qualification_reason,
+        nature, meaning,
+    ],
+});
 
 #[derive(Debug, Clone, PartialEq, uniffi::Record)]
 pub struct FfiFixedStarInfo {
@@ -310,24 +214,10 @@ pub struct FfiFixedStarInfo {
     pub meaning: String,
 }
 
-impl From<FixedStarInfo> for FfiFixedStarInfo {
-    fn from(s: FixedStarInfo) -> Self {
-        Self {
-            name: s.name,
-            korean_name: s.korean_name,
-            longitude: s.longitude,
-            latitude: s.latitude,
-            magnitude: s.magnitude,
-            sign_index: i32::from(s.sign_index),
-            sign_degree: s.sign_degree,
-            declination: s.declination,
-            is_visible: s.is_visible,
-            max_altitude: s.max_altitude,
-            nature: s.nature,
-            meaning: s.meaning,
-        }
-    }
-}
+impl_ffi_record_from!(FixedStarInfo => FfiFixedStarInfo, |s| {
+    copy: [name, korean_name, longitude, latitude, magnitude, sign_degree, declination, is_visible, max_altitude, nature, meaning],
+    i32_from: [sign_index],
+});
 
 #[derive(Debug, Clone, PartialEq, uniffi::Record)]
 pub struct FfiPrenatalSyzygy {
@@ -341,20 +231,10 @@ pub struct FfiPrenatalSyzygy {
     pub moon_longitude: f64,
 }
 
-impl From<PrenatalSyzygy> for FfiPrenatalSyzygy {
-    fn from(s: PrenatalSyzygy) -> Self {
-        Self {
-            syzygy_type: s.syzygy_type,
-            exact_datetime_utc: s.exact_datetime_utc,
-            exact_jd_ut1: s.exact_jd_ut1,
-            longitude: s.longitude,
-            sign_index: i32::from(s.sign_index),
-            sign_degree: s.sign_degree,
-            sun_longitude: s.sun_longitude,
-            moon_longitude: s.moon_longitude,
-        }
-    }
-}
+impl_ffi_record_from!(PrenatalSyzygy => FfiPrenatalSyzygy, |s| {
+    copy: [syzygy_type, exact_datetime_utc, exact_jd_ut1, longitude, sign_degree, sun_longitude, moon_longitude],
+    i32_from: [sign_index],
+});
 
 #[derive(Debug, Clone, PartialEq, uniffi::Record)]
 pub struct FfiWesternTraditionalData {
@@ -372,21 +252,11 @@ pub struct FfiWesternTraditionalData {
     pub prenatal_syzygy: Option<FfiPrenatalSyzygy>,
 }
 
-impl From<WesternTraditionalData> for FfiWesternTraditionalData {
-    fn from(t: WesternTraditionalData) -> Self {
-        Self {
-            planet_dignities: t.planet_dignities.into_iter().map(Into::into).collect(),
-            moon_condition: t.moon_condition.into(),
-            planetary_hours: t.planetary_hours.into(),
-            traditional_aspects: t.traditional_aspects.into_iter().map(Into::into).collect(),
-            antiscia: t.antiscia.into_iter().map(Into::into).collect(),
-            mutual_receptions: t.mutual_receptions.into_iter().map(Into::into).collect(),
-            perfection: t.perfection.into(),
-            cusp_dignities: t.cusp_dignities.into_iter().map(Into::into).collect(),
-            arabic_parts: t.arabic_parts.into_iter().map(Into::into).collect(),
-            fixed_stars: t.fixed_stars.into_iter().map(Into::into).collect(),
-            fixed_star_conjunctions: t.fixed_star_conjunctions.into_iter().map(Into::into).collect(),
-            prenatal_syzygy: t.prenatal_syzygy.map(Into::into),
-        }
-    }
-}
+impl_ffi_record_from!(WesternTraditionalData => FfiWesternTraditionalData, |t| {
+    into: [moon_condition, planetary_hours, perfection],
+    opt_into: [prenatal_syzygy],
+    vec_into: [
+        planet_dignities, traditional_aspects, antiscia, mutual_receptions,
+        cusp_dignities, arabic_parts, fixed_stars, fixed_star_conjunctions,
+    ],
+});

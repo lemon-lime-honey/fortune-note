@@ -32,27 +32,15 @@ fn configure_connection(conn: &Connection) -> Result<()> {
     Ok(())
 }
 
-fn apply_migrations(conn: &Connection) -> Result<()> {
-    conn.execute_batch(
-        r#"
-        CREATE TABLE IF NOT EXISTS schema_migrations (
-            version INTEGER PRIMARY KEY,
-            applied_at TEXT NOT NULL
-        );
-        "#,
-    )?;
+struct SchemaMigration {
+    version: i32,
+    up_sql: &'static str,
+}
 
-    let current_version: i32 = conn.query_row(
-        "SELECT COALESCE(MAX(version), 0) FROM schema_migrations",
-        [],
-        |row| row.get(0),
-    )?;
-
-    if current_version < 1 {
-        conn.execute_batch(
-            r#"
-            BEGIN TRANSACTION;
-
+const MIGRATIONS: &[SchemaMigration] = &[
+    SchemaMigration {
+        version: 1,
+        up_sql: r#"
             CREATE TABLE profiles (
                 id TEXT PRIMARY KEY NOT NULL,
                 name TEXT NOT NULL,
@@ -95,28 +83,40 @@ fn apply_migrations(conn: &Connection) -> Result<()> {
 
             CREATE INDEX idx_horary_created ON horary_questions(created_at DESC);
             CREATE INDEX idx_horary_querent ON horary_questions(querent_profile_id);
-
-            INSERT INTO schema_migrations (version, applied_at)
-            VALUES (1, datetime('now'));
-
-            COMMIT;
-            "#,
-        )?;
-    }
-
-    if current_version < 2 {
-        conn.execute_batch(
-            r#"
-            BEGIN TRANSACTION;
-
+        "#,
+    },
+    SchemaMigration {
+        version: 2,
+        up_sql: r#"
             ALTER TABLE profiles ADD COLUMN birth_second REAL NOT NULL DEFAULT 0.0;
+        "#,
+    },
+];
 
-            INSERT INTO schema_migrations (version, applied_at)
-            VALUES (2, datetime('now'));
+fn apply_migrations(conn: &Connection) -> Result<()> {
+    conn.execute_batch(
+        r#"
+        CREATE TABLE IF NOT EXISTS schema_migrations (
+            version INTEGER PRIMARY KEY,
+            applied_at TEXT NOT NULL
+        );
+        "#,
+    )?;
 
-            COMMIT;
-            "#,
+    let current_version: i32 = conn.query_row(
+        "SELECT COALESCE(MAX(version), 0) FROM schema_migrations",
+        [],
+        |row| row.get(0),
+    )?;
+
+    for migration in MIGRATIONS.iter().filter(|m| m.version > current_version) {
+        let tx = conn.unchecked_transaction()?;
+        tx.execute_batch(migration.up_sql)?;
+        tx.execute(
+            "INSERT INTO schema_migrations (version, applied_at) VALUES (?1, datetime('now'))",
+            [migration.version],
         )?;
+        tx.commit()?;
     }
 
     Ok(())
@@ -134,6 +134,12 @@ mod tests {
         let count: i64 = conn
             .query_row("SELECT count(*) FROM schema_migrations", [], |row| row.get(0))
             .expect("query should succeed");
-        assert_eq!(count, 2);
+        assert_eq!(count, MIGRATIONS.len() as i64);
+
+        apply_migrations(&conn).expect("Re-running migrations must be idempotent");
+        let count_after: i64 = conn
+            .query_row("SELECT count(*) FROM schema_migrations", [], |row| row.get(0))
+            .expect("query should succeed");
+        assert_eq!(count_after, MIGRATIONS.len() as i64);
     }
 }

@@ -19,23 +19,7 @@ pub enum FfiWesternHouseSystem {
     WholeSign,
 }
 
-impl From<WesternHouseSystem> for FfiWesternHouseSystem {
-    fn from(s: WesternHouseSystem) -> Self {
-        match s {
-            WesternHouseSystem::Regiomontanus => Self::Regiomontanus,
-            WesternHouseSystem::WholeSign => Self::WholeSign,
-        }
-    }
-}
-
-impl From<FfiWesternHouseSystem> for WesternHouseSystem {
-    fn from(s: FfiWesternHouseSystem) -> Self {
-        match s {
-            FfiWesternHouseSystem::Regiomontanus => Self::Regiomontanus,
-            FfiWesternHouseSystem::WholeSign => Self::WholeSign,
-        }
-    }
-}
+impl_ffi_enum_from!(both: WesternHouseSystem, FfiWesternHouseSystem { Regiomontanus, WholeSign });
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Default, uniffi::Enum)]
 pub enum FfiWesternTradition {
@@ -44,23 +28,7 @@ pub enum FfiWesternTradition {
     Hellenistic,
 }
 
-impl From<WesternTradition> for FfiWesternTradition {
-    fn from(t: WesternTradition) -> Self {
-        match t {
-            WesternTradition::Medieval => Self::Medieval,
-            WesternTradition::Hellenistic => Self::Hellenistic,
-        }
-    }
-}
-
-impl From<FfiWesternTradition> for WesternTradition {
-    fn from(t: FfiWesternTradition) -> Self {
-        match t {
-            FfiWesternTradition::Medieval => Self::Medieval,
-            FfiWesternTradition::Hellenistic => Self::Hellenistic,
-        }
-    }
-}
+impl_ffi_enum_from!(both: WesternTradition, FfiWesternTradition { Medieval, Hellenistic });
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Default, uniffi::Enum)]
 pub enum FfiNodeMode {
@@ -69,14 +37,7 @@ pub enum FfiNodeMode {
     Mean,
 }
 
-impl From<FfiNodeMode> for NodeMode {
-    fn from(m: FfiNodeMode) -> Self {
-        match m {
-            FfiNodeMode::True => Self::True,
-            FfiNodeMode::Mean => Self::Mean,
-        }
-    }
-}
+impl_ffi_enum_from!(FfiNodeMode => NodeMode { True => True, Mean => Mean });
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Default, uniffi::Enum)]
 pub enum FfiSiderealAyanamsha {
@@ -88,17 +49,13 @@ pub enum FfiSiderealAyanamsha {
     Yukteshwar,
 }
 
-impl From<FfiSiderealAyanamsha> for SiderealAyanamsha {
-    fn from(a: FfiSiderealAyanamsha) -> Self {
-        match a {
-            FfiSiderealAyanamsha::TrueLahiri => Self::TrueLahiri,
-            FfiSiderealAyanamsha::FaganBradley => Self::FaganBradley,
-            FfiSiderealAyanamsha::Krishnamurti => Self::Krishnamurti,
-            FfiSiderealAyanamsha::Raman => Self::Raman,
-            FfiSiderealAyanamsha::Yukteshwar => Self::Yukteshwar,
-        }
-    }
-}
+impl_ffi_enum_from!(FfiSiderealAyanamsha => SiderealAyanamsha {
+    TrueLahiri => TrueLahiri,
+    FaganBradley => FaganBradley,
+    Krishnamurti => Krishnamurti,
+    Raman => Raman,
+    Yukteshwar => Yukteshwar,
+});
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Default, uniffi::Enum)]
 pub enum FfiDashaYearType {
@@ -109,16 +66,12 @@ pub enum FfiDashaYearType {
     Savana360,
 }
 
-impl From<FfiDashaYearType> for DashaYearType {
-    fn from(y: FfiDashaYearType) -> Self {
-        match y {
-            FfiDashaYearType::Solar3652425 => Self::Solar365_2425,
-            FfiDashaYearType::Julian36525 => Self::Julian365_25,
-            FfiDashaYearType::Sidereal36525636 => Self::Sidereal365_25636,
-            FfiDashaYearType::Savana360 => Self::Savana360,
-        }
-    }
-}
+impl_ffi_enum_from!(FfiDashaYearType => DashaYearType {
+    Solar3652425 => Solar365_2425,
+    Julian36525 => Julian365_25,
+    Sidereal36525636 => Sidereal365_25636,
+    Savana360 => Savana360,
+});
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Default, uniffi::Enum)]
 pub enum FfiVedicKarakaScheme {
@@ -127,14 +80,7 @@ pub enum FfiVedicKarakaScheme {
     Eight,
 }
 
-impl From<FfiVedicKarakaScheme> for VedicKarakaScheme {
-    fn from(s: FfiVedicKarakaScheme) -> Self {
-        match s {
-            FfiVedicKarakaScheme::Seven => Self::Seven,
-            FfiVedicKarakaScheme::Eight => Self::Eight,
-        }
-    }
-}
+impl_ffi_enum_from!(FfiVedicKarakaScheme => VedicKarakaScheme { Seven => Seven, Eight => Eight });
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Default, uniffi::Enum)]
 pub enum FfiZiHourMode {
@@ -143,14 +89,10 @@ pub enum FfiZiHourMode {
     MidnightAt00,
 }
 
-impl From<FfiZiHourMode> for ZiHourMode {
-    fn from(m: FfiZiHourMode) -> Self {
-        match m {
-            FfiZiHourMode::NextDayAt23 => Self::NextDayAt23,
-            FfiZiHourMode::MidnightAt00 => Self::MidnightAt00,
-        }
-    }
-}
+impl_ffi_enum_from!(FfiZiHourMode => ZiHourMode {
+    NextDayAt23 => NextDayAt23,
+    MidnightAt00 => MidnightAt00,
+});
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Default, uniffi::Record)]
 pub struct FfiCalculationOptions {
@@ -164,20 +106,13 @@ pub struct FfiCalculationOptions {
     pub apply_equation_of_time: Option<bool>,
 }
 
-impl From<FfiCalculationOptions> for CalculationOptions {
-    fn from(o: FfiCalculationOptions) -> Self {
-        Self {
-            western_house_system: o.western_house_system.map(Into::into),
-            western_tradition: o.western_tradition.map(Into::into),
-            node_mode: o.node_mode.map(Into::into),
-            ayanamsha: o.ayanamsha.map(Into::into),
-            dasha_year_type: o.dasha_year_type.map(Into::into),
-            karaka_scheme: o.karaka_scheme.map(Into::into),
-            zi_hour_mode: o.zi_hour_mode.map(Into::into),
-            apply_equation_of_time: o.apply_equation_of_time,
-        }
-    }
-}
+impl_ffi_record_from!(FfiCalculationOptions => CalculationOptions, |o| {
+    copy: [apply_equation_of_time],
+    opt_into: [
+        western_house_system, western_tradition, node_mode, ayanamsha,
+        dasha_year_type, karaka_scheme, zi_hour_mode,
+    ],
+});
 
 #[derive(Debug, Clone, PartialEq, uniffi::Record)]
 pub struct FfiWesternPlanet {
@@ -191,20 +126,10 @@ pub struct FfiWesternPlanet {
     pub latitude: f64,
 }
 
-impl From<WesternPlanet> for FfiWesternPlanet {
-    fn from(p: WesternPlanet) -> Self {
-        Self {
-            name: p.name,
-            longitude: p.longitude,
-            sign_index: i32::from(p.sign_index),
-            sign_degree: p.sign_degree,
-            house_number: i32::from(p.house_number),
-            is_retrograde: p.is_retrograde,
-            speed: p.speed,
-            latitude: p.latitude,
-        }
-    }
-}
+impl_ffi_record_from!(WesternPlanet => FfiWesternPlanet, |p| {
+    copy: [name, longitude, sign_degree, is_retrograde, speed, latitude],
+    i32_from: [sign_index, house_number],
+});
 
 #[derive(Debug, Clone, PartialEq, uniffi::Record)]
 pub struct FfiWesternNode {
@@ -216,18 +141,10 @@ pub struct FfiWesternNode {
     pub is_retrograde: bool,
 }
 
-impl From<WesternNode> for FfiWesternNode {
-    fn from(n: WesternNode) -> Self {
-        Self {
-            name: n.name,
-            longitude: n.longitude,
-            sign_index: i32::from(n.sign_index),
-            sign_degree: n.sign_degree,
-            house_number: i32::from(n.house_number),
-            is_retrograde: n.is_retrograde,
-        }
-    }
-}
+impl_ffi_record_from!(WesternNode => FfiWesternNode, |n| {
+    copy: [name, longitude, sign_degree, is_retrograde],
+    i32_from: [sign_index, house_number],
+});
 
 #[derive(Debug, Clone, PartialEq, uniffi::Record)]
 pub struct FfiWesternAspect {
@@ -240,19 +157,9 @@ pub struct FfiWesternAspect {
     pub is_applying: bool,
 }
 
-impl From<WesternAspect> for FfiWesternAspect {
-    fn from(a: WesternAspect) -> Self {
-        Self {
-            planet1: a.planet1,
-            planet2: a.planet2,
-            aspect_type: a.aspect_type,
-            exact_angle: a.exact_angle,
-            actual_angle: a.actual_angle,
-            orb: a.orb,
-            is_applying: a.is_applying,
-        }
-    }
-}
+impl_ffi_record_from!(WesternAspect => FfiWesternAspect, |a| {
+    copy: [planet1, planet2, aspect_type, exact_angle, actual_angle, orb, is_applying],
+});
 
 #[derive(Debug, Clone, PartialEq, uniffi::Record)]
 pub struct FfiWesternChart {
@@ -277,18 +184,17 @@ impl From<WesternChart> for FfiWesternChart {
             .iter()
             .map(|&cusp| {
                 let (sign_idx, _) = longitude_to_sign_and_degree(cusp);
-                fortune_core::western::dignity::DOMICILE_RULERS[usize::from(sign_idx)]
-                    .name()
-                    .to_string()
+                fortune_core::western::dignity::domicile_ruler(sign_idx).name().to_string()
             })
             .collect();
+        let house_system_label = c.house_system.display_name().to_string();
         Self {
             ascendant: c.ascendant,
             midheaven: c.midheaven,
             house_cusps: c.house_cusps.to_vec(),
             house_cusp_rulers,
             house_system: c.house_system.into(),
-            house_system_label: c.house_system.display_name().to_string(),
+            house_system_label,
             tradition: c.tradition.into(),
             planets: c.planets.into_iter().map(Into::into).collect(),
             nodes: c.nodes.into_iter().map(Into::into).collect(),
@@ -306,15 +212,10 @@ pub struct FfiWesternCalculationOutput {
     pub western: FfiWesternChart,
 }
 
-impl From<WesternCalculationOutput> for FfiWesternCalculationOutput {
-    fn from(o: WesternCalculationOutput) -> Self {
-        Self {
-            timezone_id: o.timezone_id,
-            utc_offset_hours: o.utc_offset_hours,
-            western: o.western.into(),
-        }
-    }
-}
+impl_ffi_record_from!(WesternCalculationOutput => FfiWesternCalculationOutput, |o| {
+    copy: [timezone_id, utc_offset_hours],
+    into: [western],
+});
 
 #[derive(Debug, Clone, PartialEq, uniffi::Record)]
 pub struct FfiFortuneCalculationOutput {
@@ -331,23 +232,11 @@ pub struct FfiFortuneCalculationOutput {
     pub saju: FfiSajuChart,
 }
 
-impl From<FortuneCalculationOutput> for FfiFortuneCalculationOutput {
-    fn from(o: FortuneCalculationOutput) -> Self {
-        Self {
-            timezone_id: o.timezone_id,
-            utc_offset_hours: o.utc_offset_hours,
-            utc_year: o.utc_year,
-            utc_month: o.utc_month as i32,
-            utc_day: o.utc_day as i32,
-            utc_hour: o.utc_hour as i32,
-            utc_minute: o.utc_minute as i32,
-            utc_second: o.utc_second,
-            western: o.western.into(),
-            vedic: o.vedic.into(),
-            saju: o.saju.into(),
-        }
-    }
-}
+impl_ffi_record_from!(FortuneCalculationOutput => FfiFortuneCalculationOutput, |o| {
+    copy: [timezone_id, utc_offset_hours, utc_year, utc_second],
+    as_i32: [utc_month, utc_day, utc_hour, utc_minute],
+    into: [western, vedic, saju],
+});
 
 #[derive(Debug, Clone, PartialEq, uniffi::Record)]
 pub struct FfiHoraryDetailBundle {
@@ -360,16 +249,7 @@ pub struct FfiHoraryDetailBundle {
     pub prashna_markdown: String,
 }
 
-impl From<HoraryDetailBundle> for FfiHoraryDetailBundle {
-    fn from(b: HoraryDetailBundle) -> Self {
-        Self {
-            horary: b.horary.into(),
-            timezone_id: b.timezone_id,
-            utc_offset_hours: b.utc_offset_hours,
-            western: b.western.into(),
-            vedic: b.vedic.into(),
-            western_markdown: b.western_markdown,
-            prashna_markdown: b.prashna_markdown,
-        }
-    }
-}
+impl_ffi_record_from!(HoraryDetailBundle => FfiHoraryDetailBundle, |b| {
+    copy: [timezone_id, utc_offset_hours, western_markdown, prashna_markdown],
+    into: [horary, western, vedic],
+});

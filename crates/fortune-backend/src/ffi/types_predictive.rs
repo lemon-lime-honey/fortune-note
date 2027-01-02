@@ -64,19 +64,11 @@ pub struct FfiAnnualProfection {
     pub active_natal_planets: Vec<String>,
 }
 
-impl From<AnnualProfectionResult> for FfiAnnualProfection {
-    fn from(p: AnnualProfectionResult) -> Self {
-        Self {
-            target_age: p.target_age as i32,
-            target_year: p.target_year,
-            profected_house: i32::from(p.profected_house),
-            profected_sign_index: i32::from(p.profected_sign_index),
-            profected_sign_name: p.profected_sign_name,
-            lord_of_the_year: p.lord_of_the_year,
-            active_natal_planets: p.active_natal_planets,
-        }
-    }
-}
+impl_ffi_record_from!(AnnualProfectionResult => FfiAnnualProfection, |p| {
+    copy: [target_year, profected_sign_name, lord_of_the_year, active_natal_planets],
+    i32_from: [profected_house, profected_sign_index],
+    as_i32: [target_age],
+});
 
 #[derive(Debug, Clone, PartialEq, uniffi::Record)]
 pub struct FfiSolarArcBody {
@@ -87,17 +79,10 @@ pub struct FfiSolarArcBody {
     pub sign_degree: f64,
 }
 
-impl From<SolarArcBody> for FfiSolarArcBody {
-    fn from(b: SolarArcBody) -> Self {
-        Self {
-            name: b.name,
-            natal_longitude: b.natal_longitude,
-            directed_longitude: b.directed_longitude,
-            sign_index: i32::from(b.sign_index),
-            sign_degree: b.sign_degree,
-        }
-    }
-}
+impl_ffi_record_from!(SolarArcBody => FfiSolarArcBody, |b| {
+    copy: [name, natal_longitude, directed_longitude, sign_degree],
+    i32_from: [sign_index],
+});
 
 #[derive(Debug, Clone, PartialEq, uniffi::Record)]
 pub struct FfiPredictiveAspect {
@@ -108,17 +93,9 @@ pub struct FfiPredictiveAspect {
     pub is_applying: bool,
 }
 
-impl From<PredictiveAspect> for FfiPredictiveAspect {
-    fn from(a: PredictiveAspect) -> Self {
-        Self {
-            moving_body: a.moving_body,
-            natal_body: a.natal_body,
-            aspect_type: a.aspect_type,
-            orb: a.orb,
-            is_applying: a.is_applying,
-        }
-    }
-}
+impl_ffi_record_from!(PredictiveAspect => FfiPredictiveAspect, |a| {
+    copy: [moving_body, natal_body, aspect_type, orb, is_applying],
+});
 
 #[derive(Debug, Clone, PartialEq, uniffi::Record)]
 pub struct FfiSolarArcResult {
@@ -127,15 +104,10 @@ pub struct FfiSolarArcResult {
     pub contacts: Vec<FfiPredictiveAspect>,
 }
 
-impl From<SolarArcResult> for FfiSolarArcResult {
-    fn from(r: SolarArcResult) -> Self {
-        Self {
-            arc_degrees: r.arc_degrees,
-            directed_planets: r.directed_planets.into_iter().map(Into::into).collect(),
-            contacts: r.contacts.into_iter().map(Into::into).collect(),
-        }
-    }
-}
+impl_ffi_record_from!(SolarArcResult => FfiSolarArcResult, |r| {
+    copy: [arc_degrees],
+    vec_into: [directed_planets, contacts],
+});
 
 #[derive(Debug, Clone, PartialEq, uniffi::Record)]
 pub struct FfiProgressedBody {
@@ -170,17 +142,13 @@ pub struct FfiSecondaryProgression {
     pub contacts: Vec<FfiPredictiveAspect>,
 }
 
-impl From<SecondaryProgressionResult> for FfiSecondaryProgression {
-    fn from(s: SecondaryProgressionResult) -> Self {
-        Self {
-            progressed_date_utc: s.progressed_date_utc,
-            elapsed_tropical_years: s.elapsed_tropical_years,
-            progressed_lunar_phase: s.progressed_lunar_phase,
-            planets: s.planets.into_iter().map(|b| FfiProgressedBody::from_body_and_cusps(b, None)).collect(),
-            contacts: s.contacts.into_iter().map(Into::into).collect(),
-        }
-    }
-}
+impl_ffi_record_from!(SecondaryProgressionResult => FfiSecondaryProgression, |s| {
+    copy: [progressed_date_utc, elapsed_tropical_years, progressed_lunar_phase],
+    vec_into: [contacts],
+    map: {
+        planets: s.planets.into_iter().map(|b| FfiProgressedBody::from_body_and_cusps(b, None)).collect(),
+    },
+});
 
 #[derive(Debug, Clone, PartialEq, uniffi::Record)]
 pub struct FfiReturnAspectContact {
@@ -193,19 +161,9 @@ pub struct FfiReturnAspectContact {
     pub is_applying: bool,
 }
 
-impl From<ReturnAspectContact> for FfiReturnAspectContact {
-    fn from(a: ReturnAspectContact) -> Self {
-        Self {
-            return_point: a.return_point,
-            return_longitude: a.return_longitude,
-            natal_point: a.natal_point,
-            natal_longitude: a.natal_longitude,
-            aspect_type: a.aspect_type,
-            orb: a.orb,
-            is_applying: a.is_applying,
-        }
-    }
-}
+impl_ffi_record_from!(ReturnAspectContact => FfiReturnAspectContact, |a| {
+    copy: [return_point, return_longitude, natal_point, natal_longitude, aspect_type, orb, is_applying],
+});
 
 #[derive(Debug, Clone, PartialEq, uniffi::Record)]
 pub struct FfiSolarReturn {
@@ -286,19 +244,9 @@ pub struct FfiTransitContact {
     pub is_applying: bool,
 }
 
-impl From<TransitContact> for FfiTransitContact {
-    fn from(t: TransitContact) -> Self {
-        Self {
-            transiting_planet: t.transiting_planet,
-            transiting_longitude: t.transiting_longitude,
-            natal_planet: t.natal_planet,
-            natal_longitude: t.natal_longitude,
-            aspect_type: t.aspect_type,
-            orb: t.orb,
-            is_applying: t.is_applying,
-        }
-    }
-}
+impl_ffi_record_from!(TransitContact => FfiTransitContact, |t| {
+    copy: [transiting_planet, transiting_longitude, natal_planet, natal_longitude, aspect_type, orb, is_applying],
+});
 
 #[derive(Debug, Clone, PartialEq, uniffi::Record)]
 pub struct FfiPrimaryDirectionContact {
@@ -310,18 +258,9 @@ pub struct FfiPrimaryDirectionContact {
     pub realization_age: f64,
 }
 
-impl From<PrimaryDirectionContact> for FfiPrimaryDirectionContact {
-    fn from(p: PrimaryDirectionContact) -> Self {
-        Self {
-            promittor: p.promittor,
-            significator: p.significator,
-            aspect_type: p.aspect_type,
-            is_converse: p.is_converse,
-            direction_arc_deg: p.direction_arc_deg,
-            realization_age: p.realization_age,
-        }
-    }
-}
+impl_ffi_record_from!(PrimaryDirectionContact => FfiPrimaryDirectionContact, |p| {
+    copy: [promittor, significator, aspect_type, is_converse, direction_arc_deg, realization_age],
+});
 
 #[derive(Debug, Clone, PartialEq, uniffi::Record)]
 pub struct FfiPredictiveSuite {
@@ -340,22 +279,10 @@ pub struct FfiPredictiveSuite {
     pub primary_directions: Vec<FfiPrimaryDirectionContact>,
 }
 
-impl From<PredictiveSuite> for FfiPredictiveSuite {
-    fn from(s: PredictiveSuite) -> Self {
-        Self {
-            target_year: s.target_year,
-            target_month: s.target_month as i32,
-            target_day: s.target_day as i32,
-            target_hour: s.target_hour as i32,
-            target_minute: s.target_minute as i32,
-            age: s.age as i32,
-            profection: s.profection.into(),
-            solar_arc: s.solar_arc.into(),
-            secondary_progression: s.secondary_progression.map(Into::into),
-            solar_return: s.solar_return.map(Into::into),
-            planetary_returns: s.planetary_returns.into_iter().map(Into::into).collect(),
-            transits: s.transits.into_iter().map(Into::into).collect(),
-            primary_directions: s.primary_directions.into_iter().map(Into::into).collect(),
-        }
-    }
-}
+impl_ffi_record_from!(PredictiveSuite => FfiPredictiveSuite, |s| {
+    copy: [target_year],
+    as_i32: [target_month, target_day, target_hour, target_minute, age],
+    into: [profection, solar_arc],
+    opt_into: [secondary_progression, solar_return],
+    vec_into: [planetary_returns, transits, primary_directions],
+});

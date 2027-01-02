@@ -2,7 +2,7 @@ use chrono::Utc;
 use fortune_core::{CalendarDateTime, GeoCoordinate};
 
 use crate::models::{
-    normalize_gender_str, BackupData, HoraryQuestion, ImportSummary, Profile,
+    normalize_gender_str, BackupData, BackupPreviewInfo, HoraryQuestion, ImportSummary, Profile,
     BACKUP_APP_IDENTIFIER, CURRENT_BACKUP_VERSION,
 };
 use crate::repository::{BackupRepositoryTrait, HoraryRepositoryTrait, ProfileRepositoryTrait};
@@ -51,6 +51,50 @@ fn validate_backup_horary(h: &HoraryQuestion) -> Result<(), FortuneBackendError>
     )
 }
 
+fn parse_and_validate_backup_payload(mut backup: BackupData) -> Result<BackupData, FortuneBackendError> {
+    if backup.app != BACKUP_APP_IDENTIFIER {
+        return Err(FortuneBackendError::ValidationError(
+            "Not a fortune-note backup payload".to_string(),
+        ));
+    }
+    if backup.version == 0 || backup.version > CURRENT_BACKUP_VERSION {
+        return Err(FortuneBackendError::ValidationError(format!(
+            "Unsupported backup schema version: v{} (supported: v1..=v{})",
+            backup.version, CURRENT_BACKUP_VERSION
+        )));
+    }
+
+    let mut normalized_profiles = Vec::with_capacity(backup.profiles.len());
+    for p in backup.profiles {
+        normalized_profiles.push(normalize_and_validate_backup_profile(p)?);
+    }
+    for h in &backup.horary_questions {
+        validate_backup_horary(h)?;
+    }
+    backup.profiles = normalized_profiles;
+    Ok(backup)
+}
+
+fn decode_and_validate_backup_json(json_str: &str) -> Result<BackupData, FortuneBackendError> {
+    let raw: BackupData = serde_json::from_str(json_str).map_err(|e| {
+        FortuneBackendError::ValidationError(format!("Invalid backup JSON format: {e}"))
+    })?;
+    parse_and_validate_backup_payload(raw)
+}
+
+/// Validate a backup JSON payload (schema identifier, supported version `1..=CURRENT_BACKUP_VERSION`,
+/// and every contained profile/horary record) without mutating database state.
+pub fn validate_backup_json(json_str: &str) -> Result<BackupPreviewInfo, FortuneBackendError> {
+    let backup = decode_and_validate_backup_json(json_str)?;
+    Ok(BackupPreviewInfo {
+        app: backup.app,
+        version: backup.version,
+        exported_at: backup.exported_at,
+        profile_count: backup.profiles.len() as u32,
+        horary_count: backup.horary_questions.len() as u32,
+    })
+}
+
 impl<P, H, B> FortuneBackendService<P, H, B>
 where
     P: ProfileRepositoryTrait,
@@ -76,34 +120,13 @@ where
         json_str: &str,
         replace_existing: bool,
     ) -> Result<ImportSummary, FortuneBackendError> {
-        let backup: BackupData = serde_json::from_str(json_str).map_err(|e| {
-            FortuneBackendError::ValidationError(format!("Invalid backup JSON format: {e}"))
-        })?;
-        if backup.app != BACKUP_APP_IDENTIFIER {
-            return Err(FortuneBackendError::ValidationError(
-                "Not a fortune-note backup payload".to_string(),
-            ));
-        }
-        if backup.version == 0 || backup.version > CURRENT_BACKUP_VERSION {
-            return Err(FortuneBackendError::ValidationError(format!(
-                "Unsupported backup schema version: v{} (supported: v1..=v{})",
-                backup.version, CURRENT_BACKUP_VERSION
-            )));
-        }
-
-        let mut normalized_profiles = Vec::with_capacity(backup.profiles.len());
-        for p in backup.profiles {
-            normalized_profiles.push(normalize_and_validate_backup_profile(p)?);
-        }
-        for h in &backup.horary_questions {
-            validate_backup_horary(h)?;
-        }
+        let backup = decode_and_validate_backup_json(json_str)?;
 
         self.backup_repo
-            .import_backup_atomic(&normalized_profiles, &backup.horary_questions, replace_existing)
+            .import_backup_atomic(&backup.profiles, &backup.horary_questions, replace_existing)
             .map_err(db_err)?;
 
-        let imported_profiles = normalized_profiles.len() as u32;
+        let imported_profiles = backup.profiles.len() as u32;
         let imported_horary = backup.horary_questions.len() as u32;
         Ok(ImportSummary {
             imported_profiles,

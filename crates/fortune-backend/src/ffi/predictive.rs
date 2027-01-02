@@ -1,13 +1,15 @@
 //! UniFFI predictive calculation (typed Records) and v1 JSON backup export/import entrypoints.
 
-use fortune_core::{CalendarDate, CalendarDateTime, GeoCoordinate};
+use fortune_core::{CalendarDate, GeoCoordinate};
 
-use crate::service::PredictiveSuiteRequest;
+use crate::service::{
+    calculate_direct_chart, compute_annual_profection, compute_solar_arc, PredictiveSuiteRequest,
+};
 use super::{
-    parse_calendar_date, validation_err, FfiAnnualProfection, FfiBodyPositionInput,
-    FfiCalendarDate, FfiDirectCalcRequest, FfiFortuneCalculationOutput, FfiImportSummary,
-    FfiPredictiveSuite, FfiPredictiveSuiteRequest, FfiProfectionRequest, FfiSolarArcRequest,
-    FfiSolarArcResult, FortuneBackendFfiError, FortuneClient,
+    parse_calendar_date, parse_calendar_datetime, validation_err, FfiAnnualProfection,
+    FfiBodyPositionInput, FfiCalendarDate, FfiDirectCalcRequest, FfiFortuneCalculationOutput,
+    FfiImportSummary, FfiPredictiveSuite, FfiPredictiveSuiteRequest, FfiProfectionRequest,
+    FfiSolarArcRequest, FfiSolarArcResult, FortuneBackendFfiError, FortuneClient,
 };
 
 type ParsedDatesAndPlanets<'a> = (CalendarDate, CalendarDate, Vec<(&'a str, f64)>);
@@ -21,6 +23,52 @@ fn parse_dates_and_planets(
     let t = parse_calendar_date(target.year, target.month, target.day)?;
     let tuples = planets.iter().map(|p| (p.name.as_str(), p.longitude)).collect();
     Ok((b, t, tuples))
+}
+
+/// Stateless annual profection calculation (no database connection required).
+#[uniffi::export]
+pub fn fortune_calculate_annual_profection(
+    request: FfiProfectionRequest,
+) -> Result<FfiAnnualProfection, FortuneBackendFfiError> {
+    let (birth, target, tuples) =
+        parse_dates_and_planets(request.birth_date, request.target_date, &request.natal_planets)?;
+    Ok(compute_annual_profection(birth, target, request.natal_ascendant, &tuples).into())
+}
+
+/// Stateless Solar Arc calculation (no database connection required).
+#[uniffi::export]
+pub fn fortune_calculate_solar_arc(
+    request: FfiSolarArcRequest,
+) -> Result<FfiSolarArcResult, FortuneBackendFfiError> {
+    let (birth, target, tuples) =
+        parse_dates_and_planets(request.birth_date, request.target_date, &request.natal_planets)?;
+    let (arc_degrees, directed) = compute_solar_arc(birth, target, &tuples);
+    Ok(FfiSolarArcResult {
+        arc_degrees,
+        directed_planets: directed.into_iter().map(Into::into).collect(),
+        contacts: Vec::new(),
+    })
+}
+
+/// Stateless direct full-domain chart calculation (no database connection required).
+#[uniffi::export]
+pub fn fortune_calculate_direct(
+    request: FfiDirectCalcRequest,
+) -> Result<FfiFortuneCalculationOutput, FortuneBackendFfiError> {
+    let dt = parse_calendar_datetime(
+        request.year,
+        request.month,
+        request.day,
+        request.hour,
+        request.minute,
+        request.second,
+    )?;
+    let chart = calculate_direct_chart(
+        dt,
+        GeoCoordinate::new(request.latitude, request.longitude),
+        request.is_male,
+    )?;
+    Ok(chart.into())
 }
 
 #[uniffi::export]
@@ -55,48 +103,21 @@ impl FortuneClient {
         &self,
         request: FfiProfectionRequest,
     ) -> Result<FfiAnnualProfection, FortuneBackendFfiError> {
-        let (birth, target, tuples) =
-            parse_dates_and_planets(request.birth_date, request.target_date, &request.natal_planets)?;
-        Ok(self
-            .service
-            .calculate_annual_profection(birth, target, request.natal_ascendant, &tuples)
-            .into())
+        fortune_calculate_annual_profection(request)
     }
 
     pub fn calculate_solar_arc(
         &self,
         request: FfiSolarArcRequest,
     ) -> Result<FfiSolarArcResult, FortuneBackendFfiError> {
-        let (birth, target, tuples) =
-            parse_dates_and_planets(request.birth_date, request.target_date, &request.natal_planets)?;
-        let (arc_degrees, directed) = self.service.calculate_solar_arc(birth, target, &tuples);
-        Ok(FfiSolarArcResult {
-            arc_degrees,
-            directed_planets: directed.into_iter().map(Into::into).collect(),
-            contacts: Vec::new(),
-        })
+        fortune_calculate_solar_arc(request)
     }
 
     pub fn calculate_direct(
         &self,
         request: FfiDirectCalcRequest,
     ) -> Result<FfiFortuneCalculationOutput, FortuneBackendFfiError> {
-        if request.month < 1 || request.day < 1 || request.hour < 0 || request.minute < 0 {
-            return Err(validation_err("Direct calculation date/time components out of range"));
-        }
-        let chart = self.service.calculate_direct(
-            CalendarDateTime::new(
-                request.year,
-                request.month as u32,
-                request.day as u32,
-                request.hour as u32,
-                request.minute as u32,
-                request.second,
-            ),
-            GeoCoordinate::new(request.latitude, request.longitude),
-            request.is_male,
-        )?;
-        Ok(chart.into())
+        fortune_calculate_direct(request)
     }
 
     /// Export full user backup strictly in v1 JSON format (`"app": "fortune-note"`, `version: 1`) for `.json` file export.

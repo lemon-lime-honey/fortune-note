@@ -1,4 +1,6 @@
-use fortune_core::celestial::{normalize_western_body_name, CalendarDate};
+use fortune_core::celestial::{
+    normalize_western_body_name, CalendarDate, CalendarDateTime, GeoCoordinate,
+};
 use fortune_core::western::predictive::{
     calculate_annual_profection, calculate_predictive_suite_with_options, calculate_solar_arc,
     AnnualProfectionResult, NatalPredictiveContext, PredictiveSuite, PredictiveTarget,
@@ -7,13 +9,13 @@ use fortune_core::western::predictive::{
 use fortune_core::{
     calculate_fortune, calculate_fortune_saju, calculate_fortune_vedic, calculate_fortune_western,
     resolve_fortune_context, EphemerisSnapshot, FortuneCalculationInput, FortuneCalculationOutput,
-    SajuCalculationOutput, TimezoneResolution, VedicCalculationOutput, WesternCalculationOutput,
-    WesternHouseSystem,
+    Gender, SajuCalculationOutput, TimezoneResolution, VedicCalculationOutput,
+    WesternCalculationOutput, WesternHouseSystem,
 };
 
 use crate::models::{parse_core_gender, CalculationOptions, Profile};
 use crate::repository::{BackupRepositoryTrait, HoraryRepositoryTrait, ProfileRepositoryTrait};
-use super::{FortuneBackendError, FortuneBackendService};
+use super::{validate_datetime_and_coords, FortuneBackendError, FortuneBackendService};
 
 /// Request payload for computing a profile's unified predictive suite.
 #[derive(Debug, Clone, Copy)]
@@ -84,6 +86,48 @@ pub(crate) fn compute_predictive_from_ephem(
         house_system: Some(house_sys),
     };
     calculate_predictive_suite_with_options(&natal, target, input.ephemeris_options)
+}
+
+/// Stateless direct full-domain chart calculation (no database connection required).
+pub fn calculate_direct_chart(
+    dt: CalendarDateTime,
+    loc: GeoCoordinate,
+    is_male: bool,
+) -> Result<FortuneCalculationOutput, FortuneBackendError> {
+    validate_datetime_and_coords(dt, loc)?;
+    let input = FortuneCalculationInput::new(
+        dt,
+        loc,
+        if is_male { Gender::Male } else { Gender::Female },
+    );
+    calculate_fortune(input).map_err(FortuneBackendError::CalculationError)
+}
+
+/// Stateless annual profection calculation (no database connection required).
+pub fn compute_annual_profection(
+    birth_date: CalendarDate,
+    target_date: CalendarDate,
+    natal_ascendant: f64,
+    natal_planets: &[(&str, f64)],
+) -> AnnualProfectionResult {
+    calculate_annual_profection(birth_date, target_date, natal_ascendant, natal_planets)
+}
+
+/// Stateless Solar Arc calculation (no database connection required).
+pub fn compute_solar_arc(
+    birth_date: CalendarDate,
+    target_date: CalendarDate,
+    natal_planets: &[(&str, f64)],
+) -> (f64, Vec<SolarArcBody>) {
+    calculate_solar_arc(
+        birth_date.year,
+        birth_date.month,
+        birth_date.day,
+        target_date.year,
+        target_date.month,
+        target_date.day,
+        natal_planets,
+    )
 }
 
 impl<P, H, B> FortuneBackendService<P, H, B>
@@ -168,7 +212,7 @@ where
         natal_ascendant: f64,
         natal_planets: &[(&str, f64)],
     ) -> AnnualProfectionResult {
-        calculate_annual_profection(birth_date, target_date, natal_ascendant, natal_planets)
+        compute_annual_profection(birth_date, target_date, natal_ascendant, natal_planets)
     }
 
     pub fn calculate_solar_arc(
@@ -177,14 +221,6 @@ where
         target_date: CalendarDate,
         natal_planets: &[(&str, f64)],
     ) -> (f64, Vec<SolarArcBody>) {
-        calculate_solar_arc(
-            birth_date.year,
-            birth_date.month,
-            birth_date.day,
-            target_date.year,
-            target_date.month,
-            target_date.day,
-            natal_planets,
-        )
+        compute_solar_arc(birth_date, target_date, natal_planets)
     }
 }

@@ -22,7 +22,10 @@ use crate::repository::{
     ProfileRepositoryTrait, SqliteBackupRepository,
 };
 
-pub use calculation::PredictiveSuiteRequest;
+pub use backup::validate_backup_json;
+pub use calculation::{
+    calculate_direct_chart, compute_annual_profection, compute_solar_arc, PredictiveSuiteRequest,
+};
 
 #[derive(Debug, thiserror::Error)]
 pub enum FortuneBackendError {

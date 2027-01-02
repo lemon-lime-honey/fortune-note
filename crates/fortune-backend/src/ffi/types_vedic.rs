@@ -23,23 +23,14 @@ pub struct FfiVedicPlanet {
     pub combustion: String,
 }
 
-impl From<VedicPlanet> for FfiVedicPlanet {
-    fn from(p: VedicPlanet) -> Self {
-        Self {
-            name: p.name,
-            sidereal_longitude: p.sidereal_longitude,
-            sign_index: i32::from(p.sign_index),
-            sign_degree: p.sign_degree,
-            nakshatra_name: p.nakshatra_name,
-            nakshatra_pada: i32::from(p.nakshatra_pada),
-            is_retrograde: p.is_retrograde,
-            latitude: p.latitude,
-            house: i32::from(p.house),
-            dignity: p.dignity.as_str().to_string(),
-            combustion: p.combustion.as_str().to_string(),
-        }
-    }
-}
+impl_ffi_record_from!(VedicPlanet => FfiVedicPlanet, |p| {
+    copy: [name, sidereal_longitude, sign_degree, nakshatra_name, is_retrograde, latitude],
+    i32_from: [sign_index, nakshatra_pada, house],
+    map: {
+        dignity: p.dignity.as_str().to_string(),
+        combustion: p.combustion.as_str().to_string(),
+    },
+});
 
 #[derive(Debug, Clone, PartialEq, uniffi::Record)]
 pub struct FfiVedicKaraka {
@@ -48,11 +39,9 @@ pub struct FfiVedicKaraka {
     pub effective_degree: f64,
 }
 
-impl From<VedicKarakaInfo> for FfiVedicKaraka {
-    fn from(k: VedicKarakaInfo) -> Self {
-        Self { karaka: k.karaka, planet: k.planet, effective_degree: k.effective_degree }
-    }
-}
+impl_ffi_record_from!(VedicKarakaInfo => FfiVedicKaraka, |k| {
+    copy: [karaka, planet, effective_degree],
+});
 
 #[derive(Debug, Clone, PartialEq, Eq, uniffi::Record)]
 pub struct FfiVedicDrishti {
@@ -65,19 +54,10 @@ pub struct FfiVedicDrishti {
     pub aspected_planets: Vec<String>,
 }
 
-impl From<VedicDrishtiInfo> for FfiVedicDrishti {
-    fn from(d: VedicDrishtiInfo) -> Self {
-        Self {
-            from_planet: d.from_planet,
-            from_sign: i32::from(d.from_sign),
-            from_house: i32::from(d.from_house),
-            aspect_offset: i32::from(d.aspect_offset),
-            target_sign: i32::from(d.target_sign),
-            target_house: i32::from(d.target_house),
-            aspected_planets: d.aspected_planets,
-        }
-    }
-}
+impl_ffi_record_from!(VedicDrishtiInfo => FfiVedicDrishti, |d| {
+    copy: [from_planet, aspected_planets],
+    i32_from: [from_sign, from_house, aspect_offset, target_sign, target_house],
+});
 
 #[derive(Debug, Clone, PartialEq, Eq, uniffi::Record)]
 pub struct FfiVedicArudhaPada {
@@ -89,18 +69,10 @@ pub struct FfiVedicArudhaPada {
     pub house_from_lagna: i32,
 }
 
-impl From<VedicArudhaPada> for FfiVedicArudhaPada {
-    fn from(a: VedicArudhaPada) -> Self {
-        Self {
-            bhava: i32::from(a.bhava),
-            code: a.code,
-            name: a.name,
-            sign_index: i32::from(a.sign_index),
-            sign_name: a.sign_name,
-            house_from_lagna: i32::from(a.house_from_lagna),
-        }
-    }
-}
+impl_ffi_record_from!(VedicArudhaPada => FfiVedicArudhaPada, |a| {
+    copy: [code, name, sign_name],
+    i32_from: [bhava, sign_index, house_from_lagna],
+});
 
 #[derive(Debug, Clone, PartialEq, Eq, uniffi::Record)]
 pub struct FfiBhinnaAshtakavargaRow {
@@ -109,15 +81,11 @@ pub struct FfiBhinnaAshtakavargaRow {
     pub total: i32,
 }
 
-impl From<BhinnaAshtakavargaRow> for FfiBhinnaAshtakavargaRow {
-    fn from(r: BhinnaAshtakavargaRow) -> Self {
-        Self {
-            planet: r.planet,
-            bindus: r.bindus.into_iter().map(i32::from).collect(),
-            total: i32::from(r.total),
-        }
-    }
-}
+impl_ffi_record_from!(BhinnaAshtakavargaRow => FfiBhinnaAshtakavargaRow, |r| {
+    copy: [planet],
+    i32_from: [total],
+    map: { bindus: r.bindus.into_iter().map(i32::from).collect() },
+});
 
 #[derive(Debug, Clone, PartialEq, Eq, uniffi::Record)]
 pub struct FfiVedicAshtakavarga {
@@ -126,15 +94,11 @@ pub struct FfiVedicAshtakavarga {
     pub total_bindus: i32,
 }
 
-impl From<VedicAshtakavarga> for FfiVedicAshtakavarga {
-    fn from(a: VedicAshtakavarga) -> Self {
-        Self {
-            bhinna: a.bhinna.into_iter().map(Into::into).collect(),
-            sarva: a.sarva.into_iter().map(i32::from).collect(),
-            total_bindus: i32::from(a.total_bindus),
-        }
-    }
-}
+impl_ffi_record_from!(VedicAshtakavarga => FfiVedicAshtakavarga, |a| {
+    i32_from: [total_bindus],
+    vec_into: [bhinna],
+    map: { sarva: a.sarva.into_iter().map(i32::from).collect() },
+});
 
 #[derive(Debug, Clone, PartialEq, Eq, uniffi::Record)]
 pub struct FfiVedicPanchanga {
@@ -150,22 +114,10 @@ pub struct FfiVedicPanchanga {
     pub karana_name: String,
 }
 
-impl From<VedicPanchanga> for FfiVedicPanchanga {
-    fn from(p: VedicPanchanga) -> Self {
-        Self {
-            tithi_name: p.tithi_name,
-            tithi_number: i32::from(p.tithi_number),
-            paksha: p.paksha,
-            vara_name: p.vara_name,
-            vara_lord: p.vara_lord,
-            nakshatra_name: p.nakshatra_name,
-            nakshatra_pada: i32::from(p.nakshatra_pada),
-            nakshatra_lord: p.nakshatra_lord,
-            yoga_name: p.yoga_name,
-            karana_name: p.karana_name,
-        }
-    }
-}
+impl_ffi_record_from!(VedicPanchanga => FfiVedicPanchanga, |p| {
+    copy: [tithi_name, paksha, vara_name, vara_lord, nakshatra_name, nakshatra_lord, yoga_name, karana_name],
+    i32_from: [tithi_number, nakshatra_pada],
+});
 
 #[derive(Debug, Clone, PartialEq, uniffi::Record)]
 pub struct FfiVargaPlacement {
@@ -176,17 +128,10 @@ pub struct FfiVargaPlacement {
     pub is_retrograde: bool,
 }
 
-impl From<VargaPlacement> for FfiVargaPlacement {
-    fn from(v: VargaPlacement) -> Self {
-        Self {
-            planet_name: v.planet_name,
-            sign_index: i32::from(v.sign_index),
-            sign_degree: v.sign_degree,
-            house: i32::from(v.house),
-            is_retrograde: v.is_retrograde,
-        }
-    }
-}
+impl_ffi_record_from!(VargaPlacement => FfiVargaPlacement, |v| {
+    copy: [planet_name, sign_degree, is_retrograde],
+    i32_from: [sign_index, house],
+});
 
 #[derive(Debug, Clone, PartialEq, uniffi::Record)]
 pub struct FfiVargaChart {
@@ -199,15 +144,11 @@ pub(crate) fn varga_code(div: VargaDivision) -> String {
     format!("{:?}", div)
 }
 
-impl From<VargaChart> for FfiVargaChart {
-    fn from(c: VargaChart) -> Self {
-        Self {
-            division: varga_code(c.division),
-            lagna_sign: i32::from(c.lagna_sign),
-            placements: c.placements.into_iter().map(Into::into).collect(),
-        }
-    }
-}
+impl_ffi_record_from!(VargaChart => FfiVargaChart, |c| {
+    i32_from: [lagna_sign],
+    vec_into: [placements],
+    map: { division: varga_code(c.division) },
+});
 
 pub(crate) fn format_jd_dot_date(jd: f64) -> String {
     let dt = jd_to_calendar(jd);
@@ -284,25 +225,16 @@ pub struct FfiVedicChart {
     pub ayanamsha_deg: f64,
 }
 
-impl From<VedicChart> for FfiVedicChart {
-    fn from(c: VedicChart) -> Self {
-        Self {
-            lagna_sidereal: c.lagna_sidereal,
-            lagna_sign: i32::from(c.lagna_sign),
-            wholesign_bhavas: c.wholesign_bhavas.to_vec(),
-            planets: c.planets.into_iter().map(Into::into).collect(),
-            vargas: c.vargas.into_iter().map(|(k, v)| (varga_code(k), v.into())).collect(),
-            vimshottari_dashas: c.vimshottari_dashas.into_iter().map(Into::into).collect(),
-            chara_karakas: c.chara_karakas.into_iter().map(Into::into).collect(),
-            drishti: c.drishti.into_iter().map(Into::into).collect(),
-            arudha_padas: c.arudha_padas.into_iter().map(Into::into).collect(),
-            ashtakavarga: c.ashtakavarga.into(),
-            panchanga: c.panchanga.into(),
-            ayanamsha_name: c.ayanamsha_name,
-            ayanamsha_deg: c.ayanamsha_deg,
-        }
-    }
-}
+impl_ffi_record_from!(VedicChart => FfiVedicChart, |c| {
+    copy: [lagna_sidereal, ayanamsha_name, ayanamsha_deg],
+    i32_from: [lagna_sign],
+    into: [ashtakavarga, panchanga],
+    vec_into: [planets, vimshottari_dashas, chara_karakas, drishti, arudha_padas],
+    map: {
+        wholesign_bhavas: c.wholesign_bhavas.to_vec(),
+        vargas: c.vargas.into_iter().map(|(k, v)| (varga_code(k), v.into())).collect(),
+    },
+});
 
 #[derive(Debug, Clone, PartialEq, uniffi::Record)]
 pub struct FfiVedicCalculationOutput {
@@ -311,15 +243,10 @@ pub struct FfiVedicCalculationOutput {
     pub vedic: FfiVedicChart,
 }
 
-impl From<VedicCalculationOutput> for FfiVedicCalculationOutput {
-    fn from(o: VedicCalculationOutput) -> Self {
-        Self {
-            timezone_id: o.timezone_id,
-            utc_offset_hours: o.utc_offset_hours,
-            vedic: o.vedic.into(),
-        }
-    }
-}
+impl_ffi_record_from!(VedicCalculationOutput => FfiVedicCalculationOutput, |o| {
+    copy: [timezone_id, utc_offset_hours],
+    into: [vedic],
+});
 
 #[derive(Debug, Clone, PartialEq, Eq, uniffi::Record)]
 pub struct FfiVargaDefinition {

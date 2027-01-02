@@ -27,27 +27,14 @@ pub struct FfiHellenisticPlanetCondition {
     pub is_in_triplicity: bool,
 }
 
-impl From<HellenisticPlanetCondition> for FfiHellenisticPlanetCondition {
-    fn from(c: HellenisticPlanetCondition) -> Self {
-        Self {
-            name: c.name,
-            longitude: c.longitude,
-            sign_index: i32::from(c.sign_index),
-            sign_degree: c.sign_degree,
-            house_number: i32::from(c.house_number),
-            is_in_domicile: c.is_in_domicile,
-            is_in_exaltation: c.is_in_exaltation,
-            is_in_fall: c.is_in_fall,
-            is_ruler_of_asc: c.is_ruler_of_asc,
-            condition_label: c.condition_label,
-            bound_ruler: c.bound_ruler,
-            triplicity_day_ruler: c.triplicity_day_ruler,
-            triplicity_night_ruler: c.triplicity_night_ruler,
-            triplicity_participating_ruler: c.triplicity_participating_ruler,
-            is_in_triplicity: c.is_in_triplicity,
-        }
-    }
-}
+impl_ffi_record_from!(HellenisticPlanetCondition => FfiHellenisticPlanetCondition, |c| {
+    copy: [
+        name, longitude, sign_degree, is_in_domicile, is_in_exaltation, is_in_fall,
+        is_ruler_of_asc, condition_label, bound_ruler, triplicity_day_ruler,
+        triplicity_night_ruler, triplicity_participating_ruler, is_in_triplicity,
+    ],
+    i32_from: [sign_index, house_number],
+});
 
 #[derive(Debug, Clone, PartialEq, uniffi::Record)]
 pub struct FfiHellenisticAnglePoints {
@@ -61,20 +48,10 @@ pub struct FfiHellenisticAnglePoints {
     pub is_mc_in_10th: bool,
 }
 
-impl From<HellenisticAnglePoints> for FfiHellenisticAnglePoints {
-    fn from(a: HellenisticAnglePoints) -> Self {
-        Self {
-            ascendant: a.ascendant,
-            ascendant_sign: i32::from(a.ascendant_sign),
-            ascendant_degree: a.ascendant_degree,
-            midheaven: a.midheaven,
-            midheaven_sign: i32::from(a.midheaven_sign),
-            midheaven_degree: a.midheaven_degree,
-            midheaven_house: i32::from(a.midheaven_house),
-            is_mc_in_10th: a.is_mc_in_10th,
-        }
-    }
-}
+impl_ffi_record_from!(HellenisticAnglePoints => FfiHellenisticAnglePoints, |a| {
+    copy: [ascendant, ascendant_degree, midheaven, midheaven_degree, is_mc_in_10th],
+    i32_from: [ascendant_sign, midheaven_sign, midheaven_house],
+});
 
 #[derive(Debug, Clone, PartialEq, uniffi::Record)]
 pub struct FfiHellenisticData {
@@ -86,15 +63,8 @@ pub struct FfiHellenisticData {
     pub prenatal_syzygy: Option<FfiPrenatalSyzygy>,
 }
 
-impl From<HellenisticData> for FfiHellenisticData {
-    fn from(h: HellenisticData) -> Self {
-        Self {
-            planet_conditions: h.planet_conditions.into_iter().map(Into::into).collect(),
-            lots: h.lots.into_iter().map(Into::into).collect(),
-            angles: h.angles.into(),
-            aspects: h.aspects.into_iter().map(Into::into).collect(),
-            fixed_star_conjunctions: h.fixed_star_conjunctions.into_iter().map(Into::into).collect(),
-            prenatal_syzygy: h.prenatal_syzygy.map(Into::into),
-        }
-    }
-}
+impl_ffi_record_from!(HellenisticData => FfiHellenisticData, |h| {
+    into: [angles],
+    opt_into: [prenatal_syzygy],
+    vec_into: [planet_conditions, lots, aspects, fixed_star_conjunctions],
+});

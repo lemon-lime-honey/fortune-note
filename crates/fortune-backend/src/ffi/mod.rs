@@ -1,3 +1,5 @@
+#[macro_use]
+mod macros;
 mod horary;
 mod markdown;
 mod predictive;
@@ -17,7 +19,12 @@ use fortune_core::vedic::RASHI_NAMES;
 use fortune_core::VargaDivision;
 
 use crate::models::{CreateProfileParams, UpdateProfileParams};
-use crate::service::{validate_datetime_and_coords, FortuneBackendError, FortuneBackendService};
+use crate::service::{
+    validate_backup_json, validate_datetime_and_coords, FortuneBackendError, FortuneBackendService,
+};
+pub use predictive::{
+    fortune_calculate_annual_profection, fortune_calculate_direct, fortune_calculate_solar_arc,
+};
 pub use types_crud_saju::*;
 pub use types_hellenistic::*;
 pub use types_predictive::*;
@@ -53,6 +60,30 @@ impl From<FortuneBackendError> for FortuneBackendFfiError {
 
 pub(crate) fn validation_err(detail: impl Into<String>) -> FortuneBackendFfiError {
     FortuneBackendFfiError::ValidationError { detail: detail.into() }
+}
+
+pub(crate) fn check_positive_date_time(
+    month: i32,
+    day: i32,
+    hour: i32,
+    minute: i32,
+) -> Result<(u32, u32, u32, u32), String> {
+    if month < 1 || day < 1 || hour < 0 || minute < 0 {
+        return Err("Date/time components out of range".to_string());
+    }
+    Ok((month as u32, day as u32, hour as u32, minute as u32))
+}
+
+pub(crate) fn parse_calendar_datetime(
+    year: i32,
+    month: i32,
+    day: i32,
+    hour: i32,
+    minute: i32,
+    second: f64,
+) -> Result<CalendarDateTime, FortuneBackendFfiError> {
+    let (m, d, h, min) = check_positive_date_time(month, day, hour, minute).map_err(validation_err)?;
+    Ok(CalendarDateTime::new(year, m, d, h, min, second))
 }
 
 pub(crate) fn parse_calendar_date(y: i32, m: i32, d: i32) -> Result<CalendarDate, FortuneBackendFfiError> {
@@ -193,24 +224,27 @@ pub fn fortune_completed_age(birth: FfiCalendarDate, target: FfiCalendarDate) ->
     completed_age(b, t).0 as i32
 }
 
+/// Validate a backup JSON file (schema, supported version range, and record integrity) and return preview metadata.
+#[uniffi::export]
+pub fn fortune_validate_backup_json(
+    json_str: String,
+) -> Result<FfiBackupPreview, FortuneBackendFfiError> {
+    Ok(validate_backup_json(&json_str)?.into())
+}
+
 /// Validate calendar date/time and observer coordinates via `fortune-backend` rules.
 #[uniffi::export]
 pub fn fortune_validate_datetime_and_coords(
     input: FfiDateTimeCoordsInput,
 ) -> Result<(), FortuneBackendFfiError> {
-    if input.month < 1 || input.day < 1 || input.hour < 0 || input.minute < 0 {
-        return Err(validation_err("Date/time components out of range"));
-    }
-    validate_datetime_and_coords(
-        CalendarDateTime::new(
-            input.year,
-            input.month as u32,
-            input.day as u32,
-            input.hour as u32,
-            input.minute as u32,
-            input.second,
-        ),
-        GeoCoordinate::new(input.latitude, input.longitude),
+    let dt = parse_calendar_datetime(
+        input.year,
+        input.month,
+        input.day,
+        input.hour,
+        input.minute,
+        input.second,
     )?;
+    validate_datetime_and_coords(dt, GeoCoordinate::new(input.latitude, input.longitude))?;
     Ok(())
 }

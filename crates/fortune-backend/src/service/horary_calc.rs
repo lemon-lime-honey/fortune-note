@@ -10,7 +10,8 @@ use crate::markdown::{
 };
 use crate::models::{parse_core_gender, HoraryDetailBundle, HoraryQuestion};
 use crate::repository::{BackupRepositoryTrait, HoraryRepositoryTrait, ProfileRepositoryTrait};
-use super::{validate_datetime_and_coords, FortuneBackendError, FortuneBackendService};
+use super::calculation::calculate_direct_chart;
+use super::{FortuneBackendError, FortuneBackendService};
 
 impl<P, H, B> FortuneBackendService<P, H, B>
 where
@@ -138,12 +139,6 @@ where
         loc: GeoCoordinate,
         is_male: bool,
     ) -> Result<FortuneCalculationOutput, FortuneBackendError> {
-        validate_datetime_and_coords(dt, loc)?;
-        let input = FortuneCalculationInput::new(
-            dt,
-            loc,
-            if is_male { Gender::Male } else { Gender::Female },
-        );
-        calculate_fortune(input).map_err(FortuneBackendError::CalculationError)
+        calculate_direct_chart(dt, loc, is_male)
     }
 }
