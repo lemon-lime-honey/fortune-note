@@ -8,10 +8,17 @@ mod common;
 
 use chrono::Datelike;
 use common::{
-    format_longitude_dms as format_deg, format_rashi, print_required_birth_args,
-    short_rashi_name,
+    format_dignity_status_tags, format_longitude_dms as format_deg, format_rashi,
+    format_utc_offset, parse_required_birth_args, print_required_birth_args, short_rashi_name,
+    BirthCliArgs,
 };
-use fortune_core::{calculate_fortune, FortuneCalculationInput, Gender, VargaDivision};
+use fortune_core::western::predictive::{
+    calculate_predictive_suite, NatalPredictiveContext, PredictiveTarget,
+};
+use fortune_core::{
+    calculate_fortune, CalendarDate, FortuneCalculationInput, FortuneCalculationOutput, SajuChart,
+    VargaDivision, VedicChart, WesternChart, WesternTraditionalData,
+};
 use std::env;
 
 fn print_usage_and_exit() -> ! {
@@ -24,228 +31,85 @@ fn print_usage_and_exit() -> ! {
     std::process::exit(1);
 }
 
-fn main() {
-    let args: Vec<String> = env::args().collect();
-
-    if args.len() != 9 {
-        print_usage_and_exit();
-    }
-
-    let year: i32 = match args[1].parse() {
-        Ok(v) => v,
-        Err(_) => {
-            eprintln!("Error: Invalid year '{}'.", args[1]);
-            std::process::exit(1);
-        }
-    };
-
-    let month: u32 = match args[2].parse() {
-        Ok(v) if (1..=12).contains(&v) => v,
-        _ => {
-            eprintln!("Error: Invalid month '{}' (must be 1-12).", args[2]);
-            std::process::exit(1);
-        }
-    };
-
-    let day: u32 = match args[3].parse() {
-        Ok(v) if (1..=31).contains(&v) => v,
-        _ => {
-            eprintln!("Error: Invalid day '{}' (must be 1-31).", args[3]);
-            std::process::exit(1);
-        }
-    };
-
-    let hour: u32 = match args[4].parse() {
-        Ok(v) if v <= 23 => v,
-        _ => {
-            eprintln!("Error: Invalid hour '{}' (must be 0-23).", args[4]);
-            std::process::exit(1);
-        }
-    };
-
-    let minute: u32 = match args[5].parse() {
-        Ok(v) if v <= 59 => v,
-        _ => {
-            eprintln!("Error: Invalid minute '{}' (must be 0-59).", args[5]);
-            std::process::exit(1);
-        }
-    };
-
-    let latitude: f64 = match args[6].parse() {
-        Ok(v) if (-90.0..=90.0).contains(&v) => v,
-        _ => {
-            eprintln!(
-                "Error: Invalid latitude '{}' (must be between -90.0 and 90.0).",
-                args[6]
-            );
-            std::process::exit(1);
-        }
-    };
-
-    let longitude: f64 = match args[7].parse() {
-        Ok(v) if (-180.0..=180.0).contains(&v) => v,
-        _ => {
-            eprintln!(
-                "Error: Invalid longitude '{}' (must be between -180.0 and 180.0).",
-                args[7]
-            );
-            std::process::exit(1);
-        }
-    };
-
-    let gender = match args[8].trim().to_lowercase().as_str() {
-        "m" | "male" | "남" | "남자" => Gender::Male,
-        "f" | "female" | "여" | "여자" => Gender::Female,
-        other => {
-            eprintln!(
-                "Error: Invalid gender '{}'. Must be 'male' or 'female'.",
-                other
-            );
-            std::process::exit(1);
-        }
-    };
-
-    // Natal charts exclude seconds (fixed at 0.0)
-    let second = 0.0;
-
-    let input = FortuneCalculationInput::new(
-        fortune_core::CalendarDateTime::new(year, month, day, hour, minute, second),
-        fortune_core::GeoCoordinate::new(latitude, longitude),
-        gender,
-    );
-
-    let output = match calculate_fortune(input) {
-        Ok(out) => out,
-        Err(e) => {
-            eprintln!("Calculation failed: {}", e);
-            std::process::exit(1);
-        }
-    };
-
-    let offset_sign = if output.utc_offset_hours >= 0.0 {
-        "+"
-    } else {
-        "-"
-    };
-    let offset_h = output.utc_offset_hours.abs().floor() as u32;
-    let offset_m = ((output.utc_offset_hours.abs() - offset_h as f64) * 60.0).round() as u32;
-
+fn print_header_and_ephemeris(birth: &BirthCliArgs, output: &FortuneCalculationOutput) {
     println!("============================================================");
     println!("  FORTUNE NOTE - NATAL CHART CALCULATION ENGINE");
     println!("============================================================");
     println!(
         "Local Birth : {:04}-{:02}-{:02} {:02}:{:02}",
-        year, month, day, hour, minute
+        birth.dt.year, birth.dt.month, birth.dt.day, birth.dt.hour, birth.dt.minute
     );
-    println!("Coordinates : Lat {:.4}°, Lon {:.4}°", latitude, longitude);
     println!(
-        "Timezone    : {} (UTC{}{:02}:{:02})",
-        output.timezone_id, offset_sign, offset_h, offset_m
+        "Coordinates : Lat {:.4}°, Lon {:.4}°",
+        birth.loc.latitude, birth.loc.longitude
+    );
+    println!(
+        "Timezone    : {} ({})",
+        output.timezone_id,
+        format_utc_offset(output.utc_offset_hours)
     );
     println!(
         "UTC Time    : {:04}-{:02}-{:02} {:02}:{:02}",
         output.utc_year, output.utc_month, output.utc_day, output.utc_hour, output.utc_minute
     );
-    println!("Gender      : {:?}", gender);
+    println!("Gender      : {:?}", birth.gender);
     println!("------------------------------------------------------------\n");
 
-    // 1. Astronomical Ephemeris
     println!("[1. Astronomical Ephemeris (UTC)]");
     println!("  Julian Day (UT1) : {:.6}", output.ephemeris.jd_ut1);
     println!("  RAMC             : {:.4}°", output.ephemeris.ramc);
-    println!(
-        "  True Obliquity   : {:.4}°",
-        output.ephemeris.true_obliquity_deg
-    );
-    println!(
-        "  Lahiri Ayanamsha : {:.4}°\n",
-        output.ephemeris.true_ayanamsha_deg
-    );
+    println!("  True Obliquity   : {:.4}°", output.ephemeris.true_obliquity_deg);
+    println!("  Lahiri Ayanamsha : {:.4}°\n", output.ephemeris.true_ayanamsha_deg);
+}
 
-    // 2. Saju (Four Pillars & DaeUn)
+fn print_saju_section(saju: &SajuChart) {
     println!("[2. Saju (Four Pillars of Destiny)]");
-    println!(
-        "  Year  Pillar : {} ({})",
-        output.saju.year_pillar.korean(),
-        output.saju.year_pillar.hanja()
-    );
-    println!(
-        "  Month Pillar : {} ({})",
-        output.saju.month_pillar.korean(),
-        output.saju.month_pillar.hanja()
-    );
-    println!(
-        "  Day   Pillar : {} ({})",
-        output.saju.day_pillar.korean(),
-        output.saju.day_pillar.hanja()
-    );
-    println!(
-        "  Hour  Pillar : {} ({})",
-        output.saju.hour_pillar.korean(),
-        output.saju.hour_pillar.hanja()
-    );
+    for (label, p) in [
+        ("Year ", &saju.year_pillar),
+        ("Month", &saju.month_pillar),
+        ("Day  ", &saju.day_pillar),
+        ("Hour ", &saju.hour_pillar),
+    ] {
+        println!("  {label} Pillar : {} ({})", p.korean(), p.hanja());
+    }
     println!(
         "  DaeUn Number : {} ({})",
-        output.saju.daeun_number,
-        if output.saju.is_forward_daeun {
-            "Forward 순행"
-        } else {
-            "Reverse 역행"
-        }
+        saju.daeun_number,
+        if saju.is_forward_daeun { "Forward 순행" } else { "Reverse 역행" }
     );
     print!("  DaeUn Cycles : ");
-    for period in &output.saju.daeun_periods {
-        print!(
-            "[{:02}세: {}({})] ",
-            period.start_age,
-            period.pillar.korean(),
-            period.pillar.hanja()
-        );
+    for period in &saju.daeun_periods {
+        print!("[{:02}세: {}({})] ", period.start_age, period.pillar.korean(), period.pillar.hanja());
     }
     println!("\n");
+}
 
-    // 3. Western Astrology
+fn print_western_placements(western: &WesternChart) {
     println!("[3. Western Astrology (Tropical, Regiomontanus)]");
-    println!(
-        "  Ascendant (ASC) : {}",
-        format_deg(output.western.ascendant)
-    );
-    println!(
-        "  Midheaven (MC)  : {}",
-        format_deg(output.western.midheaven)
-    );
+    println!("  Ascendant (ASC) : {}", format_deg(western.ascendant));
+    println!("  Midheaven (MC)  : {}", format_deg(western.midheaven));
     println!("  Houses (Regiomontanus Cusps):");
-    for (i, cusp) in output.western.house_cusps.iter().enumerate() {
+    for (i, cusp) in western.house_cusps.iter().enumerate() {
         println!("    House {:02} : {}", i + 1, format_deg(*cusp));
     }
     println!("  Classical Planets (7):");
-    for planet in &output.western.planets {
+    for planet in &western.planets {
         let retro = if planet.is_retrograde { " [R]" } else { "" };
         println!(
             "    {:<8} : {} (House {:02}){} [Speed: {:+0.2}°/day]",
-            planet.name,
-            format_deg(planet.longitude),
-            planet.house_number,
-            retro,
-            planet.speed
+            planet.name, format_deg(planet.longitude), planet.house_number, retro, planet.speed
         );
     }
     println!("  Lunar Nodes (Dragon's Head & Tail):");
-    for node in &output.western.nodes {
+    for node in &western.nodes {
         let retro = if node.is_retrograde { " [R]" } else { "" };
-        println!(
-            "    {:<10} : {} (House {:02}){}",
-            node.name,
-            format_deg(node.longitude),
-            node.house_number,
-            retro
-        );
+        println!("    {:<10} : {} (House {:02}){}", node.name, format_deg(node.longitude), node.house_number, retro);
     }
     println!("  Major Aspects (Classical Planets):");
-    if output.western.aspects.is_empty() {
+    if western.aspects.is_empty() {
         println!("    None detected within standard orbs.");
     } else {
-        for asp in &output.western.aspects {
+        for asp in &western.aspects {
             let dynamic = if asp.is_applying { "Applying" } else { "Separating" };
             println!(
                 "    {:<7} {:<10} {:<7} (Actual: {:.2}°, Orb: {:.2}°, {})",
@@ -254,73 +118,56 @@ fn main() {
         }
     }
     println!();
+}
 
-    if let Some(ref trad) = output.western.traditional {
-        println!("[3-B. William Lilly Traditional Analysis]");
+fn print_western_traditional_summary(trad: &WesternTraditionalData) {
+    println!("[3-B. William Lilly Traditional Analysis]");
+    println!(
+        "  Planetary Hours : Day of {}, Hour of {}",
+        trad.planetary_hours.day_ruler, trad.planetary_hours.hour_ruler
+    );
+    println!(
+        "  Moon Condition  : Phase [{}] (Elongation: {:.2}°)",
+        trad.moon_condition.lunar_phase_name, trad.moon_condition.elongation_deg
+    );
+    if let Some(ref san) = trad.prenatal_syzygy {
         println!(
-            "  Planetary Hours : Day of {}, Hour of {}",
-            trad.planetary_hours.day_ruler,
-            trad.planetary_hours.hour_ruler
+            "  Prenatal Syzygy : {} at {} (UTC: {})",
+            san.syzygy_type, format_deg(san.longitude), san.exact_datetime_utc
         );
-        println!(
-            "  Moon Condition  : Phase [{}] (Elongation: {:.2}°)",
-            trad.moon_condition.lunar_phase_name,
-            trad.moon_condition.elongation_deg
-        );
-        if let Some(ref san) = trad.prenatal_syzygy {
-            println!(
-                "  Prenatal Syzygy : {} at {} (UTC: {})",
-                san.syzygy_type, format_deg(san.longitude), san.exact_datetime_utc
-            );
-        }
-
-        println!("  Essential Dignities & Lilly Scores:");
-        for d in &trad.planet_dignities {
-            let mut status = Vec::new();
-            if d.is_in_domicile { status.push("Domicile"); }
-            if d.is_in_exaltation { status.push("Exaltation"); }
-            if d.is_in_triplicity { status.push("Triplicity"); }
-            if d.is_in_term { status.push("Term"); }
-            if d.is_in_face { status.push("Face"); }
-            if d.is_in_detriment { status.push("Detriment"); }
-            if d.is_in_fall { status.push("Fall"); }
-            if d.is_peregrine { status.push("Peregrine"); }
-            let status_str = if status.is_empty() { "None".to_string() } else { status.join(", ") };
-
-            println!(
-                "    {:<8} : {:<22} | Score: {:+2} Ess, {:+2} Acc = {:+2} Total",
-                d.planet.name(), status_str, d.essential_score, d.accidental_score, d.total_lilly_score
-            );
-        }
-
-        if !trad.arabic_parts.is_empty() {
-            println!("  Arabic Parts:");
-            for part in &trad.arabic_parts {
-                println!(
-                    "    {:<18} : {} (House {:02}, Ruler: {})",
-                    part.name, format_deg(part.longitude), part.house_number, part.ruler
-                );
-            }
-        }
-
-        if !trad.fixed_star_conjunctions.is_empty() {
-            println!("  Fixed Star Conjunctions (Orb <= 1.5°):");
-            for sc in &trad.fixed_star_conjunctions {
-                let status_tag = if sc.is_qualified {
-                    format!(" [Qualified: {}]", sc.qualification_reason)
-                } else {
-                    format!(" [Filtered: {}]", sc.qualification_reason)
-                };
-                println!(
-                    "    {} ☌ {} (Orb: {:.2}°, Lat: {:+.1}°, Mag: {:.2}, Nature: {}){}: {}",
-                    sc.star_name, sc.body_name, sc.orb, sc.star_latitude, sc.star_magnitude, sc.nature, status_tag, sc.meaning
-                );
-            }
-        }
-        println!();
     }
+    println!("  Essential Dignities & Lilly Scores:");
+    for d in &trad.planet_dignities {
+        let status_str = format_dignity_status_tags(d, false, "None");
+        println!(
+            "    {:<8} : {:<22} | Score: {:+2} Ess, {:+2} Acc = {:+2} Total",
+            d.planet.name(), status_str, d.essential_score, d.accidental_score, d.total_lilly_score
+        );
+    }
+    if !trad.arabic_parts.is_empty() {
+        println!("  Arabic Parts:");
+        for part in &trad.arabic_parts {
+            println!(
+                "    {:<18} : {} (House {:02}, Ruler: {})",
+                part.name, format_deg(part.longitude), part.house_number, part.ruler
+            );
+        }
+    }
+    if !trad.fixed_star_conjunctions.is_empty() {
+        println!("  Fixed Star Conjunctions (Orb <= 1.5°):");
+        for sc in &trad.fixed_star_conjunctions {
+            let tag = if sc.is_qualified { "Qualified" } else { "Filtered" };
+            println!(
+                "    {} ☌ {} (Orb: {:.2}°, Lat: {:+.1}°, Mag: {:.2}, Nature: {}) [{}: {}]: {}",
+                sc.star_name, sc.body_name, sc.orb, sc.star_latitude, sc.star_magnitude,
+                sc.nature, tag, sc.qualification_reason, sc.meaning
+            );
+        }
+    }
+    println!();
+}
 
-    // Predictive Suite for current moment
+fn print_predictive_today_summary(birth: &BirthCliArgs, output: &FortuneCalculationOutput) {
     let today = chrono::Utc::now().naive_utc().date();
     let natal_planet_tuples: Vec<(&str, f64)> = output
         .western
@@ -328,67 +175,59 @@ fn main() {
         .iter()
         .map(|p| (p.name.as_str(), p.longitude))
         .collect();
-    let natal_ctx = fortune_core::western::predictive::NatalPredictiveContext {
-        birth_dt: fortune_core::CalendarDateTime::new(year, month, day, hour, minute, second),
-        location: fortune_core::GeoCoordinate::new(latitude, longitude),
+    let natal_ctx = NatalPredictiveContext {
+        birth_dt: birth.dt,
+        location: birth.loc,
         timezone_id: None,
         ascendant: output.western.ascendant,
         midheaven: output.western.midheaven,
         planets: &natal_planet_tuples,
         true_obliquity_deg: Some(output.ephemeris.true_obliquity_deg),
     };
-    let pred_target = fortune_core::western::predictive::PredictiveTarget {
-        date: fortune_core::CalendarDate::new(today.year(), today.month(), today.day()),
-        hour: Some(hour),
-        minute: Some(minute),
+    let pred_target = PredictiveTarget {
+        date: CalendarDate::new(today.year(), today.month(), today.day()),
+        hour: Some(birth.dt.hour),
+        minute: Some(birth.dt.minute),
         house_system: Some(vedaksha::astro::houses::HouseSystem::Regiomontanus),
     };
-    let pred_suite = fortune_core::western::predictive::calculate_predictive_suite(
-        &natal_ctx,
-        pred_target,
-    );
+    let pred = calculate_predictive_suite(&natal_ctx, pred_target);
 
-    println!("[3-C. Western Predictive Suite (Target: {})]", today);
+    println!("[3-C. Western Predictive Suite (Target: {today})]");
     println!(
         "  Annual Profection     : Age {}, Active House {:02} ({}), Lord: {}",
-        pred_suite.profection.target_age,
-        pred_suite.profection.profected_house,
-        pred_suite.profection.profected_sign_name,
-        pred_suite.profection.lord_of_the_year
+        pred.profection.target_age,
+        pred.profection.profected_house,
+        pred.profection.profected_sign_name,
+        pred.profection.lord_of_the_year
     );
     println!(
         "  Solar Arc Directions  : Arc {:.4}° (Contacts: {})",
-        pred_suite.solar_arc.arc_degrees,
-        pred_suite.solar_arc.contacts.len()
+        pred.solar_arc.arc_degrees,
+        pred.solar_arc.contacts.len()
     );
-    for c in pred_suite.solar_arc.contacts.iter().take(3) {
+    for c in pred.solar_arc.contacts.iter().take(3) {
         println!("    -> {} {} {} (Orb: {:.2}°)", c.moving_body, c.aspect_type, c.natal_body, c.orb);
     }
-    if let Some(ref sec) = pred_suite.secondary_progression {
+    if let Some(ref sec) = pred.secondary_progression {
         println!(
             "  Secondary Progression : Progressed Date {}, Lunar Phase [{}]",
-            sec.progressed_date_utc,
-            sec.progressed_lunar_phase
+            sec.progressed_date_utc, sec.progressed_lunar_phase
         );
     }
-    if let Some(ref sr) = pred_suite.solar_return {
+    if let Some(ref sr) = pred.solar_return {
         println!(
             "  Solar Return (Current): Moment {} (Return ASC: {}, Return MC: {})",
-            sr.return_date_utc,
-            format_deg(sr.ascendant),
-            format_deg(sr.midheaven)
+            sr.return_date_utc, format_deg(sr.ascendant), format_deg(sr.midheaven)
         );
     }
     println!();
+}
 
-    // 4. Vedic Astrology
+fn print_vedic_section(vedic: &VedicChart) {
     println!("[4. Vedic Astrology (Sidereal, Lahiri)]");
-    println!(
-        "  Lagna (ASC) : {}",
-        format_rashi(output.vedic.lagna_sign, output.vedic.lagna_sidereal % 30.0)
-    );
+    println!("  Lagna (ASC) : {}", format_rashi(vedic.lagna_sign, vedic.lagna_sidereal % 30.0));
     println!("  Planets & Nakshatras:");
-    for p in &output.vedic.planets {
+    for p in &vedic.planets {
         let retro = if p.is_retrograde { " [R]" } else { "" };
         println!(
             "    {:<8} : {} | Nakshatra: {:<14} Pada {} | Bhava {:02}{}",
@@ -396,46 +235,55 @@ fn main() {
             format_rashi(p.sign_index, p.sign_degree),
             p.nakshatra_name,
             p.nakshatra_pada,
-            ((p.sign_index + 12 - output.vedic.lagna_sign) % 12) + 1,
+            ((p.sign_index + 12 - vedic.lagna_sign) % 12) + 1,
             retro
         );
     }
     println!("  Divisional Charts (Vargas):");
-    let divisions = [
-        VargaDivision::D1,
-        VargaDivision::D3,
-        VargaDivision::D7,
-        VargaDivision::D9,
-        VargaDivision::D10,
-        VargaDivision::D12,
-    ];
-    for div in divisions {
-        if let Some(v_chart) = output.vedic.vargas.get(&div) {
-            print!(
-                "    {:<18} (Lagna: {:<9}) -> ",
-                div.title(),
-                short_rashi_name(v_chart.lagna_sign as usize)
-            );
+    for div in [
+        VargaDivision::D1, VargaDivision::D3, VargaDivision::D7,
+        VargaDivision::D9, VargaDivision::D10, VargaDivision::D12,
+    ] {
+        if let Some(v_chart) = vedic.vargas.get(&div) {
+            print!("    {:<18} (Lagna: {:<9}) -> ", div.title(), short_rashi_name(v_chart.lagna_sign as usize));
             for pl in &v_chart.placements {
-                print!(
-                    "{}:{} ",
-                    pl.planet_name,
-                    short_rashi_name(pl.sign_index as usize)
-                );
+                print!("{}:{} ", pl.planet_name, short_rashi_name(pl.sign_index as usize));
             }
             println!();
         }
     }
     println!("  Vimshottari Dasha (120-Year Timeline):");
-    for md in &output.vedic.vimshottari_dashas {
-        println!(
-            "    Maha Dasha: {:<8} (Antar sub-periods: {})",
-            md.lord,
-            md.sub_periods.len()
-        );
+    for md in &vedic.vimshottari_dashas {
+        println!("    Maha Dasha: {:<8} (Antar sub-periods: {})", md.lord, md.sub_periods.len());
         for ad in &md.sub_periods {
             println!("      -> Antar Dasha: {:<8}", ad.lord);
         }
     }
     println!("============================================================");
+}
+
+fn main() {
+    let args: Vec<String> = env::args().collect();
+    if args.len() != 9 {
+        print_usage_and_exit();
+    }
+    let birth = parse_required_birth_args(&args).unwrap_or_else(|err| {
+        eprintln!("Error: {err}");
+        std::process::exit(1);
+    });
+
+    let input = FortuneCalculationInput::new(birth.dt, birth.loc, birth.gender);
+    let output = calculate_fortune(input).unwrap_or_else(|e| {
+        eprintln!("Calculation failed: {e}");
+        std::process::exit(1);
+    });
+
+    print_header_and_ephemeris(&birth, &output);
+    print_saju_section(&output.saju);
+    print_western_placements(&output.western);
+    if let Some(ref trad) = output.western.traditional {
+        print_western_traditional_summary(trad);
+    }
+    print_predictive_today_summary(&birth, &output);
+    print_vedic_section(&output.vedic);
 }
