@@ -4,55 +4,15 @@
 //! All 8 arguments (year, month, day, hour, minute, latitude, longitude, gender)
 //! are strictly required with no arbitrary defaults.
 
+mod common;
+
 use chrono::Datelike;
-use fortune_core::{FortuneCalculationInput, Gender, VargaDivision, calculate_fortune};
+use common::{
+    format_longitude_dms as format_deg, format_rashi, print_required_birth_args,
+    short_rashi_name,
+};
+use fortune_core::{calculate_fortune, FortuneCalculationInput, Gender, VargaDivision};
 use std::env;
-
-const ZODIAC_SIGNS: [&str; 12] = [
-    "Aries",
-    "Taurus",
-    "Gemini",
-    "Cancer",
-    "Leo",
-    "Virgo",
-    "Libra",
-    "Scorpio",
-    "Sagittarius",
-    "Capricorn",
-    "Aquarius",
-    "Pisces",
-];
-
-const RASHI_NAMES: [&str; 12] = [
-    "Mesha",
-    "Vrishabha",
-    "Mithuna",
-    "Karka",
-    "Simha",
-    "Kanya",
-    "Tula",
-    "Vrishchika",
-    "Dhanu",
-    "Makara",
-    "Kumbha",
-    "Meena",
-];
-
-fn format_deg(deg: f64) -> String {
-    let sign_idx = ((deg / 30.0).floor() as usize) % 12;
-    let rem = deg % 30.0;
-    let d = rem.floor() as u32;
-    let m = ((rem - d as f64) * 60.0).floor() as u32;
-    let s = ((((rem - d as f64) * 60.0) - m as f64) * 60.0).round() as u32;
-    format!("{} {:02}°{:02}'{:02}\"", ZODIAC_SIGNS[sign_idx], d, m, s)
-}
-
-fn format_rashi(sign_idx: u8, deg_in_sign: f64) -> String {
-    let s_idx = (sign_idx as usize) % 12;
-    let d = deg_in_sign.floor() as u32;
-    let m = ((deg_in_sign - d as f64) * 60.0).floor() as u32;
-    format!("{} {:02}°{:02}'", RASHI_NAMES[s_idx], d, m)
-}
 
 fn print_usage_and_exit() -> ! {
     eprintln!(
@@ -60,14 +20,7 @@ fn print_usage_and_exit() -> ! {
     );
     eprintln!();
     eprintln!("All 8 parameters are strictly required for a natal chart:");
-    eprintln!("  <year>      : Calendar year (e.g. 1990)");
-    eprintln!("  <month>     : Month 1-12");
-    eprintln!("  <day>       : Day 1-31");
-    eprintln!("  <hour>      : Birth hour 0-23");
-    eprintln!("  <minute>    : Birth minute 0-59");
-    eprintln!("  <latitude>  : Observer latitude -90.0 to 90.0 (e.g. 37.5665)");
-    eprintln!("  <longitude> : Observer longitude -180.0 to 180.0 (e.g. 126.9780)");
-    eprintln!("  <gender>    : 'male' / '남' or 'female' / '여'");
+    print_required_birth_args();
     std::process::exit(1);
 }
 
@@ -461,12 +414,13 @@ fn main() {
             print!(
                 "    {:<18} (Lagna: {:<9}) -> ",
                 div.title(),
-                RASHI_NAMES[v_chart.lagna_sign as usize]
+                short_rashi_name(v_chart.lagna_sign as usize)
             );
             for pl in &v_chart.placements {
                 print!(
                     "{}:{} ",
-                    pl.planet_name, RASHI_NAMES[pl.sign_index as usize]
+                    pl.planet_name,
+                    short_rashi_name(pl.sign_index as usize)
                 );
             }
             println!();

@@ -7,9 +7,9 @@ use crate::celestial::longitude_to_sign_and_degree;
 use super::fixed_stars::FixedStarConjunction;
 
 pub use tables::{
-    chaldean_face, dorothean_triplicity_rulers, egyptian_term, evaluate_essential_dignities,
-    ptolemaic_term, triplicity_rulers, ClassicalPlanet, EssentialDignities, DOMICILE_RULERS,
-    EXALTATIONS,
+    chaldean_face, domicile_ruler, dorothean_triplicity_rulers, egyptian_term,
+    evaluate_essential_dignities, exaltation_ruler, ptolemaic_term, triplicity_rulers,
+    ClassicalPlanet, EssentialDignities, DOMICILE_RULERS, EXALTATIONS,
 };
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
@@ -283,7 +283,6 @@ fn score_besiegement(
 pub fn calculate_planet_dignity_with_context(input: &PlanetDignityInput<'_>) -> PlanetDignityReport {
     let norm_lon = input.longitude.rem_euclid(360.0);
     let (sign_index, sign_degree) = longitude_to_sign_and_degree(norm_lon);
-    let opp_sign = (sign_index + 6) % 12;
     let d = evaluate_essential_dignities(norm_lon, input.is_day_chart);
 
     let is_in_domicile = d.domicile == input.planet;
@@ -291,8 +290,8 @@ pub fn calculate_planet_dignity_with_context(input: &PlanetDignityInput<'_>) -> 
     let is_in_triplicity = d.triplicity == input.planet;
     let is_in_term = d.term == input.planet;
     let is_in_face = d.face == input.planet;
-    let is_in_detriment = DOMICILE_RULERS[opp_sign as usize] == input.planet;
-    let is_in_fall = EXALTATIONS.iter().find(|(s, _, _)| *s == opp_sign).map(|(_, p, _)| *p) == Some(input.planet);
+    let is_in_detriment = input.planet.is_detriment_in(sign_index);
+    let is_in_fall = input.planet.is_fall_in(sign_index);
     let is_peregrine = !(is_in_domicile || is_in_exaltation || is_in_triplicity || is_in_term || is_in_face);
 
     let essential_score = [

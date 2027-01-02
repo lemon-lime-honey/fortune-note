@@ -17,26 +17,15 @@
 //!   # 3. 2026 Jupiter Return using Placidus houses:
 //!   cargo run --example return_chart -- 1990 5 15 14 30 37.5665 126.9780 2026 Jupiter --house Placidus
 
+mod common;
+
+use common::format_longitude_dm as format_deg;
 use fortune_core::western::predictive::{calculate_planetary_return, PlanetaryReturnRequest};
 use fortune_core::{
     calculate_fortune_western, CalendarDateTime, FortuneCalculationInput, Gender, GeoCoordinate,
     WesternHouseSystem,
 };
 use std::env;
-
-const ZODIAC_SIGNS: [&str; 12] = [
-    "Aries", "Taurus", "Gemini", "Cancer", "Leo", "Virgo",
-    "Libra", "Scorpio", "Sagittarius", "Capricorn", "Aquarius", "Pisces",
-];
-
-fn format_deg(deg: f64) -> String {
-    let norm = deg.rem_euclid(360.0);
-    let sign_idx = ((norm / 30.0).floor() as usize) % 12;
-    let rem = norm % 30.0;
-    let d = rem.floor() as u32;
-    let m = ((rem - d as f64) * 60.0).floor() as u32;
-    format!("{} {:02}°{:02}'", ZODIAC_SIGNS[sign_idx], d, m)
-}
 
 fn main() {
     let raw_args: Vec<String> = env::args().collect();

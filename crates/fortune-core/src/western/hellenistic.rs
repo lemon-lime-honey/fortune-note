@@ -10,7 +10,7 @@ use serde::{Deserialize, Serialize};
 
 use crate::celestial::longitude_to_sign_and_degree;
 use super::aspects::{self, TraditionalAspect};
-use super::dignity::{ClassicalPlanet, DOMICILE_RULERS, EXALTATIONS};
+use super::dignity::ClassicalPlanet;
 use super::fixed_stars::{self, FixedStarConjunction};
 use super::parts::{self, ArabicPart};
 use super::syzygy::{self, PrenatalSyzygy};
@@ -108,19 +108,10 @@ fn build_planet_conditions(
             continue;
         };
         let (sign_index, sign_degree) = longitude_to_sign_and_degree(lon);
-        let opp_sign = (sign_index + 6) % 12;
 
-        let is_in_domicile = DOMICILE_RULERS[sign_index as usize] == cp;
-        let is_in_exaltation = EXALTATIONS
-            .iter()
-            .find(|(s, _, _)| *s == sign_index)
-            .map(|(_, p, _)| *p)
-            == Some(cp);
-        let is_in_fall = EXALTATIONS
-            .iter()
-            .find(|(s, _, _)| *s == opp_sign)
-            .map(|(_, p, _)| *p)
-            == Some(cp);
+        let is_in_domicile = cp.is_domicile_in(sign_index);
+        let is_in_exaltation = cp.is_exalted_in(sign_index);
+        let is_in_fall = cp.is_fall_in(sign_index);
 
         let condition_label = if is_in_domicile {
             "Domicile"
@@ -145,7 +136,7 @@ fn build_planet_conditions(
             is_in_domicile,
             is_in_exaltation,
             is_in_fall,
-            is_ruler_of_asc: DOMICILE_RULERS[asc_sign as usize] == cp,
+            is_ruler_of_asc: cp.is_domicile_in(asc_sign),
             condition_label,
             bound_ruler,
             triplicity_day_ruler: t_day.name().to_string(),

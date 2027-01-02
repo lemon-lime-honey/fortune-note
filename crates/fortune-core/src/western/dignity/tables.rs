@@ -101,6 +101,44 @@ pub const EXALTATIONS: [(u8, ClassicalPlanet, f64); 7] = [
     (11, ClassicalPlanet::Venus, 27.0),
 ];
 
+/// Domicile ruler of a zodiac sign (`0..=11`).
+pub const fn domicile_ruler(sign_index: u8) -> ClassicalPlanet {
+    DOMICILE_RULERS[(sign_index % 12) as usize]
+}
+
+/// Exaltation ruler of a zodiac sign (`0..=11`), if any.
+pub fn exaltation_ruler(sign_index: u8) -> Option<ClassicalPlanet> {
+    let target = sign_index % 12;
+    EXALTATIONS.iter().find(|(s, _, _)| *s == target).map(|(_, p, _)| *p)
+}
+
+impl ClassicalPlanet {
+    pub const fn is_domicile_in(self, sign_index: u8) -> bool {
+        matches!(
+            (self, domicile_ruler(sign_index)),
+            (Self::Sun, Self::Sun)
+                | (Self::Moon, Self::Moon)
+                | (Self::Mercury, Self::Mercury)
+                | (Self::Venus, Self::Venus)
+                | (Self::Mars, Self::Mars)
+                | (Self::Jupiter, Self::Jupiter)
+                | (Self::Saturn, Self::Saturn)
+        )
+    }
+
+    pub fn is_exalted_in(self, sign_index: u8) -> bool {
+        exaltation_ruler(sign_index) == Some(self)
+    }
+
+    pub const fn is_detriment_in(self, sign_index: u8) -> bool {
+        self.is_domicile_in(sign_index + 6)
+    }
+
+    pub fn is_fall_in(self, sign_index: u8) -> bool {
+        exaltation_ruler(sign_index + 6) == Some(self)
+    }
+}
+
 /// Ptolemy / William Lilly triplicity rulers: (Day Ruler, Night Ruler).
 pub fn triplicity_rulers(sign_index: u8) -> (ClassicalPlanet, ClassicalPlanet) {
     match sign_index % 4 {
@@ -204,8 +242,8 @@ pub fn evaluate_essential_dignities(longitude: f64, is_day_chart: bool) -> Essen
     let (day_trip, night_trip) = triplicity_rulers(sign_index);
 
     EssentialDignities {
-        domicile: DOMICILE_RULERS[sign_index as usize],
-        exaltation: EXALTATIONS.iter().find(|(s, _, _)| *s == sign_index).map(|(_, p, _)| *p),
+        domicile: domicile_ruler(sign_index),
+        exaltation: exaltation_ruler(sign_index),
         triplicity: if is_day_chart { day_trip } else { night_trip },
         term: ptolemaic_term(sign_index, degree_in_sign),
         face: chaldean_face(sign_index, degree_in_sign),

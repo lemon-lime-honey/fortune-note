@@ -236,6 +236,25 @@ pub fn completed_age(birth: CalendarDate, target: CalendarDate) -> (u32, i32) {
     }
 }
 
+/// Format an ecliptic longitude as `"<ZodiacSign> DD°MM'SS\""` with carry-safe arcsecond rounding.
+pub fn format_longitude_dms(longitude_deg: f64) -> String {
+    let total_arcsec = (longitude_deg.rem_euclid(360.0) * 3600.0).round() as u32 % (360 * 3600);
+    let sign_idx = ((total_arcsec / (30 * 3600)) % 12) as usize;
+    let rem_sec = total_arcsec % (30 * 3600);
+    let d = rem_sec / 3600;
+    let m = (rem_sec % 3600) / 60;
+    let s = rem_sec % 60;
+    format!("{} {:02}°{:02}'{:02}\"", ZODIAC_SIGNS[sign_idx], d, m, s)
+}
+
+/// Format an ecliptic longitude as `"<ZodiacSign> DD°MM'"` (truncated arcminutes).
+pub fn format_longitude_dm(longitude_deg: f64) -> String {
+    let (sign_idx, sign_deg) = longitude_to_sign_and_degree(longitude_deg);
+    let d = sign_deg.floor() as u32;
+    let m = ((sign_deg - f64::from(d)) * 60.0).floor() as u32;
+    format!("{} {:02}°{:02}'", ZODIAC_SIGNS[usize::from(sign_idx)], d, m.min(59))
+}
+
 /// Normalize Vedic lunar node names (`Rahu`/`Ketu`) to canonical Western names.
 pub fn normalize_western_body_name(name: &str) -> String {
     match name {

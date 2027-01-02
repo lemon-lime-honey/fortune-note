@@ -6,25 +6,13 @@
 //!
 //! Excludes predictive time-dependent data (transits, returns, progressions, directions).
 
-use std::env;
+mod common;
+
+use common::{format_longitude_dms as format_deg, print_required_birth_args, ZODIAC_SIGNS};
 use fortune_core::{
     calculate_fortune_western, FortuneCalculationInput, Gender, WesternHouseSystem,
 };
-
-const ZODIAC_SIGNS: [&str; 12] = [
-    "Aries", "Taurus", "Gemini", "Cancer", "Leo", "Virgo",
-    "Libra", "Scorpio", "Sagittarius", "Capricorn", "Aquarius", "Pisces",
-];
-
-fn format_deg(deg: f64) -> String {
-    let norm = deg.rem_euclid(360.0);
-    let sign_idx = (norm / 30.0).floor() as usize % 12;
-    let rem = norm % 30.0;
-    let d = rem.floor() as u32;
-    let m = ((rem - d as f64) * 60.0).floor() as u32;
-    let s = ((((rem - d as f64) * 60.0) - m as f64) * 60.0).round() as u32;
-    format!("{} {:02}°{:02}'{:02}\"", ZODIAC_SIGNS[sign_idx], d, m, s)
-}
+use std::env;
 
 fn print_usage_and_exit() -> ! {
     eprintln!("============================================================");
@@ -35,14 +23,7 @@ fn print_usage_and_exit() -> ! {
     eprintln!("    <year> <month> <day> <hour> <minute> <latitude> <longitude> <gender> [house_system]");
     eprintln!();
     eprintln!("Required Arguments:");
-    eprintln!("  <year>         : Birth year (e.g. 1990)");
-    eprintln!("  <month>        : Birth month 1-12");
-    eprintln!("  <day>          : Birth day 1-31");
-    eprintln!("  <hour>         : Birth hour 0-23");
-    eprintln!("  <minute>       : Birth minute 0-59");
-    eprintln!("  <latitude>     : Latitude -90.0 to 90.0 (e.g. 37.5665)");
-    eprintln!("  <longitude>    : Longitude -180.0 to 180.0 (e.g. 126.9780)");
-    eprintln!("  <gender>       : 'male' / '남' or 'female' / '여' (affects Part of Marriage)");
+    print_required_birth_args();
     eprintln!();
     eprintln!("Optional Arguments:");
     eprintln!("  [house_system] : 'regiomontanus' / 'medieval' (default), 'wholesign' / 'hellenistic'");

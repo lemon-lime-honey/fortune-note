@@ -13,24 +13,14 @@
 //!   # 3. Exact transit hits to natal cusps (e.g. Mars & Jupiter to all house cusps):
 //!   cargo run --example transit_events -- 1990 5 15 14 30 37.5665 126.9780 2026 1 1 2026 12 31 Mars,Jupiter cusps
 //!
+mod common;
+
+use common::format_longitude_dm as format_deg;
 use fortune_core::western::predictive::{
     find_in_orb_transit_days, find_transit_events, TransitSearchQuery, NATAL_CUSP_NAMES,
 };
 use fortune_core::{calculate_fortune_western, FortuneCalculationInput, Gender, WesternHouseSystem};
 use std::env;
-
-const ZODIAC_SIGNS: [&str; 12] = [
-    "Aries", "Taurus", "Gemini", "Cancer", "Leo", "Virgo",
-    "Libra", "Scorpio", "Sagittarius", "Capricorn", "Aquarius", "Pisces",
-];
-
-fn format_deg(deg: f64) -> String {
-    let sign_idx = ((deg / 30.0).floor() as usize) % 12;
-    let rem = deg % 30.0;
-    let d = rem.floor() as u32;
-    let m = ((rem - d as f64) * 60.0).floor() as u32;
-    format!("{} {:02}°{:02}'", ZODIAC_SIGNS[sign_idx], d, m)
-}
 
 fn main() {
     let raw_args: Vec<String> = env::args().collect();
