@@ -1,6 +1,5 @@
 package com.fortunenote.app.ui.components
 
-import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -10,7 +9,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.ContentCopy
-import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.Text
@@ -210,13 +208,7 @@ internal fun FixedStarConjunctionsCard(conjunctions: List<FixedStarConjunctionDa
 @Composable
 private fun FixedStarDetailDrawer(fsc: FixedStarConjunctionData) {
     val colors = AstroTheme.colors
-    Column(
-        modifier = Modifier
-            .fillMaxWidth()
-            .background(colors.surface)
-            .padding(horizontal = 12.dp, vertical = 8.dp),
-        verticalArrangement = Arrangement.spacedBy(2.dp)
-    ) {
+    AstroTableDetailDrawer(verticalSpacing = 2.dp) {
         Text(
             text = "Mag ${fsc.starMagnitude} · Lat ${String.format(Locale.US, "%+.1f°", fsc.starLatitude)} · Max Alt ${String.format(Locale.US, "%+.1f°", fsc.maxAltitude)}",
             fontSize = 10.sp,
@@ -227,5 +219,4 @@ private fun FixedStarDetailDrawer(fsc: FixedStarConjunctionData) {
             Text(text = fsc.meaning, fontSize = 11.sp, color = colors.textPrimary)
         }
     }
-    HorizontalDivider(color = colors.border, thickness = 0.5.dp)
 }

@@ -7,19 +7,12 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.ContentCopy
 import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.filled.Edit
-import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.Scaffold
-import androidx.compose.material3.Tab
-import androidx.compose.material3.TabRow
-import androidx.compose.material3.Text
-import androidx.compose.material3.TopAppBar
-import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.MutableState
@@ -32,10 +25,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import com.fortunenote.app.R
 import com.fortunenote.app.data.DEFAULT_HOUSE_SYSTEM
 import com.fortunenote.app.data.PredictiveSuiteRequestDto
@@ -48,17 +38,18 @@ import com.fortunenote.app.ui.ProfileDetailViewModel
 import com.fortunenote.app.ui.ProfileDomainTab
 import com.fortunenote.app.ui.VedicSubTab
 import com.fortunenote.app.ui.WesternSubTab
+import com.fortunenote.app.ui.components.AstroDetailTopBar
+import com.fortunenote.app.ui.components.AstroDomainTabRow
 import com.fortunenote.app.ui.components.DomainErrorCard
 import com.fortunenote.app.ui.components.LoadingStateBox
 import com.fortunenote.app.ui.components.PredictiveControlState
 import com.fortunenote.app.ui.components.SajuChartTable
 import com.fortunenote.app.ui.components.SelectiveCopyBottomSheet
 import com.fortunenote.app.ui.components.SelectiveCopySheetState
-import com.fortunenote.app.ui.components.TabularMonoStyle
 import com.fortunenote.app.ui.components.copyTextToClipboard
+import com.fortunenote.app.ui.components.formatEventTimestamp
 import com.fortunenote.app.ui.theme.AstroTheme
 import java.util.Calendar
-import java.util.Locale
 
 private class ProfileDetailNavState(
     selectedDomainTab: MutableState<ProfileDomainTab>,
@@ -162,7 +153,12 @@ fun ProfileDetailScreen(
         containerColor = colors.background
     ) { padding ->
         Column(modifier = Modifier.fillMaxSize().padding(padding)) {
-            ProfileDomainTabs(navState.selectedDomainTab) { navState.selectedDomainTab = it }
+            AstroDomainTabRow(
+                entries = ProfileDomainTab.entries,
+                selected = navState.selectedDomainTab,
+                labelOf = { it.tabTitle },
+                onSelect = { navState.selectedDomainTab = it }
+            )
             ProfileDomainBody(
                 profile = profile,
                 charts = charts,
@@ -374,7 +370,6 @@ private fun ProfileSelectiveCopyHost(
     )
 }
 
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 private fun ProfileDetailTopBar(
     profile: ProfileDto,
@@ -385,66 +380,28 @@ private fun ProfileDetailTopBar(
     onDelete: () -> Unit
 ) {
     val colors = AstroTheme.colors
-    TopAppBar(
-        title = {
-            Column {
-                Text(
-                    text = profile.name,
-                    fontWeight = FontWeight.Bold,
-                    fontSize = 17.sp,
-                    color = colors.textPrimary,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis
-                )
-                Text(
-                    text = String.format(
-                        Locale.US,
-                        "%04d-%02d-%02d %02d:%02d:%02d · %s",
-                        profile.birthYear, profile.birthMonth, profile.birthDay,
-                        profile.birthHour, profile.birthMinute, profile.birthSecond.toInt(),
-                        if (profile.gender == "male") "M" else "F"
-                    ),
-                    fontSize = 11.sp,
-                    color = colors.textSecondary,
-                    style = TabularMonoStyle
-                )
-            }
-        },
-        navigationIcon = {
-            IconButton(onClick = onBack) {
-                Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = stringResource(R.string.action_back), tint = colors.textPrimary)
-            }
-        },
-        actions = {
-            IconButton(onClick = onOpenCopy, enabled = isCopyEnabled) {
-                Icon(Icons.Default.ContentCopy, contentDescription = stringResource(R.string.action_copy_markdown), tint = colors.textPrimary)
-            }
-            IconButton(onClick = onEdit) {
-                Icon(Icons.Default.Edit, contentDescription = stringResource(R.string.action_edit), tint = colors.textPrimary)
-            }
-            IconButton(onClick = onDelete) {
-                Icon(Icons.Default.Delete, contentDescription = stringResource(R.string.action_delete), tint = colors.crimsonAlert)
-            }
-        },
-        colors = TopAppBarDefaults.topAppBarColors(
-            containerColor = colors.background,
-            titleContentColor = colors.textPrimary,
-            navigationIconContentColor = colors.textPrimary
-        )
+    val ts = formatEventTimestamp(
+        profile.birthYear,
+        profile.birthMonth,
+        profile.birthDay,
+        profile.birthHour,
+        profile.birthMinute,
+        profile.birthSecond
     )
-}
-
-@Composable
-private fun ProfileDomainTabs(selectedTab: ProfileDomainTab, onSelect: (ProfileDomainTab) -> Unit) {
-    val colors = AstroTheme.colors
-    val tabs = ProfileDomainTab.entries
-    TabRow(selectedTabIndex = selectedTab.ordinal, containerColor = colors.surface, contentColor = colors.accentPrimary) {
-        tabs.forEach { tab ->
-            Tab(
-                selected = selectedTab == tab,
-                onClick = { onSelect(tab) },
-                text = { Text(tab.tabTitle, fontSize = 12.sp, fontWeight = FontWeight.Bold, letterSpacing = 0.5.sp) }
-            )
+    val genderTag = if (profile.gender == "male") "M" else "F"
+    AstroDetailTopBar(
+        title = profile.name,
+        subtitle = "$ts · $genderTag",
+        onBack = onBack
+    ) {
+        IconButton(onClick = onOpenCopy, enabled = isCopyEnabled) {
+            Icon(Icons.Default.ContentCopy, contentDescription = stringResource(R.string.action_copy_markdown), tint = colors.textPrimary)
+        }
+        IconButton(onClick = onEdit) {
+            Icon(Icons.Default.Edit, contentDescription = stringResource(R.string.action_edit), tint = colors.textPrimary)
+        }
+        IconButton(onClick = onDelete) {
+            Icon(Icons.Default.Delete, contentDescription = stringResource(R.string.action_delete), tint = colors.crimsonAlert)
         }
     }
 }

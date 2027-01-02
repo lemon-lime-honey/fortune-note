@@ -8,6 +8,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -66,6 +67,52 @@ fun AstroEditTopBar(
                 )
             }
         },
+        colors = TopAppBarDefaults.topAppBarColors(
+            containerColor = colors.background,
+            titleContentColor = colors.textPrimary,
+            navigationIconContentColor = colors.textPrimary
+        )
+    )
+}
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+fun AstroDetailTopBar(
+    title: String,
+    subtitle: String,
+    onBack: () -> Unit,
+    actions: @Composable RowScope.() -> Unit
+) {
+    val colors = AstroTheme.colors
+    TopAppBar(
+        title = {
+            Column {
+                Text(
+                    text = title,
+                    fontWeight = FontWeight.Bold,
+                    fontSize = 17.sp,
+                    color = colors.textPrimary,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis
+                )
+                Text(
+                    text = subtitle,
+                    fontSize = 11.sp,
+                    color = colors.textSecondary,
+                    style = TabularMonoStyle
+                )
+            }
+        },
+        navigationIcon = {
+            IconButton(onClick = onBack) {
+                Icon(
+                    imageVector = Icons.AutoMirrored.Filled.ArrowBack,
+                    contentDescription = stringResource(R.string.action_back),
+                    tint = colors.textPrimary
+                )
+            }
+        },
+        actions = actions,
         colors = TopAppBarDefaults.topAppBarColors(
             containerColor = colors.background,
             titleContentColor = colors.textPrimary,

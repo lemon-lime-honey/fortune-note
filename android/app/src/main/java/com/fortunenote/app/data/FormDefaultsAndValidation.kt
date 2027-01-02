@@ -27,6 +27,13 @@ data class DateTimeFormFields(
     val allowBlankSecond: Boolean = false
 )
 
+data class DateTimeCoordsDraft(
+    val fields: DateTimeFormFields,
+    val latitude: Double?,
+    val longitude: Double?,
+    val isCoordinateInputValid: Boolean
+)
+
 data class ValidatedDateTimeAndCoords(
     val year: Int,
     val month: Int,
@@ -91,22 +98,25 @@ fun <T> buildValidatedFormRequest(
     context: Context,
     rawPrimaryText: String,
     requiredErrorResId: Int,
-    isCoordinateInputValid: Boolean,
-    fields: DateTimeFormFields,
-    latitude: Double?,
-    longitude: Double?,
+    geoDraft: DateTimeCoordsDraft,
     mapper: (String, ValidatedDateTimeAndCoords) -> T
 ): Result<T> {
     val trimmed = rawPrimaryText.trim()
     if (trimmed.isEmpty()) {
         return Result.failure(IllegalArgumentException(context.getString(requiredErrorResId)))
     }
-    if (!isCoordinateInputValid) {
+    if (!geoDraft.isCoordinateInputValid) {
         return Result.failure(IllegalArgumentException(context.getString(R.string.err_invalid_coords)))
     }
-    return when (val result = validateDateTimeAndCoordinates(context, fields, latitude, longitude)) {
-        is FormValidationResult.Invalid -> Result.failure(IllegalArgumentException(result.message))
-        is FormValidationResult.Valid -> Result.success(mapper(trimmed, result.value))
+    val validated = validateDateTimeAndCoordinates(
+        context = context,
+        fields = geoDraft.fields,
+        latitude = geoDraft.latitude,
+        longitude = geoDraft.longitude
+    )
+    return when (validated) {
+        is FormValidationResult.Invalid -> Result.failure(IllegalArgumentException(validated.message))
+        is FormValidationResult.Valid -> Result.success(mapper(trimmed, validated.value))
     }
 }
 

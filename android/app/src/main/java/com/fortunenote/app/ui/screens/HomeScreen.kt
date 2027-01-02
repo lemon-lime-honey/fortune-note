@@ -25,8 +25,6 @@ import androidx.compose.material3.IconButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.Scaffold
-import androidx.compose.material3.Tab
-import androidx.compose.material3.TabRow
 import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.TopAppBarDefaults
@@ -47,35 +45,42 @@ import com.fortunenote.app.R
 import com.fortunenote.app.data.HoraryDto
 import com.fortunenote.app.data.ProfileDto
 import com.fortunenote.app.ui.HomeSectionTab
+import com.fortunenote.app.ui.components.AstroDomainTabRow
 import com.fortunenote.app.ui.components.AstroRecordCardShell
 import com.fortunenote.app.ui.components.AstroRecordListPane
 import com.fortunenote.app.ui.components.TabularMonoStyle
+import com.fortunenote.app.ui.components.formatEventTimestamp
 import com.fortunenote.app.ui.theme.AstroTheme
-import java.util.Locale
+
+data class HomeScreenActions(
+    val onProfileClick: (String) -> Unit,
+    val onHoraryClick: (String) -> Unit,
+    val onAddProfile: () -> Unit,
+    val onAddHorary: () -> Unit,
+    val onSearch: (String) -> Unit,
+    val onNavigateToDataManagement: () -> Unit
+)
 
 @Composable
 fun HomeScreen(
     profiles: List<ProfileDto>,
     horaryQuestions: List<HoraryDto>,
     searchQuery: String,
-    onProfileClick: (String) -> Unit,
-    onHoraryClick: (String) -> Unit,
-    onAddProfile: () -> Unit,
-    onAddHorary: () -> Unit,
-    onSearch: (String) -> Unit,
-    onNavigateToDataManagement: () -> Unit
+    actions: HomeScreenActions
 ) {
     val colors = AstroTheme.colors
     var selectedTab by rememberSaveable { mutableStateOf(HomeSectionTab.PROFILES) }
+    val profilesLabel = stringResource(R.string.home_tab_profiles, profiles.size)
+    val horaryLabel = stringResource(R.string.home_tab_horary, horaryQuestions.size)
 
     Scaffold(
-        topBar = { HomeTopBar(onNavigateToDataManagement = onNavigateToDataManagement) },
+        topBar = { HomeTopBar(onNavigateToDataManagement = actions.onNavigateToDataManagement) },
         floatingActionButton = {
             FloatingActionButton(
                 onClick = {
                     when (selectedTab) {
-                        HomeSectionTab.PROFILES -> onAddProfile()
-                        HomeSectionTab.HORARY -> onAddHorary()
+                        HomeSectionTab.PROFILES -> actions.onAddProfile()
+                        HomeSectionTab.HORARY -> actions.onAddHorary()
                     }
                 },
                 containerColor = colors.accentPrimary,
@@ -88,12 +93,13 @@ fun HomeScreen(
         containerColor = colors.background
     ) { padding ->
         Column(modifier = Modifier.fillMaxSize().padding(padding)) {
-            HomeSearchField(searchQuery = searchQuery, onSearch = onSearch)
-            HomeSectionTabRow(
-                selectedTab = selectedTab,
-                profileCount = profiles.size,
-                horaryCount = horaryQuestions.size,
-                onSelect = { selectedTab = it }
+            HomeSearchField(searchQuery = searchQuery, onSearch = actions.onSearch)
+            AstroDomainTabRow(
+                entries = HomeSectionTab.entries,
+                selected = selectedTab,
+                labelOf = { tab -> if (tab == HomeSectionTab.PROFILES) profilesLabel else horaryLabel },
+                onSelect = { selectedTab = it },
+                monospace = true
             )
             when (selectedTab) {
                 HomeSectionTab.PROFILES -> AstroRecordListPane(
@@ -103,7 +109,7 @@ fun HomeScreen(
                     emptySearchResId = R.string.home_empty_profiles_search,
                     keyOf = { it.id }
                 ) { profile ->
-                    ProfileCard(profile = profile, onClick = { onProfileClick(profile.id) })
+                    ProfileCard(profile = profile, onClick = { actions.onProfileClick(profile.id) })
                 }
                 HomeSectionTab.HORARY -> AstroRecordListPane(
                     items = horaryQuestions,
@@ -112,7 +118,7 @@ fun HomeScreen(
                     emptySearchResId = R.string.home_empty_horary_search,
                     keyOf = { it.id }
                 ) { horary ->
-                    HoraryCard(horary = horary, onClick = { onHoraryClick(horary.id) })
+                    HoraryCard(horary = horary, onClick = { actions.onHoraryClick(horary.id) })
                 }
             }
         }
@@ -193,41 +199,6 @@ private fun HomeSearchField(searchQuery: String, onSearch: (String) -> Unit) {
 }
 
 @Composable
-private fun HomeSectionTabRow(
-    selectedTab: HomeSectionTab,
-    profileCount: Int,
-    horaryCount: Int,
-    onSelect: (HomeSectionTab) -> Unit
-) {
-    val colors = AstroTheme.colors
-    val tabs = listOf(
-        HomeSectionTab.PROFILES to stringResource(R.string.home_tab_profiles, profileCount),
-        HomeSectionTab.HORARY to stringResource(R.string.home_tab_horary, horaryCount)
-    )
-    TabRow(
-        selectedTabIndex = selectedTab.ordinal,
-        containerColor = colors.surface,
-        contentColor = colors.accentPrimary
-    ) {
-        tabs.forEach { (tab, label) ->
-            Tab(
-                selected = selectedTab == tab,
-                onClick = { onSelect(tab) },
-                text = {
-                    Text(
-                        text = label,
-                        fontSize = 12.sp,
-                        fontWeight = FontWeight.Bold,
-                        letterSpacing = 0.5.sp,
-                        style = TabularMonoStyle
-                    )
-                }
-            )
-        }
-    }
-}
-
-@Composable
 private fun ProfileCard(
     profile: ProfileDto,
     onClick: () -> Unit
@@ -247,15 +218,13 @@ private fun ProfileCard(
             verticalAlignment = Alignment.CenterVertically
         ) {
             Text(
-                text = String.format(
-                    Locale.US,
-                    "%04d-%02d-%02d %02d:%02d:%02d",
+                text = formatEventTimestamp(
                     profile.birthYear,
                     profile.birthMonth,
                     profile.birthDay,
                     profile.birthHour,
                     profile.birthMinute,
-                    profile.birthSecond.toInt()
+                    profile.birthSecond
                 ),
                 color = colors.textSecondary,
                 fontSize = 12.sp,
@@ -288,6 +257,14 @@ private fun HoraryCard(
     onClick: () -> Unit
 ) {
     val colors = AstroTheme.colors
+    val ts = formatEventTimestamp(
+        horary.queryYear,
+        horary.queryMonth,
+        horary.queryDay,
+        horary.queryHour,
+        horary.queryMinute,
+        horary.querySecond
+    )
     AstroRecordCardShell(
         title = horary.title,
         badgeText = horary.category,
@@ -296,17 +273,7 @@ private fun HoraryCard(
     ) {
         Spacer(modifier = Modifier.height(4.dp))
         Text(
-            text = String.format(
-                Locale.US,
-                "%04d-%02d-%02d %02d:%02d:%02d · %s",
-                horary.queryYear,
-                horary.queryMonth,
-                horary.queryDay,
-                horary.queryHour,
-                horary.queryMinute,
-                horary.querySecond.toInt(),
-                horary.timezoneId
-            ),
+            text = "$ts · ${horary.timezoneId}",
             color = colors.textSecondary,
             fontSize = 12.sp,
             style = TabularMonoStyle,

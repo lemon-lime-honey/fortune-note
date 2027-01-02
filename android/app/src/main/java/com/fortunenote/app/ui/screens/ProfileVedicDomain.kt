@@ -39,6 +39,7 @@ import com.fortunenote.app.ui.VedicSubTab
 import com.fortunenote.app.ui.components.AstroEnumSubTabBar
 import com.fortunenote.app.ui.components.AstroPanelCard
 import com.fortunenote.app.ui.components.AstroStatusBadge
+import com.fortunenote.app.ui.components.AstroTableDetailDrawer
 import com.fortunenote.app.ui.components.AstroTableHeader
 import com.fortunenote.app.ui.components.AstroTableRow
 import com.fortunenote.app.ui.components.CompactMetricGrid
@@ -54,6 +55,7 @@ import com.fortunenote.app.ui.components.VedicDrishtiCard
 import com.fortunenote.app.ui.components.VedicPanchangaCard
 import com.fortunenote.app.ui.components.VedicPlacementsTableCard
 import com.fortunenote.app.ui.components.formatDegMin
+import com.fortunenote.app.ui.components.formatVedicLagnaSummary
 import com.fortunenote.app.ui.components.signCode
 import com.fortunenote.app.ui.components.vedicGrahaCode
 import com.fortunenote.app.ui.components.vedicRasiCode
@@ -165,7 +167,7 @@ private fun VedicPlacementsTab(
         VedicPlacementsTableCard(
             v = v,
             title = "Sidereal Graha Placements (D1 Rasi)",
-            subtitle = "Lagna: ${vedicRasiCode(v.lagnaSign)} ${formatDegMin(v.lagnaSidereal % 30.0)}$ayanamshaInfo"
+            subtitle = "Lagna: ${formatVedicLagnaSummary(v.lagnaSign, v.lagnaSidereal)}$ayanamshaInfo"
         )
         if (selectedVarga != "D1" && activeVargaChart != null) {
             AstroPanelCard(
@@ -324,7 +326,10 @@ private fun VedicDashaSubSection(
 @Composable
 private fun AntardashaSubList(d: DashaPeriodData) {
     val colors = AstroTheme.colors
-    Column(modifier = Modifier.fillMaxWidth().background(colors.surface).padding(vertical = 4.dp)) {
+    AstroTableDetailDrawer(
+        contentPadding = PaddingValues(vertical = 4.dp),
+        verticalSpacing = 0.dp
+    ) {
         d.subPeriods.forEach { sub ->
             Row(
                 modifier = Modifier.fillMaxWidth().height(28.dp).padding(horizontal = 20.dp),
@@ -336,7 +341,6 @@ private fun AntardashaSubList(d: DashaPeriodData) {
             }
         }
     }
-    HorizontalDivider(color = colors.border, thickness = 0.5.dp)
 }
 
 @OptIn(ExperimentalMaterial3Api::class)

@@ -2,6 +2,12 @@ package com.fortunenote.app.ui
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.ViewModelProvider
+import com.fortunenote.app.data.PredictiveSuiteRequestDto
+import com.fortunenote.app.data.ProfileMarkdownExportDataSource
+import com.fortunenote.app.data.SajuMarkdownOptionsDto
+import com.fortunenote.app.data.VedicMarkdownOptionsDto
+import com.fortunenote.app.data.WesternHouseSystemDto
+import com.fortunenote.app.data.WesternMarkdownOptionsDto
 
 internal inline fun <reified VM : ViewModel> singleViewModelFactory(
     crossinline creator: () -> VM
@@ -92,12 +98,32 @@ sealed interface DomainCopySelection {
     val includeMeta: Boolean
     fun withIncludeMeta(include: Boolean): DomainCopySelection
 
+    suspend fun exportFrom(
+        exporter: ProfileMarkdownExportDataSource,
+        profileId: String,
+        houseSystem: WesternHouseSystemDto?,
+        predictiveTarget: PredictiveSuiteRequestDto?
+    ): Result<String>
+
     data class Saju(
         override val includeMeta: Boolean = true,
         val includePillars: Boolean = true,
         val includeDaeun: Boolean = true
     ) : DomainCopySelection {
         override fun withIncludeMeta(include: Boolean): DomainCopySelection = copy(includeMeta = include)
+
+        fun toOptionsDto(): SajuMarkdownOptionsDto = SajuMarkdownOptionsDto(
+            includeMeta = includeMeta,
+            includePillars = includePillars,
+            includeDaeun = includeDaeun
+        )
+
+        override suspend fun exportFrom(
+            exporter: ProfileMarkdownExportDataSource,
+            profileId: String,
+            houseSystem: WesternHouseSystemDto?,
+            predictiveTarget: PredictiveSuiteRequestDto?
+        ): Result<String> = exporter.exportSajuMarkdownSelective(profileId, toOptionsDto())
 
         companion object {
             fun basicOnly() = Saju(includeMeta = true, includePillars = true, includeDaeun = false)
@@ -121,6 +147,35 @@ sealed interface DomainCopySelection {
         val includeTransitsDirections: Boolean = true
     ) : DomainCopySelection {
         override fun withIncludeMeta(include: Boolean): DomainCopySelection = copy(includeMeta = include)
+
+        fun toOptionsDto(hasTarget: Boolean): WesternMarkdownOptionsDto = WesternMarkdownOptionsDto(
+            includeMeta = includeMeta,
+            includePlanets = includePlanets,
+            includeAspects = includeAspects,
+            includeDignities = includeDignities,
+            includeMoon = includeMoon,
+            includeHours = includeHours,
+            includeDynamicAspects = includeDynamicAspects,
+            includeReceptions = includeReceptions,
+            includeStars = includeStars,
+            includeParts = includeParts,
+            includeProfection = includeProfection && hasTarget,
+            includeReturns = includeReturns && hasTarget,
+            includeProgressions = includeProgressions && hasTarget,
+            includeTransitsDirections = includeTransitsDirections && hasTarget
+        )
+
+        override suspend fun exportFrom(
+            exporter: ProfileMarkdownExportDataSource,
+            profileId: String,
+            houseSystem: WesternHouseSystemDto?,
+            predictiveTarget: PredictiveSuiteRequestDto?
+        ): Result<String> = exporter.exportWesternMarkdownSelective(
+            id = profileId,
+            houseSystem = houseSystem,
+            predictiveTarget = predictiveTarget,
+            options = toOptionsDto(predictiveTarget != null)
+        )
 
         companion object {
             fun basicOnly() = Western(
@@ -150,6 +205,21 @@ sealed interface DomainCopySelection {
         val includeDasha: Boolean = true
     ) : DomainCopySelection {
         override fun withIncludeMeta(include: Boolean): DomainCopySelection = copy(includeMeta = include)
+
+        fun toOptionsDto(): VedicMarkdownOptionsDto = VedicMarkdownOptionsDto(
+            includeMeta = includeMeta,
+            includeRasi = includeRasi,
+            includeIndicators = includeIndicators,
+            includeVargas = includeVargas,
+            includeDasha = includeDasha
+        )
+
+        override suspend fun exportFrom(
+            exporter: ProfileMarkdownExportDataSource,
+            profileId: String,
+            houseSystem: WesternHouseSystemDto?,
+            predictiveTarget: PredictiveSuiteRequestDto?
+        ): Result<String> = exporter.exportVedicMarkdownSelective(profileId, toOptionsDto())
 
         companion object {
             fun basicOnly() = Vedic(

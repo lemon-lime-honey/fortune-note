@@ -27,7 +27,6 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import com.fortunenote.app.R
 import com.fortunenote.app.data.CreateProfileRequest
 import com.fortunenote.app.data.DEFAULT_BIRTH_DAY
@@ -36,6 +35,7 @@ import com.fortunenote.app.data.DEFAULT_BIRTH_MINUTE
 import com.fortunenote.app.data.DEFAULT_BIRTH_MONTH
 import com.fortunenote.app.data.DEFAULT_BIRTH_SECOND
 import com.fortunenote.app.data.DEFAULT_BIRTH_YEAR
+import com.fortunenote.app.data.DateTimeCoordsDraft
 import com.fortunenote.app.data.DateTimeFormFields
 import com.fortunenote.app.data.LocationSearcher
 import com.fortunenote.app.data.ProfileDto
@@ -43,18 +43,14 @@ import com.fortunenote.app.data.buildValidatedFormRequest
 import com.fortunenote.app.ui.components.AstroEditTopBar
 import com.fortunenote.app.ui.components.AstroOutlinedTextField
 import com.fortunenote.app.ui.components.AstroPrimarySaveButton
-import com.fortunenote.app.ui.components.DateInputRow
-import com.fortunenote.app.ui.components.LocationPicker
-import com.fortunenote.app.ui.components.TimeInputRow
+import com.fortunenote.app.ui.components.EventDateTimeGeoFormState
+import com.fortunenote.app.ui.components.EventDateTimeLocationSection
 import com.fortunenote.app.ui.theme.AstroTheme
 
 private data class ProfileFormDraft(
     val name: String,
     val isMale: Boolean,
-    val fields: DateTimeFormFields,
-    val latitude: Double?,
-    val longitude: Double?,
-    val isCoordinateInputValid: Boolean,
+    val geo: DateTimeCoordsDraft,
     val notes: String
 )
 
@@ -65,10 +61,7 @@ private fun buildProfileRequest(
     context = context,
     rawPrimaryText = draft.name,
     requiredErrorResId = R.string.err_name_required,
-    isCoordinateInputValid = draft.isCoordinateInputValid,
-    fields = draft.fields,
-    latitude = draft.latitude,
-    longitude = draft.longitude
+    geoDraft = draft.geo
 ) { trimmedName, dt ->
     CreateProfileRequest(
         name = trimmedName,
@@ -89,25 +82,25 @@ private fun buildProfileRequest(
 private class ProfileFormState(initialProfile: ProfileDto?) {
     var name by mutableStateOf(initialProfile?.name ?: "")
     var isMale by mutableStateOf(initialProfile?.gender != "female")
-    var yearStr by mutableStateOf(initialProfile?.birthYear?.toString() ?: DEFAULT_BIRTH_YEAR)
-    var monthStr by mutableStateOf(initialProfile?.birthMonth?.toString() ?: DEFAULT_BIRTH_MONTH)
-    var dayStr by mutableStateOf(initialProfile?.birthDay?.toString() ?: DEFAULT_BIRTH_DAY)
-    var hourStr by mutableStateOf(initialProfile?.birthHour?.toString() ?: DEFAULT_BIRTH_HOUR)
-    var minuteStr by mutableStateOf(initialProfile?.birthMinute?.toString() ?: DEFAULT_BIRTH_MINUTE)
-    var secondStr by mutableStateOf(initialProfile?.birthSecond?.toInt()?.toString() ?: DEFAULT_BIRTH_SECOND)
-    var latitude by mutableStateOf(initialProfile?.latitude)
-    var longitude by mutableStateOf(initialProfile?.longitude)
-    var isCoordinateInputValid by mutableStateOf(true)
     var notes by mutableStateOf(initialProfile?.notes ?: "")
-    var validationError by mutableStateOf<String?>(null)
+    val eventGeo = EventDateTimeGeoFormState(
+        initialFields = DateTimeFormFields(
+            yearStr = initialProfile?.birthYear?.toString() ?: DEFAULT_BIRTH_YEAR,
+            monthStr = initialProfile?.birthMonth?.toString() ?: DEFAULT_BIRTH_MONTH,
+            dayStr = initialProfile?.birthDay?.toString() ?: DEFAULT_BIRTH_DAY,
+            hourStr = initialProfile?.birthHour?.toString() ?: DEFAULT_BIRTH_HOUR,
+            minuteStr = initialProfile?.birthMinute?.toString() ?: DEFAULT_BIRTH_MINUTE,
+            secondStr = initialProfile?.birthSecond?.toInt()?.toString() ?: DEFAULT_BIRTH_SECOND,
+            allowBlankSecond = true
+        ),
+        initialLatitude = initialProfile?.latitude,
+        initialLongitude = initialProfile?.longitude
+    )
 
     fun toDraft(): ProfileFormDraft = ProfileFormDraft(
         name = name,
         isMale = isMale,
-        fields = DateTimeFormFields(yearStr, monthStr, dayStr, hourStr, minuteStr, secondStr, allowBlankSecond = true),
-        latitude = latitude,
-        longitude = longitude,
-        isCoordinateInputValid = isCoordinateInputValid,
+        geo = eventGeo.toCoordsDraft(),
         notes = notes
     )
 }
@@ -139,26 +132,18 @@ fun ProfileEditScreen(
         ) {
             AstroOutlinedTextField(stringResource(R.string.profile_label_name), form.name, { form.name = it }, singleLine = true)
             GenderSelectorRow(isMale = form.isMale, onSelect = { form.isMale = it })
-            Text(stringResource(R.string.profile_label_birth_date), color = colors.textSecondary, fontSize = 13.sp, fontWeight = FontWeight.Medium)
-            DateInputRow(form.yearStr, form.monthStr, form.dayStr, { form.yearStr = it }, { form.monthStr = it }, { form.dayStr = it })
-            Text(stringResource(R.string.profile_label_birth_time), color = colors.textSecondary, fontSize = 13.sp, fontWeight = FontWeight.Medium)
-            TimeInputRow(form.hourStr, form.minuteStr, form.secondStr, { form.hourStr = it }, { form.minuteStr = it }, { form.secondStr = it })
-            LocationPicker(
-                latitude = form.latitude,
-                longitude = form.longitude,
+            EventDateTimeLocationSection(
+                state = form.eventGeo,
                 locationSearcher = locationSearcher,
-                onLocationChanged = { lat, lon -> form.latitude = lat; form.longitude = lon },
-                onValidationChanged = { form.isCoordinateInputValid = it }
+                dateHeaderLabel = stringResource(R.string.profile_label_birth_date),
+                timeHeaderLabel = stringResource(R.string.profile_label_birth_time)
             )
             AstroOutlinedTextField(stringResource(R.string.profile_label_notes), form.notes, { form.notes = it }, minLines = 2)
-            form.validationError?.let { err ->
-                Text(err, color = colors.crimsonAlert, fontSize = 13.sp, fontWeight = FontWeight.Medium, modifier = Modifier.padding(horizontal = 4.dp))
-            }
             Spacer(modifier = Modifier.height(16.dp))
             AstroPrimarySaveButton(isEditMode = isEditMode) {
                 buildProfileRequest(context, form.toDraft())
-                    .onSuccess { form.validationError = null; onSave(it) }
-                    .onFailure { form.validationError = it.message }
+                    .onSuccess { form.eventGeo.validationError = null; onSave(it) }
+                    .onFailure { form.eventGeo.validationError = it.message }
             }
         }
     }

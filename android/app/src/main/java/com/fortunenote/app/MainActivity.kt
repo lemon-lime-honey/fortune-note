@@ -23,6 +23,7 @@ import com.fortunenote.app.ui.HoraryDetailViewModel
 import com.fortunenote.app.ui.ProfileDetailViewModel
 import com.fortunenote.app.ui.screens.DataManagementScreen
 import com.fortunenote.app.ui.screens.HomeScreen
+import com.fortunenote.app.ui.screens.HomeScreenActions
 import com.fortunenote.app.ui.screens.HoraryDetailScreen
 import com.fortunenote.app.ui.screens.HoraryEditScreen
 import com.fortunenote.app.ui.screens.ProfileDetailScreen
@@ -101,12 +102,14 @@ private fun FortuneNavGraph(container: AppContainer, vm: FortuneViewModel) {
                 profiles = homeState.displayedProfiles,
                 horaryQuestions = homeState.displayedHorary,
                 searchQuery = homeState.searchQuery,
-                onProfileClick = { id -> navController.navigate(AppRoutes.profileDetail(id)) },
-                onHoraryClick = { id -> navController.navigate(AppRoutes.horaryDetail(id)) },
-                onAddProfile = { navController.navigate(AppRoutes.profileEdit()) },
-                onAddHorary = { navController.navigate(AppRoutes.horaryEdit()) },
-                onSearch = vm::updateSearchQuery,
-                onNavigateToDataManagement = { navController.navigate(AppRoutes.DATA_MANAGEMENT) }
+                actions = HomeScreenActions(
+                    onProfileClick = { id -> navController.navigate(AppRoutes.profileDetail(id)) },
+                    onHoraryClick = { id -> navController.navigate(AppRoutes.horaryDetail(id)) },
+                    onAddProfile = { navController.navigate(AppRoutes.profileEdit()) },
+                    onAddHorary = { navController.navigate(AppRoutes.horaryEdit()) },
+                    onSearch = vm::updateSearchQuery,
+                    onNavigateToDataManagement = { navController.navigate(AppRoutes.DATA_MANAGEMENT) }
+                )
             )
         }
         composable(AppRoutes.DATA_MANAGEMENT) {

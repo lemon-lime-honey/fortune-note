@@ -11,23 +11,18 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.ContentCopy
 import androidx.compose.material.icons.filled.Edit
 import androidx.compose.material.icons.filled.MoreVert
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
-import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.Scaffold
-import androidx.compose.material3.Tab
-import androidx.compose.material3.TabRow
 import androidx.compose.material3.Text
-import androidx.compose.material3.TopAppBar
-import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.MutableState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -37,7 +32,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.fortunenote.app.R
@@ -48,12 +42,13 @@ import com.fortunenote.app.ui.HoraryDetailUiState
 import com.fortunenote.app.ui.HoraryDomainTab
 import com.fortunenote.app.ui.HoraryPrashnaSubTab
 import com.fortunenote.app.ui.HoraryWesternSubTab
+import com.fortunenote.app.ui.components.AstroDetailTopBar
+import com.fortunenote.app.ui.components.AstroDomainTabRow
 import com.fortunenote.app.ui.components.AstroEnumSubTabBar
 import com.fortunenote.app.ui.components.AstroPanelCard
 import com.fortunenote.app.ui.components.AstroStatusBadge
 import com.fortunenote.app.ui.components.DomainErrorCard
 import com.fortunenote.app.ui.components.LoadingStateBox
-import com.fortunenote.app.ui.components.TabularMonoStyle
 import com.fortunenote.app.ui.components.VedicArudhaPadasCard
 import com.fortunenote.app.ui.components.VedicChartDiamond
 import com.fortunenote.app.ui.components.VedicDrishtiCard
@@ -63,10 +58,30 @@ import com.fortunenote.app.ui.components.WesternAnglesGrid
 import com.fortunenote.app.ui.components.WesternChartWheel
 import com.fortunenote.app.ui.components.WesternTraditionalSection
 import com.fortunenote.app.ui.components.copyTextToClipboard
-import com.fortunenote.app.ui.components.formatDegMin
-import com.fortunenote.app.ui.components.vedicRasiCode
+import com.fortunenote.app.ui.components.formatEventTimestamp
+import com.fortunenote.app.ui.components.formatVedicLagnaSummary
 import com.fortunenote.app.ui.theme.AstroTheme
 import java.util.Locale
+
+private class HoraryTabNavState(
+    domainTab: MutableState<HoraryDomainTab>,
+    westernSubTab: MutableState<HoraryWesternSubTab>,
+    prashnaSubTab: MutableState<HoraryPrashnaSubTab>
+) {
+    var selectedTab by domainTab
+    var selectedWesternSubTab by westernSubTab
+    var selectedPrashnaSubTab by prashnaSubTab
+}
+
+@Composable
+private fun rememberHoraryTabNavState(): HoraryTabNavState {
+    val domainTab = rememberSaveable { mutableStateOf(HoraryDomainTab.WESTERN) }
+    val westernSubTab = rememberSaveable { mutableStateOf(HoraryWesternSubTab.PLACEMENTS) }
+    val prashnaSubTab = rememberSaveable { mutableStateOf(HoraryPrashnaSubTab.PLACEMENTS) }
+    return remember(domainTab, westernSubTab, prashnaSubTab) {
+        HoraryTabNavState(domainTab, westernSubTab, prashnaSubTab)
+    }
+}
 
 @Composable
 fun HoraryDetailScreen(
@@ -79,9 +94,7 @@ fun HoraryDetailScreen(
 ) {
     val context = LocalContext.current
     val colors = AstroTheme.colors
-    var selectedTab by rememberSaveable { mutableStateOf(HoraryDomainTab.WESTERN) }
-    var selectedWesternSubTab by rememberSaveable { mutableStateOf(HoraryWesternSubTab.PLACEMENTS) }
-    var selectedPrashnaSubTab by rememberSaveable { mutableStateOf(HoraryPrashnaSubTab.PLACEMENTS) }
+    val tabs = rememberHoraryTabNavState()
 
     val copyWestern = {
         context.copyTextToClipboard(
@@ -104,7 +117,7 @@ fun HoraryDetailScreen(
                 horary = horary,
                 onBack = onBack,
                 onEdit = onEdit,
-                onCopyActive = { if (selectedTab == HoraryDomainTab.WESTERN) copyWestern() else copyPrashna() },
+                onCopyActive = { if (tabs.selectedTab == HoraryDomainTab.WESTERN) copyWestern() else copyPrashna() },
                 onCopyWestern = copyWestern,
                 onCopyPrashna = copyPrashna,
                 onDelete = onDelete
@@ -113,7 +126,12 @@ fun HoraryDetailScreen(
         containerColor = colors.background
     ) { padding ->
         Column(modifier = Modifier.fillMaxSize().padding(padding)) {
-            HoraryDomainTabRow(selectedTab = selectedTab, onSelect = { selectedTab = it })
+            AstroDomainTabRow(
+                entries = HoraryDomainTab.entries,
+                selected = tabs.selectedTab,
+                labelOf = { it.tabTitle },
+                onSelect = { tabs.selectedTab = it }
+            )
             when {
                 state.isLoading -> LoadingStateBox()
                 state.errorMessage != null -> Box(modifier = Modifier.padding(14.dp)) {
@@ -123,35 +141,13 @@ fun HoraryDetailScreen(
                     horary = horary,
                     western = state.western,
                     vedic = state.vedic,
-                    selectedTab = selectedTab,
-                    selectedWesternSubTab = selectedWesternSubTab,
-                    onSelectWesternSubTab = { selectedWesternSubTab = it },
-                    selectedPrashnaSubTab = selectedPrashnaSubTab,
-                    onSelectPrashnaSubTab = { selectedPrashnaSubTab = it }
+                    tabs = tabs
                 )
             }
         }
     }
 }
 
-@Composable
-private fun HoraryDomainTabRow(
-    selectedTab: HoraryDomainTab,
-    onSelect: (HoraryDomainTab) -> Unit
-) {
-    val colors = AstroTheme.colors
-    TabRow(selectedTabIndex = selectedTab.ordinal, containerColor = colors.surface, contentColor = colors.accentPrimary) {
-        HoraryDomainTab.entries.forEach { tab ->
-            Tab(
-                selected = selectedTab == tab,
-                onClick = { onSelect(tab) },
-                text = { Text(tab.tabTitle, fontSize = 12.sp, fontWeight = FontWeight.Bold, letterSpacing = 0.5.sp) }
-            )
-        }
-    }
-}
-
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 private fun HoraryDetailTopBar(
     horary: HoraryDto,
@@ -164,53 +160,36 @@ private fun HoraryDetailTopBar(
 ) {
     val colors = AstroTheme.colors
     var showMenu by remember { mutableStateOf(false) }
-    TopAppBar(
-        title = {
-            Column {
-                Text(horary.title, fontWeight = FontWeight.Bold, fontSize = 17.sp, color = colors.textPrimary, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                Text(
-                    text = String.format(
-                        Locale.US,
-                        "%04d-%02d-%02d %02d:%02d:%02d · %s",
-                        horary.queryYear, horary.queryMonth, horary.queryDay,
-                        horary.queryHour, horary.queryMinute, horary.querySecond.toInt(),
-                        horary.category.uppercase(Locale.US)
-                    ),
-                    fontSize = 11.sp,
-                    color = colors.textSecondary,
-                    style = TabularMonoStyle
-                )
-            }
-        },
-        navigationIcon = {
-            IconButton(onClick = onBack) {
-                Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = stringResource(R.string.action_back), tint = colors.textPrimary)
-            }
-        },
-        actions = {
-            IconButton(onClick = onEdit) {
-                Icon(Icons.Default.Edit, contentDescription = stringResource(R.string.action_edit), tint = colors.textPrimary)
-            }
-            IconButton(onClick = onCopyActive) {
-                Icon(Icons.Default.ContentCopy, contentDescription = stringResource(R.string.action_copy_markdown), tint = colors.textPrimary)
-            }
-            IconButton(onClick = { showMenu = true }) {
-                Icon(Icons.Default.MoreVert, contentDescription = stringResource(R.string.action_more_options), tint = colors.textPrimary)
-            }
-            HoraryOverflowMenu(
-                expanded = showMenu,
-                onDismiss = { showMenu = false },
-                onCopyWestern = onCopyWestern,
-                onCopyPrashna = onCopyPrashna,
-                onDelete = onDelete
-            )
-        },
-        colors = TopAppBarDefaults.topAppBarColors(
-            containerColor = colors.background,
-            titleContentColor = colors.textPrimary,
-            navigationIconContentColor = colors.textPrimary
-        )
+    val ts = formatEventTimestamp(
+        horary.queryYear,
+        horary.queryMonth,
+        horary.queryDay,
+        horary.queryHour,
+        horary.queryMinute,
+        horary.querySecond
     )
+    AstroDetailTopBar(
+        title = horary.title,
+        subtitle = "$ts · ${horary.category.uppercase(Locale.US)}",
+        onBack = onBack
+    ) {
+        IconButton(onClick = onEdit) {
+            Icon(Icons.Default.Edit, contentDescription = stringResource(R.string.action_edit), tint = colors.textPrimary)
+        }
+        IconButton(onClick = onCopyActive) {
+            Icon(Icons.Default.ContentCopy, contentDescription = stringResource(R.string.action_copy_markdown), tint = colors.textPrimary)
+        }
+        IconButton(onClick = { showMenu = true }) {
+            Icon(Icons.Default.MoreVert, contentDescription = stringResource(R.string.action_more_options), tint = colors.textPrimary)
+        }
+        HoraryOverflowMenu(
+            expanded = showMenu,
+            onDismiss = { showMenu = false },
+            onCopyWestern = onCopyWestern,
+            onCopyPrashna = onCopyPrashna,
+            onDelete = onDelete
+        )
+    }
 }
 
 @Composable
@@ -244,11 +223,7 @@ private fun HoraryChartBody(
     horary: HoraryDto,
     western: WesternChartData,
     vedic: VedicChartData,
-    selectedTab: HoraryDomainTab,
-    selectedWesternSubTab: HoraryWesternSubTab,
-    onSelectWesternSubTab: (HoraryWesternSubTab) -> Unit,
-    selectedPrashnaSubTab: HoraryPrashnaSubTab,
-    onSelectPrashnaSubTab: (HoraryPrashnaSubTab) -> Unit
+    tabs: HoraryTabNavState
 ) {
     val colors = AstroTheme.colors
     Column(
@@ -266,9 +241,9 @@ private fun HoraryChartBody(
             }
         }
 
-        when (selectedTab) {
-            HoraryDomainTab.WESTERN -> HoraryWesternTab(western, selectedWesternSubTab, onSelectWesternSubTab)
-            HoraryDomainTab.PRASHNA -> HoraryPrashnaTab(vedic, selectedPrashnaSubTab, onSelectPrashnaSubTab)
+        when (tabs.selectedTab) {
+            HoraryDomainTab.WESTERN -> HoraryWesternTab(western, tabs.selectedWesternSubTab) { tabs.selectedWesternSubTab = it }
+            HoraryDomainTab.PRASHNA -> HoraryPrashnaTab(vedic, tabs.selectedPrashnaSubTab) { tabs.selectedPrashnaSubTab = it }
         }
     }
 }
@@ -313,7 +288,7 @@ private fun HoraryPrashnaTab(
         HoraryPrashnaSubTab.PLACEMENTS -> VedicPlacementsTableCard(
             v = v,
             title = "Prashna Sidereal Placements",
-            subtitle = "Prashna Lagna: ${vedicRasiCode(v.lagnaSign)} ${formatDegMin(v.lagnaSidereal % 30.0)}"
+            subtitle = "Prashna Lagna: ${formatVedicLagnaSummary(v.lagnaSign, v.lagnaSidereal)}"
         )
         HoraryPrashnaSubTab.PANCHANGA_PADAS -> Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
             VedicPanchangaCard(v.panchanga, title = "Prashna Panchanga")

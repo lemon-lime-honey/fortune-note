@@ -1,6 +1,5 @@
 package com.fortunenote.app.ui.components
 
-import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
@@ -8,8 +7,6 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.padding
-import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -109,13 +106,7 @@ internal fun DignitiesMatrixSubSection(data: WesternTraditionalData) {
 private fun AccidentalBreakdownDrawer(d: PlanetDignityData) {
     val colors = AstroTheme.colors
     val reasons = d.accidentalFactors
-    Column(
-        modifier = Modifier
-            .fillMaxWidth()
-            .background(colors.surface)
-            .padding(horizontal = 12.dp, vertical = 8.dp),
-        verticalArrangement = Arrangement.spacedBy(3.dp)
-    ) {
+    AstroTableDetailDrawer(verticalSpacing = 3.dp) {
         Text(
             text = "${d.planet.uppercase(Locale.US)} ACCIDENTAL BREAKDOWN",
             fontSize = 10.sp,
@@ -138,7 +129,6 @@ private fun AccidentalBreakdownDrawer(d: PlanetDignityData) {
             }
         }
     }
-    HorizontalDivider(color = colors.border, thickness = 0.5.dp)
 }
 
 @Composable

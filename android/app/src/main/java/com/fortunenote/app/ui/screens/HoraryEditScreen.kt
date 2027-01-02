@@ -38,10 +38,10 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import com.fortunenote.app.R
 import com.fortunenote.app.data.CreateHoraryRequest
 import com.fortunenote.app.data.DEFAULT_HORARY_CATEGORY
+import com.fortunenote.app.data.DateTimeCoordsDraft
 import com.fortunenote.app.data.DateTimeFormFields
 import com.fortunenote.app.data.HoraryDto
 import com.fortunenote.app.data.LocationSearcher
@@ -50,9 +50,8 @@ import com.fortunenote.app.data.buildValidatedFormRequest
 import com.fortunenote.app.ui.components.AstroEditTopBar
 import com.fortunenote.app.ui.components.AstroOutlinedTextField
 import com.fortunenote.app.ui.components.AstroPrimarySaveButton
-import com.fortunenote.app.ui.components.DateInputRow
-import com.fortunenote.app.ui.components.LocationPicker
-import com.fortunenote.app.ui.components.TimeInputRow
+import com.fortunenote.app.ui.components.EventDateTimeGeoFormState
+import com.fortunenote.app.ui.components.EventDateTimeLocationSection
 import com.fortunenote.app.ui.components.rememberGpsLocationRequester
 import com.fortunenote.app.ui.theme.AstroTheme
 import java.util.Calendar
@@ -64,10 +63,7 @@ private data class HoraryFormDraft(
     val questionText: String,
     val querentProfileId: String?,
     val resultNotes: String,
-    val fields: DateTimeFormFields,
-    val latitude: Double?,
-    val longitude: Double?,
-    val isCoordinateInputValid: Boolean
+    val geo: DateTimeCoordsDraft
 )
 
 private fun buildHoraryRequest(context: Context, draft: HoraryFormDraft): Result<CreateHoraryRequest> =
@@ -75,10 +71,7 @@ private fun buildHoraryRequest(context: Context, draft: HoraryFormDraft): Result
         context = context,
         rawPrimaryText = draft.title,
         requiredErrorResId = R.string.err_title_required,
-        isCoordinateInputValid = draft.isCoordinateInputValid,
-        fields = draft.fields,
-        latitude = draft.latitude,
-        longitude = draft.longitude
+        geoDraft = draft.geo
     ) { trimmedTitle, dt ->
         CreateHoraryRequest(
             title = trimmedTitle,
@@ -107,24 +100,22 @@ private class HoraryFormState(
     var questionText by mutableStateOf(initialHorary?.questionText ?: "")
     var querentProfileId by mutableStateOf(initialHorary?.querentProfileId)
     var resultNotes by mutableStateOf(initialHorary?.resultNotes ?: "")
-    var validationError by mutableStateOf<String?>(null)
-    var yearStr by mutableStateOf(initialHorary?.queryYear?.toString() ?: initCal.get(Calendar.YEAR).toString())
-    var monthStr by mutableStateOf(initialHorary?.queryMonth?.toString() ?: (initCal.get(Calendar.MONTH) + 1).toString())
-    var dayStr by mutableStateOf(initialHorary?.queryDay?.toString() ?: initCal.get(Calendar.DAY_OF_MONTH).toString())
-    var hourStr by mutableStateOf(initialHorary?.queryHour?.toString() ?: initCal.get(Calendar.HOUR_OF_DAY).toString())
-    var minuteStr by mutableStateOf(initialHorary?.queryMinute?.toString() ?: initCal.get(Calendar.MINUTE).toString())
-    var secondStr by mutableStateOf(initialHorary?.querySecond?.toInt()?.toString() ?: initCal.get(Calendar.SECOND).toString())
-    var latitude by mutableStateOf(initialHorary?.latitude)
-    var longitude by mutableStateOf(initialHorary?.longitude)
-    var isCoordinateInputValid by mutableStateOf(true)
+    val eventGeo = EventDateTimeGeoFormState(
+        initialFields = DateTimeFormFields(
+            yearStr = initialHorary?.queryYear?.toString() ?: initCal.get(Calendar.YEAR).toString(),
+            monthStr = initialHorary?.queryMonth?.toString() ?: (initCal.get(Calendar.MONTH) + 1).toString(),
+            dayStr = initialHorary?.queryDay?.toString() ?: initCal.get(Calendar.DAY_OF_MONTH).toString(),
+            hourStr = initialHorary?.queryHour?.toString() ?: initCal.get(Calendar.HOUR_OF_DAY).toString(),
+            minuteStr = initialHorary?.queryMinute?.toString() ?: initCal.get(Calendar.MINUTE).toString(),
+            secondStr = initialHorary?.querySecond?.toInt()?.toString() ?: initCal.get(Calendar.SECOND).toString(),
+            allowBlankSecond = false
+        ),
+        initialLatitude = initialHorary?.latitude,
+        initialLongitude = initialHorary?.longitude
+    )
 
     fun captureNow(now: Calendar) {
-        yearStr = now.get(Calendar.YEAR).toString()
-        monthStr = (now.get(Calendar.MONTH) + 1).toString()
-        dayStr = now.get(Calendar.DAY_OF_MONTH).toString()
-        hourStr = now.get(Calendar.HOUR_OF_DAY).toString()
-        minuteStr = now.get(Calendar.MINUTE).toString()
-        secondStr = now.get(Calendar.SECOND).toString()
+        eventGeo.applyCalendar(now)
     }
 
     fun toDraft(): HoraryFormDraft = HoraryFormDraft(
@@ -133,10 +124,7 @@ private class HoraryFormState(
         questionText = questionText,
         querentProfileId = querentProfileId,
         resultNotes = resultNotes,
-        fields = DateTimeFormFields(yearStr, monthStr, dayStr, hourStr, minuteStr, secondStr, allowBlankSecond = false),
-        latitude = latitude,
-        longitude = longitude,
-        isCoordinateInputValid = isCoordinateInputValid
+        geo = eventGeo.toCoordsDraft()
     )
 }
 
@@ -153,7 +141,7 @@ fun HoraryEditScreen(
     val isEditMode = initialHorary != null
     val form = remember(initialHorary) { HoraryFormState(initialHorary, Calendar.getInstance()) }
     val gps = rememberGpsLocationRequester(
-        onSuccess = { lat, lon -> form.latitude = lat; form.longitude = lon },
+        onSuccess = { lat, lon -> form.eventGeo.latitude = lat; form.eventGeo.longitude = lon },
         onError = { msg -> Toast.makeText(context, msg, Toast.LENGTH_LONG).show() },
         onPermissionDenied = {
             Toast.makeText(context, context.getString(R.string.location_gps_permission_denied), Toast.LENGTH_SHORT).show()
@@ -179,25 +167,18 @@ fun HoraryEditScreen(
                 Toast.makeText(context, context.getString(R.string.horary_captured_toast), Toast.LENGTH_SHORT).show()
             }
             HoraryMetaFieldsSection(form = form, profiles = profiles)
-            Text(stringResource(R.string.horary_label_datetime), color = colors.textSecondary, fontSize = 13.sp, fontWeight = FontWeight.Medium)
-            DateInputRow(form.yearStr, form.monthStr, form.dayStr, { form.yearStr = it }, { form.monthStr = it }, { form.dayStr = it }, spacing = 6.dp)
-            TimeInputRow(form.hourStr, form.minuteStr, form.secondStr, { form.hourStr = it }, { form.minuteStr = it }, { form.secondStr = it }, spacing = 6.dp)
-            LocationPicker(
-                latitude = form.latitude,
-                longitude = form.longitude,
+            EventDateTimeLocationSection(
+                state = form.eventGeo,
                 locationSearcher = locationSearcher,
-                onLocationChanged = { lat, lon -> form.latitude = lat; form.longitude = lon },
-                gpsRequester = gps,
-                onValidationChanged = { form.isCoordinateInputValid = it }
+                dateHeaderLabel = stringResource(R.string.horary_label_datetime),
+                rowSpacing = 6.dp,
+                gpsRequester = gps
             )
-            form.validationError?.let { err ->
-                Text(err, color = colors.crimsonAlert, fontSize = 13.sp, fontWeight = FontWeight.Medium, modifier = Modifier.padding(horizontal = 4.dp))
-            }
             Spacer(modifier = Modifier.height(16.dp))
             AstroPrimarySaveButton(isEditMode = isEditMode) {
                 buildHoraryRequest(context, form.toDraft())
-                    .onSuccess { form.validationError = null; onSave(it) }
-                    .onFailure { form.validationError = it.message }
+                    .onSuccess { form.eventGeo.validationError = null; onSave(it) }
+                    .onFailure { form.eventGeo.validationError = it.message }
             }
         }
     }

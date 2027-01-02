@@ -35,24 +35,44 @@ fun stripBodyPrefix(name: String): String {
     return s
 }
 
-private val WESTERN_BODY_CODES = mapOf(
-    "sun" to "SUN", "surya" to "SUN",
-    "moon" to "MON", "chandra" to "MON",
-    "mercury" to "MER", "budha" to "MER",
-    "venus" to "VEN", "shukra" to "VEN",
-    "mars" to "MAR", "mangala" to "MAR", "kuja" to "MAR",
-    "jupiter" to "JUP", "guru" to "JUP", "brihaspati" to "JUP",
-    "saturn" to "SAT", "shani" to "SAT",
-    "uranus" to "URA", "neptune" to "NEP", "pluto" to "PLU",
-    "north node" to "NN", "northnode" to "NN", "true node" to "NN", "mean node" to "NN", "rahu" to "NN",
-    "south node" to "SN", "southnode" to "SN", "ketu" to "SN",
-    "ascendant" to "ASC", "asc" to "ASC", "lagna" to "ASC",
-    "midheaven" to "MC", "mc" to "MC",
-    "descendant" to "DSC", "dsc" to "DSC",
-    "imum coeli" to "IC", "immum coeli" to "IC", "ic" to "IC",
-    "part of fortune" to "POF", "lot of fortune" to "POF", "fortune" to "POF",
-    "part of spirit" to "POS", "lot of spirit" to "POS", "spirit" to "POS"
+private data class GrahaAliasSpec(
+    val westernCode: String,
+    val vedicCode: String,
+    val aliases: List<String>
 )
+
+private val SHARED_GRAHA_SPECS = listOf(
+    GrahaAliasSpec("SUN", "SUR", listOf("sun", "surya")),
+    GrahaAliasSpec("MON", "CHA", listOf("moon", "chandra")),
+    GrahaAliasSpec("MER", "BUD", listOf("mercury", "budha")),
+    GrahaAliasSpec("VEN", "SHU", listOf("venus", "shukra")),
+    GrahaAliasSpec("MAR", "MAN", listOf("mars", "mangala", "kuja")),
+    GrahaAliasSpec("JUP", "GUR", listOf("jupiter", "guru", "brihaspati")),
+    GrahaAliasSpec("SAT", "SHA", listOf("saturn", "shani")),
+    GrahaAliasSpec("NN", "RAH", listOf("north node", "northnode", "true node", "mean node", "rahu")),
+    GrahaAliasSpec("SN", "KET", listOf("south node", "southnode", "ketu")),
+    GrahaAliasSpec("ASC", "LAG", listOf("ascendant", "asc", "lagna"))
+)
+
+private val WESTERN_BODY_CODES: Map<String, String> = buildMap {
+    SHARED_GRAHA_SPECS.forEach { spec -> spec.aliases.forEach { put(it, spec.westernCode) } }
+    put("uranus", "URA")
+    put("neptune", "NEP")
+    put("pluto", "PLU")
+    put("midheaven", "MC")
+    put("mc", "MC")
+    put("descendant", "DSC")
+    put("dsc", "DSC")
+    put("imum coeli", "IC")
+    put("immum coeli", "IC")
+    put("ic", "IC")
+    put("part of fortune", "POF")
+    put("lot of fortune", "POF")
+    put("fortune", "POF")
+    put("part of spirit", "POS")
+    put("lot of spirit", "POS")
+    put("spirit", "POS")
+}
 
 fun bodyCode(name: String): String {
     val clean = stripBodyPrefix(name)
@@ -60,18 +80,9 @@ fun bodyCode(name: String): String {
         ?: clean.take(3).uppercase(Locale.US)
 }
 
-private val VEDIC_GRAHA_CODES = mapOf(
-    "sun" to "SUR", "surya" to "SUR",
-    "moon" to "CHA", "chandra" to "CHA",
-    "mars" to "MAN", "mangala" to "MAN", "kuja" to "MAN",
-    "mercury" to "BUD", "budha" to "BUD",
-    "jupiter" to "GUR", "guru" to "GUR",
-    "venus" to "SHU", "shukra" to "SHU",
-    "saturn" to "SHA", "shani" to "SHA",
-    "rahu" to "RAH", "north node" to "RAH", "northnode" to "RAH",
-    "ketu" to "KET", "south node" to "KET", "southnode" to "KET",
-    "lagna" to "LAG", "ascendant" to "LAG", "asc" to "LAG"
-)
+private val VEDIC_GRAHA_CODES: Map<String, String> = buildMap {
+    SHARED_GRAHA_SPECS.forEach { spec -> spec.aliases.forEach { put(it, spec.vedicCode) } }
+}
 
 fun vedicGrahaCode(name: String): String {
     val clean = stripBodyPrefix(name)
@@ -152,6 +163,27 @@ fun formatSignedScore(score: Int): String = when {
     score < 0 -> String.format(Locale.US, "%d", score)
     else -> "0"
 }
+
+fun formatEventTimestamp(
+    year: Int,
+    month: Int,
+    day: Int,
+    hour: Int,
+    minute: Int,
+    second: Double
+): String = String.format(
+    Locale.US,
+    "%04d-%02d-%02d %02d:%02d:%02d",
+    year,
+    month,
+    day,
+    hour,
+    minute,
+    second.toInt()
+)
+
+fun formatVedicLagnaSummary(lagnaSign: Int, lagnaSidereal: Double): String =
+    "${vedicRasiCode(lagnaSign)} ${formatDegMin(lagnaSidereal)}"
 
 data class VedicGrahaStatusDisplay(
     val tag: String,

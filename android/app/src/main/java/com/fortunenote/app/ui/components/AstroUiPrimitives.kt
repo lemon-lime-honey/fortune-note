@@ -20,6 +20,8 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Surface
+import androidx.compose.material3.Tab
+import androidx.compose.material3.TabRow
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
@@ -412,6 +414,56 @@ fun retrogradeStateCell(
     color = if (isRetrograde) colors.crimsonAlert else colors.textSecondary,
     badgeColor = if (isRetrograde) colors.crimsonAlert else null
 )
+
+@Composable
+fun <E : Enum<E>> AstroDomainTabRow(
+    entries: List<E>,
+    selected: E,
+    labelOf: (E) -> String,
+    onSelect: (E) -> Unit,
+    monospace: Boolean = false
+) {
+    val colors = AstroTheme.colors
+    TabRow(
+        selectedTabIndex = selected.ordinal,
+        containerColor = colors.surface,
+        contentColor = colors.accentPrimary
+    ) {
+        entries.forEach { tab ->
+            Tab(
+                selected = selected == tab,
+                onClick = { onSelect(tab) },
+                text = {
+                    Text(
+                        text = labelOf(tab),
+                        fontSize = 12.sp,
+                        fontWeight = FontWeight.Bold,
+                        letterSpacing = 0.5.sp,
+                        style = if (monospace) TabularMonoStyle else TabularSansStyle
+                    )
+                }
+            )
+        }
+    }
+}
+
+@Composable
+fun AstroTableDetailDrawer(
+    contentPadding: PaddingValues = PaddingValues(horizontal = 12.dp, vertical = 8.dp),
+    verticalSpacing: Dp = 3.dp,
+    content: @Composable ColumnScope.() -> Unit
+) {
+    val colors = AstroTheme.colors
+    Column(
+        modifier = Modifier
+            .fillMaxWidth()
+            .background(colors.surface)
+            .padding(contentPadding),
+        verticalArrangement = Arrangement.spacedBy(verticalSpacing),
+        content = content
+    )
+    HorizontalDivider(color = colors.border, thickness = 0.5.dp)
+}
 
 @Composable
 fun WesternAnglesGrid(

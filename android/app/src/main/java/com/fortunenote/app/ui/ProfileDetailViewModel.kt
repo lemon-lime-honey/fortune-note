@@ -8,12 +8,9 @@ import com.fortunenote.app.data.PredictiveSuiteRequestDto
 import com.fortunenote.app.data.ProfileCalculationDataSource
 import com.fortunenote.app.data.ProfileMarkdownExportDataSource
 import com.fortunenote.app.data.SajuCalculationOutputDto
-import com.fortunenote.app.data.SajuMarkdownOptionsDto
 import com.fortunenote.app.data.VedicCalculationOutputDto
-import com.fortunenote.app.data.VedicMarkdownOptionsDto
 import com.fortunenote.app.data.WesternCalculationOutputDto
 import com.fortunenote.app.data.WesternHouseSystemDto
-import com.fortunenote.app.data.WesternMarkdownOptionsDto
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -118,50 +115,12 @@ class ProfileDetailViewModel(
         if (profileId.isEmpty() || current.isExportingMarkdown) return
         viewModelScope.launch {
             _state.update { it.copy(isExportingMarkdown = true) }
-            val result = when (selection) {
-                is DomainCopySelection.Saju -> markdownExporter.exportSajuMarkdownSelective(
-                    id = profileId,
-                    options = SajuMarkdownOptionsDto(
-                        includeMeta = selection.includeMeta,
-                        includePillars = selection.includePillars,
-                        includeDaeun = selection.includeDaeun
-                    )
-                )
-                is DomainCopySelection.Western -> {
-                    val hasTarget = predictiveTarget != null
-                    markdownExporter.exportWesternMarkdownSelective(
-                        id = profileId,
-                        houseSystem = houseSystem,
-                        predictiveTarget = predictiveTarget,
-                        options = WesternMarkdownOptionsDto(
-                            includeMeta = selection.includeMeta,
-                            includePlanets = selection.includePlanets,
-                            includeAspects = selection.includeAspects,
-                            includeDignities = selection.includeDignities,
-                            includeMoon = selection.includeMoon,
-                            includeHours = selection.includeHours,
-                            includeDynamicAspects = selection.includeDynamicAspects,
-                            includeReceptions = selection.includeReceptions,
-                            includeStars = selection.includeStars,
-                            includeParts = selection.includeParts,
-                            includeProfection = selection.includeProfection && hasTarget,
-                            includeReturns = selection.includeReturns && hasTarget,
-                            includeProgressions = selection.includeProgressions && hasTarget,
-                            includeTransitsDirections = selection.includeTransitsDirections && hasTarget
-                        )
-                    )
-                }
-                is DomainCopySelection.Vedic -> markdownExporter.exportVedicMarkdownSelective(
-                    id = profileId,
-                    options = VedicMarkdownOptionsDto(
-                        includeMeta = selection.includeMeta,
-                        includeRasi = selection.includeRasi,
-                        includeIndicators = selection.includeIndicators,
-                        includeVargas = selection.includeVargas,
-                        includeDasha = selection.includeDasha
-                    )
-                )
-            }
+            val result = selection.exportFrom(
+                exporter = markdownExporter,
+                profileId = profileId,
+                houseSystem = houseSystem,
+                predictiveTarget = predictiveTarget
+            )
             _state.update { it.copy(isExportingMarkdown = false) }
             result
                 .onSuccess(onSuccess)
