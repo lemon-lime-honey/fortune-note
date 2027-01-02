@@ -1,5 +1,3 @@
-#![allow(clippy::too_many_arguments)]
-
 //! Core calculation engine for fortune-note.
 //!
 //! Provides a unified deterministic interface for:
@@ -19,8 +17,8 @@ pub mod western;
 use serde::{Deserialize, Serialize};
 
 pub use celestial::{
-    clamp_calendar_day, clamp_sign_degree_2dp, longitude_to_sign_and_degree, CalendarDate,
-    CalendarDateTime, GeoCoordinate,
+    clamp_calendar_day, clamp_half_open_sign_degree, clamp_sign_degree_2dp,
+    longitude_to_sign_and_degree, CalendarDate, CalendarDateTime, GeoCoordinate,
 };
 pub use ephemeris::{
     compute_ephemeris, compute_ephemeris_with_options, CelestialBody, EphemerisOptions,

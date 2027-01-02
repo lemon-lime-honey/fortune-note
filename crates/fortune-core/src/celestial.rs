@@ -56,6 +56,22 @@ pub fn longitude_to_sign_and_degree(longitude_deg: f64) -> (u8, f64) {
     (sign_index, sign_degree)
 }
 
+/// Half-open sign boundary epsilon (`1e-12°`) and upper bound (`30.0 - 1e-12`).
+pub const SIGN_BOUNDARY_EPSILON_DEG: f64 = 1e-12;
+pub const MAX_HALF_OPEN_SIGN_DEGREE: f64 = 30.0 - SIGN_BOUNDARY_EPSILON_DEG;
+
+/// Clamp an intra-sign degree into the half-open interval `[0.0, 30.0)`.
+#[inline]
+pub fn clamp_half_open_sign_degree(deg: f64) -> f64 {
+    if deg.abs() < SIGN_BOUNDARY_EPSILON_DEG {
+        0.0
+    } else if deg >= 30.0 - SIGN_BOUNDARY_EPSILON_DEG {
+        MAX_HALF_OPEN_SIGN_DEGREE
+    } else {
+        deg.clamp(0.0, MAX_HALF_OPEN_SIGN_DEGREE)
+    }
+}
+
 /// Compute 1-indexed Whole-Sign house/Bhava (`1..=12`) of `target_sign` counted forward from `ref_sign`.
 #[inline]
 pub const fn whole_sign_house_from(ref_sign: u8, target_sign: u8) -> u8 {

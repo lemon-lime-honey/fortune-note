@@ -292,16 +292,13 @@ pub fn calculate_planet_dignity_with_context(input: &PlanetDignityInput<'_>) -> 
     let is_in_face = d.face == input.planet;
     let is_in_detriment = input.planet.is_detriment_in(sign_index);
     let is_in_fall = input.planet.is_fall_in(sign_index);
-    let is_peregrine = !(is_in_domicile || is_in_exaltation || is_in_triplicity || is_in_term || is_in_face);
+    let (positive_score, highest_dignity) = d.positive_score_and_highest(input.planet);
+    let is_peregrine = highest_dignity == 0;
 
-    let essential_score = [
-        (is_in_domicile, 5), (is_in_exaltation, 4), (is_in_triplicity, 3),
-        (is_in_term, 2), (is_in_face, 1), (is_in_detriment, -5),
-        (is_in_fall, -4), (is_peregrine, -5),
-    ]
-    .iter()
-    .filter_map(|&(flag, pts)| flag.then_some(pts))
-    .sum();
+    let essential_score = positive_score
+        + if is_in_detriment { -5 } else { 0 }
+        + if is_in_fall { -4 } else { 0 }
+        + if is_peregrine { -5 } else { 0 };
 
     let mut acc = ScoreAcc::new();
     score_house_and_joy(input.planet, input.house_number, &mut acc);

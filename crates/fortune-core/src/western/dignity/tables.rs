@@ -235,6 +235,46 @@ pub struct EssentialDignities {
     pub face: ClassicalPlanet,
 }
 
+impl EssentialDignities {
+    /// Gather all essential dignity titles (`"Domicile"`, `"Exaltation"`, `"Triplicity"`, `"Term"`, `"Face"`)
+    /// held by `ruler` at this zodiac degree.
+    pub fn dignities_of(&self, ruler: ClassicalPlanet) -> Vec<&'static str> {
+        [
+            (self.domicile == ruler, "Domicile"),
+            (self.exaltation == Some(ruler), "Exaltation"),
+            (self.triplicity == ruler, "Triplicity"),
+            (self.term == ruler, "Term"),
+            (self.face == ruler, "Face"),
+        ]
+        .into_iter()
+        .filter_map(|(matched, label)| matched.then_some(label))
+        .collect()
+    }
+
+    /// Compute `(total_positive_score, highest_single_weight)` for `planet`
+    /// under Lilly/Ibn Ezra 5-fold weights (`Domicile 5, Exaltation 4, Triplicity 3, Term 2, Face 1`).
+    pub fn positive_score_and_highest(&self, planet: ClassicalPlanet) -> (i32, i32) {
+        let weights = [
+            (self.domicile == planet, 5),
+            (self.exaltation == Some(planet), 4),
+            (self.triplicity == planet, 3),
+            (self.term == planet, 2),
+            (self.face == planet, 1),
+        ];
+        let mut total = 0;
+        let mut highest = 0;
+        for (matched, pts) in weights {
+            if matched {
+                total += pts;
+                if pts > highest {
+                    highest = pts;
+                }
+            }
+        }
+        (total, highest)
+    }
+}
+
 pub fn evaluate_essential_dignities(longitude: f64, is_day_chart: bool) -> EssentialDignities {
     let norm = longitude.rem_euclid(360.0);
     let sign_index = (norm / 30.0).floor() as u8 % 12;

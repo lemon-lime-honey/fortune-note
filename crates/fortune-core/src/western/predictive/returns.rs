@@ -3,9 +3,8 @@ use vedaksha::astro::houses::{compute_houses, HouseSystem};
 use vedaksha::ephem::julian::calendar_to_jd;
 
 use crate::celestial::{
-    format_jd_utc_seconds, jd_to_calendar, longitude_to_sign_and_degree, matches_western_body,
-    normalize_western_body_name, CalendarDateTime, GeoCoordinate, DIURNAL_ROTATION_DEG_PER_DAY,
-    TROPICAL_YEAR_DAYS,
+    format_jd_utc_seconds, jd_to_calendar, matches_western_body, normalize_western_body_name,
+    CalendarDateTime, GeoCoordinate, DIURNAL_ROTATION_DEG_PER_DAY, TROPICAL_YEAR_DAYS,
 };
 use crate::ephemeris::{compute_ephemeris, find_solar_longitude_moment, EphemerisSnapshot};
 use crate::timezone::resolve_local_to_utc_with_tz;
@@ -227,20 +226,12 @@ fn build_return_at_jd(
     let (mut cur_lon, mut cur_spd, mut cur_rx) = (0.0, 0.0, false);
 
     for b in &return_ephem.bodies {
-        let lon = b.tropical_longitude;
-        let (sign_index, sign_degree) = longitude_to_sign_and_degree(lon);
         if matches_western_body(&b.name, return_body_name) {
-            cur_lon = lon;
+            cur_lon = b.tropical_longitude;
             cur_spd = b.speed;
             cur_rx = b.is_retrograde;
         }
-        ret_planets.push(ProgressedBody {
-            name: normalize_western_body_name(&b.name),
-            progressed_longitude: lon,
-            sign_index,
-            sign_degree,
-            is_retrograde: b.is_retrograde,
-        });
+        ret_planets.push(ProgressedBody::from_ephemeris_body(b));
     }
 
     let mut all_ret_points = Vec::with_capacity(ret_planets.len() + 2);

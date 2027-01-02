@@ -42,6 +42,41 @@ pub struct AspectKinematics {
     pub will_perfect_in_sign: bool,
 }
 
+fn signed_aspect_angle_error(d_lon: f64, target_angle: f64) -> f64 {
+    if target_angle == 0.0 {
+        if d_lon <= 180.0 { d_lon } else { d_lon - 360.0 }
+    } else if (target_angle - 180.0).abs() < 1e-9 {
+        d_lon - 180.0
+    } else {
+        let mut e_pos = (d_lon - target_angle + 540.0).rem_euclid(360.0) - 180.0;
+        let mut e_neg = (d_lon - (360.0 - target_angle) + 540.0).rem_euclid(360.0) - 180.0;
+        if e_pos == -180.0 {
+            e_pos = 180.0;
+        }
+        if e_neg == -180.0 {
+            e_neg = 180.0;
+        }
+        if e_pos.abs() <= e_neg.abs() { e_pos } else { e_neg }
+    }
+}
+
+fn will_aspect_perfect_within_current_signs(
+    body1: (f64, f64),
+    body2: (f64, f64),
+    t_perf: f64,
+    target_angle: f64,
+) -> bool {
+    let (lon1, speed1) = body1;
+    let (lon2, speed2) = body2;
+    let (sign1_now, _) = longitude_to_sign_and_degree(lon1);
+    let (sign2_now, _) = longitude_to_sign_and_degree(lon2);
+    let (sign1_perf, _) = longitude_to_sign_and_degree((lon1 + speed1 * t_perf).rem_euclid(360.0));
+    let (sign2_perf, _) = longitude_to_sign_and_degree((lon2 + speed2 * t_perf).rem_euclid(360.0));
+    sign1_now == sign1_perf
+        && sign2_now == sign2_perf
+        && is_valid_sign_aspect(sign1_perf, sign2_perf, target_angle)
+}
+
 /// Analytically evaluate whether two bodies are applying (approaching) or separating
 /// relative to `target_angle` (0, 60, 90, 120, 180) without finite-difference overshooting.
 pub fn evaluate_aspect_kinematics(
@@ -53,22 +88,9 @@ pub fn evaluate_aspect_kinematics(
 ) -> AspectKinematics {
     let d_lon = (lon1 - lon2).rem_euclid(360.0);
     let rel_speed = speed1 - speed2;
+    let signed_err = signed_aspect_angle_error(d_lon, target_angle);
 
-    // Determine which branch of target_angle (+target_angle or 360 - target_angle) is closest
-    let signed_err = if target_angle == 0.0 {
-        if d_lon <= 180.0 { d_lon } else { d_lon - 360.0 }
-    } else if (target_angle - 180.0).abs() < 1e-9 {
-        d_lon - 180.0
-    } else {
-        let mut e_pos = (d_lon - target_angle + 540.0).rem_euclid(360.0) - 180.0;
-        let mut e_neg = (d_lon - (360.0 - target_angle) + 540.0).rem_euclid(360.0) - 180.0;
-        if e_pos == -180.0 { e_pos = 180.0; }
-        if e_neg == -180.0 { e_neg = 180.0; }
-        if e_pos.abs() <= e_neg.abs() { e_pos } else { e_neg }
-    };
-
-    // d(|e|)/dt = sign(e) * (speed1 - speed2)
-    // Therefore approach_rate = -d(|e|)/dt:
+    // d(|e|)/dt = sign(e) * (speed1 - speed2) => approach_rate = -d(|e|)/dt
     let approach_rate = if signed_err > 1e-12 {
         -rel_speed
     } else if signed_err < -1e-12 {
@@ -77,40 +99,25 @@ pub fn evaluate_aspect_kinematics(
         0.0
     };
 
-    let is_applying = approach_rate > 1e-9;
-
-    if is_applying {
+    if approach_rate > 1e-9 {
         let t_perf = signed_err.abs() / approach_rate;
-        let deg_to_perf = speed1.abs() * t_perf;
-
-        let (sign1_now, _) = longitude_to_sign_and_degree(lon1);
-        let (sign2_now, _) = longitude_to_sign_and_degree(lon2);
-
-        let lon1_perf = (lon1 + speed1 * t_perf).rem_euclid(360.0);
-        let lon2_perf = (lon2 + speed2 * t_perf).rem_euclid(360.0);
-        let (sign1_perf, _) = longitude_to_sign_and_degree(lon1_perf);
-        let (sign2_perf, _) = longitude_to_sign_and_degree(lon2_perf);
-
-        let will_perfect_in_sign = sign1_now == sign1_perf
-            && sign2_now == sign2_perf
-            && is_valid_sign_aspect(sign1_perf, sign2_perf, target_angle);
-
+        let will_perfect_in_sign = will_aspect_perfect_within_current_signs(
+            (lon1, speed1),
+            (lon2, speed2),
+            t_perf,
+            target_angle,
+        );
         AspectKinematics {
             is_applying: true,
             approach_rate,
             time_to_perfection: t_perf,
             elapsed_since_separation: f64::INFINITY,
-            degrees_to_perfection: deg_to_perf,
+            degrees_to_perfection: speed1.abs() * t_perf,
             will_perfect_in_sign,
         }
     } else {
         let sep_rate = (-approach_rate).max(0.0);
-        let elapsed_sep = if sep_rate > 1e-9 {
-            signed_err.abs() / sep_rate
-        } else {
-            f64::INFINITY
-        };
-
+        let elapsed_sep = if sep_rate > 1e-9 { signed_err.abs() / sep_rate } else { f64::INFINITY };
         AspectKinematics {
             is_applying: false,
             approach_rate,
@@ -153,73 +160,64 @@ pub fn is_valid_sign_aspect(sign1: u8, sign2: u8, target_angle: f64) -> bool {
     }
 }
 
+fn collect_pair_traditional_aspects(
+    first: (&str, f64, f64),
+    second: (&str, f64, f64),
+    results: &mut Vec<TraditionalAspect>,
+) {
+    let (name1, lon1, speed1) = first;
+    let (name2, lon2, speed2) = second;
+    let (Some(p1), Some(p2)) = (ClassicalPlanet::from_name(name1), ClassicalPlanet::from_name(name2)) else {
+        return;
+    };
+
+    let (sign1, _) = longitude_to_sign_and_degree(lon1);
+    let (sign2, _) = longitude_to_sign_and_degree(lon2);
+    let max_orb = p1.moiety() + p2.moiety();
+    let diff = (lon1 - lon2).abs().rem_euclid(360.0);
+    let shortest = if diff > 180.0 { 360.0 - diff } else { diff };
+    // Lilly CA p. 106: partile strictly when both occupy the same integer degree in sign.
+    let is_partile = (lon1.rem_euclid(30.0)).floor() as u32 == (lon2.rem_euclid(30.0)).floor() as u32;
+    let ((lighter_name, l_lon, l_speed), (heavier_name, h_lon, h_speed)) =
+        if p1.chaldean_speed_rank() <= p2.chaldean_speed_rank() {
+            ((name1, lon1, speed1), (name2, lon2, speed2))
+        } else {
+            ((name2, lon2, speed2), (name1, lon1, speed1))
+        };
+
+    for &(aspect_name, target_angle, _) in &MAJOR_PTOLEMAIC_ASPECT_SPECS {
+        if !is_valid_sign_aspect(sign1, sign2, target_angle) {
+            continue;
+        }
+        let orb = (shortest - target_angle).abs();
+        if orb <= max_orb {
+            let kin = evaluate_aspect_kinematics(l_lon, l_speed, h_lon, h_speed, target_angle);
+            results.push(TraditionalAspect {
+                planet1: lighter_name.to_string(),
+                planet2: heavier_name.to_string(),
+                aspect_type: aspect_name.to_string(),
+                exact_angle: target_angle,
+                actual_angle: shortest,
+                orb,
+                max_allowed_orb: max_orb,
+                is_applying: kin.is_applying,
+                is_partile,
+                degrees_to_perfection: kin.degrees_to_perfection,
+                will_perfect_in_sign: kin.will_perfect_in_sign,
+            });
+        }
+    }
+}
+
 pub fn calculate_traditional_aspects(
     planets: &[(&str, f64, f64)], // (name, longitude, speed)
 ) -> Vec<TraditionalAspect> {
     let mut results = Vec::new();
-
     for i in 0..planets.len() {
-        for j in (i + 1)..planets.len() {
-            let (name1, lon1, speed1) = planets[i];
-            let (name2, lon2, speed2) = planets[j];
-
-            let (Some(p1), Some(p2)) = (ClassicalPlanet::from_name(name1), ClassicalPlanet::from_name(name2)) else {
-                continue;
-            };
-
-            let (sign1, _) = longitude_to_sign_and_degree(lon1);
-            let (sign2, _) = longitude_to_sign_and_degree(lon2);
-
-            // Combined moiety orb
-            let max_orb = p1.moiety() + p2.moiety();
-
-            let diff = (lon1 - lon2).abs().rem_euclid(360.0);
-            let shortest = if diff > 180.0 { 360.0 - diff } else { diff };
-
-            for &(aspect_name, target_angle, _) in &MAJOR_PTOLEMAIC_ASPECT_SPECS {
-                // Aspect must be valid by whole sign geometry (no out-of-sign aspects in traditional Lilly)
-                if !is_valid_sign_aspect(sign1, sign2, target_angle) {
-                    continue;
-                }
-
-                let orb = (shortest - target_angle).abs();
-                if orb <= max_orb {
-                    // In classical astrology (Lilly CA p. 107), the lighter planet (faster mean motion
-                    // in Chaldean order) applies to or separates from the heavier planet.
-                    let (lighter_name, heavier_name, l_lon, h_lon, l_speed, h_speed) =
-                        if p1.chaldean_speed_rank() <= p2.chaldean_speed_rank() {
-                            (name1, name2, lon1, lon2, speed1, speed2)
-                        } else {
-                            (name2, name1, lon2, lon1, speed2, speed1)
-                        };
-
-                    let kin = evaluate_aspect_kinematics(l_lon, l_speed, h_lon, h_speed, target_angle);
-
-                    // In traditional astrology (Lilly CA p. 106), an aspect is partile strictly when
-                    // the planets are in the same integer degree of their respective signs
-                    // (e.g. 10° Aries and 10° Leo). Different integer degrees within moiety orb are platic.
-                    let deg1_int = (lon1.rem_euclid(30.0)).floor() as u32;
-                    let deg2_int = (lon2.rem_euclid(30.0)).floor() as u32;
-                    let is_partile = deg1_int == deg2_int;
-
-                    results.push(TraditionalAspect {
-                        planet1: lighter_name.to_string(),
-                        planet2: heavier_name.to_string(),
-                        aspect_type: aspect_name.to_string(),
-                        exact_angle: target_angle,
-                        actual_angle: shortest,
-                        orb,
-                        max_allowed_orb: max_orb,
-                        is_applying: kin.is_applying,
-                        is_partile,
-                        degrees_to_perfection: kin.degrees_to_perfection,
-                        will_perfect_in_sign: kin.will_perfect_in_sign,
-                    });
-                }
-            }
+        for &second in &planets[(i + 1)..] {
+            collect_pair_traditional_aspects(planets[i], second, &mut results);
         }
     }
-
     results
 }
 

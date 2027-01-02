@@ -128,34 +128,6 @@ pub fn calculate_arabic_parts_from_context(ctx: &LotCalcContext<'_>) -> Vec<Arab
     parts
 }
 
-pub fn calculate_arabic_parts(
-    ascendant: f64,
-    sun_lon: f64,
-    moon_lon: f64,
-    mercury_lon: f64,
-    venus_lon: f64,
-    mars_lon: f64,
-    jupiter_lon: f64,
-    saturn_lon: f64,
-    cusps: &[f64; 12],
-    is_day_chart: bool,
-    is_male: bool,
-) -> Vec<ArabicPart> {
-    calculate_arabic_parts_from_context(&LotCalcContext {
-        ascendant,
-        sun_lon,
-        moon_lon,
-        mercury_lon,
-        venus_lon,
-        mars_lon,
-        jupiter_lon,
-        saturn_lon,
-        cusps,
-        is_day_chart,
-        is_male,
-    })
-}
-
 /// Calculate authentic Hellenistic Lots for Whole Sign charts according to Vettius Valens
 /// (Anthologies Book II Ch. 18–38 & Book IV) from a bundled [`LotCalcContext`].
 pub fn calculate_hellenistic_lots_from_context(ctx: &LotCalcContext<'_>) -> Vec<ArabicPart> {
@@ -201,34 +173,6 @@ pub fn calculate_hellenistic_lots_from_context(ctx: &LotCalcContext<'_>) -> Vec<
     lots
 }
 
-pub fn calculate_hellenistic_lots(
-    ascendant: f64,
-    sun_lon: f64,
-    moon_lon: f64,
-    mercury_lon: f64,
-    venus_lon: f64,
-    mars_lon: f64,
-    jupiter_lon: f64,
-    saturn_lon: f64,
-    cusps: &[f64; 12],
-    is_day_chart: bool,
-    is_male: bool,
-) -> Vec<ArabicPart> {
-    calculate_hellenistic_lots_from_context(&LotCalcContext {
-        ascendant,
-        sun_lon,
-        moon_lon,
-        mercury_lon,
-        venus_lon,
-        mars_lon,
-        jupiter_lon,
-        saturn_lon,
-        cusps,
-        is_day_chart,
-        is_male,
-    })
-}
-
 fn create_part(name: &str, lon: f64, cusps: &[f64; 12], formula: &str) -> ArabicPart {
     let norm_lon = lon.rem_euclid(360.0);
     let (sign_index, sign_degree) = longitude_to_sign_and_degree(norm_lon);
@@ -250,30 +194,37 @@ fn create_part(name: &str, lon: f64, cusps: &[f64; 12], formula: &str) -> Arabic
 mod tests {
     use super::*;
 
+    const WHOLE_SIGN_CUSPS: [f64; 12] = [
+        0.0, 30.0, 60.0, 90.0, 120.0, 150.0,
+        180.0, 210.0, 240.0, 270.0, 300.0, 330.0,
+    ];
+
+    fn sample_ctx(
+        ascendant: f64,
+        lons: [f64; 7],
+        is_day_chart: bool,
+    ) -> LotCalcContext<'static> {
+        LotCalcContext {
+            ascendant,
+            sun_lon: lons[0],
+            moon_lon: lons[1],
+            mercury_lon: lons[2],
+            venus_lon: lons[3],
+            mars_lon: lons[4],
+            jupiter_lon: lons[5],
+            saturn_lon: lons[6],
+            cusps: &WHOLE_SIGN_CUSPS,
+            is_day_chart,
+            is_male: true,
+        }
+    }
+
     #[test]
     fn test_part_of_substance_and_sickness() {
-        let cusps = [
-            0.0, 30.0, 60.0, 90.0, 120.0, 150.0,
-            180.0, 210.0, 240.0, 270.0, 300.0, 330.0,
-        ];
-        // Cusp 2 is 30.0 (Taurus 0°), Domicile ruler of Taurus is Venus
-        let ascendant = 10.0;
-        let sun_lon = 50.0;
-        let moon_lon = 100.0;
-        let mercury_lon = 60.0;
-        let venus_lon = 45.0; // Ruler of Cusp 2
-        let mars_lon = 80.0;
-        let jupiter_lon = 120.0;
-        let saturn_lon = 200.0;
-
-        let parts_day = calculate_arabic_parts(
-            ascendant, sun_lon, moon_lon, mercury_lon, venus_lon, mars_lon, jupiter_lon, saturn_lon,
-            &cusps, true, true,
-        );
-        let parts_night = calculate_arabic_parts(
-            ascendant, sun_lon, moon_lon, mercury_lon, venus_lon, mars_lon, jupiter_lon, saturn_lon,
-            &cusps, false, true,
-        );
+        // Cusp 2 is 30.0 (Taurus 0°), Domicile ruler of Taurus is Venus (45.0)
+        let lons = [50.0, 100.0, 60.0, 45.0, 80.0, 120.0, 200.0];
+        let parts_day = calculate_arabic_parts_from_context(&sample_ctx(10.0, lons, true));
+        let parts_night = calculate_arabic_parts_from_context(&sample_ctx(10.0, lons, false));
 
         let substance = parts_day.iter().find(|p| p.name == "Part of Substance").unwrap();
         // Substance: ASC (10) + Cusp2 (30) - Venus (45) = -5 -> 355
@@ -293,27 +244,9 @@ mod tests {
 
     #[test]
     fn test_valens_13_hellenistic_lots() {
-        let cusps = [
-            0.0, 30.0, 60.0, 90.0, 120.0, 150.0,
-            180.0, 210.0, 240.0, 270.0, 300.0, 330.0,
-        ];
-        let ascendant = 15.0; // Aries 15°
-        let sun_lon = 45.0;   // Taurus 15°
-        let moon_lon = 105.0; // Cancer 15°
-        let mercury_lon = 50.0;
-        let venus_lon = 30.0;
-        let mars_lon = 90.0;
-        let jupiter_lon = 120.0;
-        let saturn_lon = 210.0;
-
-        let lots_day = calculate_hellenistic_lots(
-            ascendant, sun_lon, moon_lon, mercury_lon, venus_lon, mars_lon, jupiter_lon, saturn_lon,
-            &cusps, true, true,
-        );
-        let lots_night = calculate_hellenistic_lots(
-            ascendant, sun_lon, moon_lon, mercury_lon, venus_lon, mars_lon, jupiter_lon, saturn_lon,
-            &cusps, false, true,
-        );
+        let lons = [45.0, 105.0, 50.0, 30.0, 90.0, 120.0, 210.0];
+        let lots_day = calculate_hellenistic_lots_from_context(&sample_ctx(15.0, lons, true));
+        let lots_night = calculate_hellenistic_lots_from_context(&sample_ctx(15.0, lons, false));
 
         assert_eq!(lots_day.len(), 13);
         assert_eq!(lots_night.len(), 13);

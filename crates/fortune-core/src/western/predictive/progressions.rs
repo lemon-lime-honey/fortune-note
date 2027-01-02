@@ -5,7 +5,7 @@ use crate::celestial::{
     normalize_western_body_name, CalendarDate, CalendarDateTime, GeoCoordinate,
     NAIBOD_DAILY_RATE_DEG,
 };
-use crate::ephemeris::compute_ephemeris;
+use crate::ephemeris::{compute_ephemeris, CelestialBody};
 use crate::timezone::resolve_local_to_utc_with_tz;
 use crate::western::moon::lunar_elongation_and_octant;
 use super::{collect_moving_to_natal_contacts, get_body_tropical_lon_and_speed};
@@ -68,11 +68,16 @@ pub fn calculate_solar_arc(
     target_day: u32,
     natal_planets: &[(&str, f64)],
 ) -> (f64, Vec<SolarArcBody>) {
-    let birth = CalendarDate::new(birth_year, birth_month, birth_day);
-    let target = CalendarDate::new(target_year, target_month, target_day);
-    let (arc, _, directed) =
-        calculate_solar_arc_from_birth_jd(birth, birth.to_julian_day(), target, natal_planets);
-    (arc, directed)
+    let res = calculate_solar_arc_detailed(
+        birth_year,
+        birth_month,
+        birth_day,
+        target_year,
+        target_month,
+        target_day,
+        natal_planets,
+    );
+    (res.arc_degrees, res.directed_planets)
 }
 
 pub(crate) fn calculate_solar_arc_from_birth_jd(
@@ -190,6 +195,20 @@ pub struct ProgressedBody {
     pub is_retrograde: bool,
 }
 
+impl ProgressedBody {
+    pub fn from_ephemeris_body(body: &CelestialBody) -> Self {
+        let lon = body.tropical_longitude;
+        let (sign_index, sign_degree) = longitude_to_sign_and_degree(lon);
+        Self {
+            name: normalize_western_body_name(&body.name),
+            progressed_longitude: lon,
+            sign_index,
+            sign_degree,
+            is_retrograde: body.is_retrograde,
+        }
+    }
+}
+
 #[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct SecondaryProgressionResult {
     pub progressed_date_utc: String,
@@ -239,17 +258,9 @@ pub fn calculate_secondary_progressions(
     let mut planets = Vec::with_capacity(ephem.bodies.len());
     let mut planet_speeds = Vec::with_capacity(ephem.bodies.len());
     for b in &ephem.bodies {
-        let lon = b.tropical_longitude;
-        let (sign_index, sign_degree) = longitude_to_sign_and_degree(lon);
-        let norm_name = normalize_western_body_name(&b.name);
-        planet_speeds.push((norm_name.clone(), lon, b.speed));
-        planets.push(ProgressedBody {
-            name: norm_name,
-            progressed_longitude: lon,
-            sign_index,
-            sign_degree,
-            is_retrograde: b.is_retrograde,
-        });
+        let prog_body = ProgressedBody::from_ephemeris_body(b);
+        planet_speeds.push((prog_body.name.clone(), prog_body.progressed_longitude, b.speed));
+        planets.push(prog_body);
     }
 
     let prog_sun_lon = ephem.get_body("Sun").map_or(0.0, |b| b.tropical_longitude);

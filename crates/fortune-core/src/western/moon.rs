@@ -60,6 +60,70 @@ pub fn evaluate_natal_moon_condition(
     }
 }
 
+struct LunarMotionState {
+    norm_lon: f64,
+    sign_idx: u8,
+    dist_to_sign_end: f64,
+    speed: f64,
+}
+
+fn find_earliest_ray_perfection_for_planet(
+    moon: &LunarMotionState,
+    target_planet: (&str, f64, f64),
+) -> Option<(f64, String)> {
+    let (p_name, p_lon, p_speed) = target_planet;
+    if p_name == "Moon" {
+        return None;
+    }
+    let rel_speed = moon.speed - p_speed;
+    if rel_speed <= 1e-6 {
+        return None;
+    }
+
+    let mut best: Option<(f64, String)> = None;
+    for &(asp_name, target_angle, offsets) in &MAJOR_PTOLEMAIC_ASPECT_SPECS {
+        for &ray_offset in offsets {
+            let current_ray_pos = (p_lon + ray_offset).rem_euclid(360.0);
+            let diff = (current_ray_pos - moon.norm_lon).rem_euclid(360.0);
+            if diff <= 1e-6 || diff > 45.0 {
+                continue;
+            }
+            let t = diff / rel_speed;
+            let dist_moon_moves = moon.speed * t;
+            if dist_moon_moves >= moon.dist_to_sign_end {
+                continue;
+            }
+            let (future_moon_sign, _) =
+                longitude_to_sign_and_degree((moon.norm_lon + dist_moon_moves).rem_euclid(360.0));
+            let (future_p_sign, _) =
+                longitude_to_sign_and_degree((p_lon + p_speed * t).rem_euclid(360.0));
+            if future_moon_sign == moon.sign_idx
+                && is_valid_sign_aspect(moon.sign_idx, future_p_sign, target_angle)
+                && best.as_ref().is_none_or(|(d, _)| dist_moon_moves < *d)
+            {
+                let desc = format!("{asp_name} to {p_name} in {dist_moon_moves:.2}°");
+                best = Some((dist_moon_moves, desc));
+            }
+        }
+    }
+    best
+}
+
+fn find_next_in_sign_applying_aspect(
+    moon: &LunarMotionState,
+    other_planets: &[(&str, f64, f64)],
+) -> Option<String> {
+    let mut earliest: Option<(f64, String)> = None;
+    for &planet in other_planets {
+        if let Some((dist, desc)) = find_earliest_ray_perfection_for_planet(moon, planet)
+            && earliest.as_ref().is_none_or(|(best_d, _)| dist < *best_d)
+        {
+            earliest = Some((dist, desc));
+        }
+    }
+    earliest.map(|(_, desc)| desc)
+}
+
 /// Evaluates Moon's condition according to William Lilly (Horary mode).
 ///
 /// In Lilly: Moon is Void of Course when she has separated from a planet,
@@ -72,73 +136,27 @@ pub fn evaluate_moon_condition(
 ) -> MoonCondition {
     let (sign_idx, sign_degree) = longitude_to_sign_and_degree(moon_longitude);
     let norm_moon_lon = moon_longitude.rem_euclid(360.0);
-
-    // Via Combusta: 15° Libra (195.0°) to 15° Scorpio (225.0°)
+    // Via Combusta: 15° Libra (195.0°) to 15° Scorpio (225.0°).
+    // Lilly exception: Taurus(1), Cancer(3), Sagittarius(8), Pisces(11).
     let is_via_combusta = (195.0..=225.0).contains(&norm_moon_lon);
-
-    // Lilly exception: In Taurus(1), Cancer(3), Sagittarius(8), or Pisces(11), VOC "rarely hurts"
     let is_in_tincture_exception = matches!(sign_idx, 1 | 3 | 8 | 11);
 
     let natal_base = evaluate_natal_moon_condition(norm_moon_lon, sun_longitude);
-    let elongation = natal_base.elongation_deg;
-    let is_waxing = natal_base.is_waxing;
-    let lunar_phase_name = natal_base.lunar_phase_name;
-
-    let mut next_aspect: Option<(f64, String)> = None; // (degrees_to_perfection, description)
-    let dist_to_sign_end = 30.0 - sign_degree;
-
-    for &(p_name, p_lon, p_speed) in other_planets {
-        if p_name == "Moon" { continue; }
-
-        let rel_speed = moon_speed - p_speed;
-        if rel_speed <= 1e-6 {
-            // Moon must be faster than the target planet to apply
-            continue;
-        }
-
-        // Test each major aspect angle and its directed ray offsets
-        for &(asp_name, target, offsets) in &MAJOR_PTOLEMAIC_ASPECT_SPECS {
-            for &ray_offset in offsets {
-                let current_ray_pos = (p_lon + ray_offset).rem_euclid(360.0);
-                let diff = (current_ray_pos - norm_moon_lon).rem_euclid(360.0);
-                if diff <= 1e-6 || diff > 45.0 {
-                    continue;
-                }
-
-                let t = diff / rel_speed;
-                let dist_moon_moves = moon_speed * t;
-
-                if dist_moon_moves < dist_to_sign_end {
-                    let future_moon_lon = (norm_moon_lon + dist_moon_moves).rem_euclid(360.0);
-                    let (future_moon_sign, _) = longitude_to_sign_and_degree(future_moon_lon);
-                    if future_moon_sign != sign_idx {
-                        continue;
-                    }
-
-                    let future_p_lon = (p_lon + p_speed * t).rem_euclid(360.0);
-                    let (future_p_sign, _) = longitude_to_sign_and_degree(future_p_lon);
-
-                    if is_valid_sign_aspect(sign_idx, future_p_sign, target) {
-                        let desc = format!("{} to {} in {:.2}°", asp_name, p_name, dist_moon_moves);
-                        if next_aspect.as_ref().is_none_or(|(d, _)| dist_moon_moves < *d) {
-                            next_aspect = Some((dist_moon_moves, desc));
-                        }
-                    }
-                }
-            }
-        }
-    }
-
-    let is_void_of_course = next_aspect.is_none();
-    let next_applying_aspect = next_aspect.map(|(_, desc)| desc);
+    let moon_state = LunarMotionState {
+        norm_lon: norm_moon_lon,
+        sign_idx,
+        dist_to_sign_end: 30.0 - sign_degree,
+        speed: moon_speed,
+    };
+    let next_applying_aspect = find_next_in_sign_applying_aspect(&moon_state, other_planets);
 
     MoonCondition {
-        is_void_of_course,
+        is_void_of_course: next_applying_aspect.is_none(),
         is_via_combusta,
         is_in_tincture_exception,
-        lunar_phase_name,
-        is_waxing,
-        elongation_deg: elongation,
+        lunar_phase_name: natal_base.lunar_phase_name,
+        is_waxing: natal_base.is_waxing,
+        elongation_deg: natal_base.elongation_deg,
         next_applying_aspect,
     }
 }

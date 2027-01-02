@@ -39,27 +39,7 @@ fn find_cusp_almuten(d: &EssentialDignities) -> (ClassicalPlanet, i32) {
     let mut best_highest_dignity = 0;
 
     for p in CLASSICAL_PLANETS {
-        let mut score = 0;
-        if d.domicile == p { score += 5; }
-        if d.exaltation == Some(p) { score += 4; }
-        if d.triplicity == p { score += 3; }
-        if d.term == p { score += 2; }
-        if d.face == p { score += 1; }
-
-        let highest_dignity = if d.domicile == p {
-            5
-        } else if d.exaltation == Some(p) {
-            4
-        } else if d.triplicity == p {
-            3
-        } else if d.term == p {
-            2
-        } else if d.face == p {
-            1
-        } else {
-            0
-        };
-
+        let (score, highest_dignity) = d.positive_score_and_highest(p);
         if score > best_score || (score == best_score && highest_dignity > best_highest_dignity) {
             best_score = score;
             best_planet = p;

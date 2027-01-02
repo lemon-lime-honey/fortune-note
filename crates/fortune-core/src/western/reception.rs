@@ -11,7 +11,7 @@
 use serde::{Deserialize, Serialize};
 use super::aspects::{calculate_traditional_aspects, evaluate_aspect_kinematics, TraditionalAspect};
 use super::dignity::{
-    evaluate_bodily_besiegement, evaluate_essential_dignities, ClassicalPlanet, EssentialDignities,
+    evaluate_bodily_besiegement, evaluate_essential_dignities, ClassicalPlanet,
 };
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
@@ -22,25 +22,77 @@ pub struct MutualReception {
     pub description: String,
 }
 
-/// Helper to gather all essential dignities of a ruler planet at a given zodiac point.
-fn get_dignities_of_ruler(d: &EssentialDignities, ruler: ClassicalPlanet) -> Vec<&'static str> {
-    let mut list = Vec::new();
-    if d.domicile == ruler {
-        list.push("Domicile");
+#[derive(Clone, Copy, PartialEq, Eq)]
+enum ReceptionSideStrength {
+    None,
+    SingleMinor,
+    CompoundMinor,
+    Exaltation,
+    Domicile,
+}
+
+fn side_reception_strength(dignities: &[&str]) -> ReceptionSideStrength {
+    if dignities.contains(&"Domicile") {
+        ReceptionSideStrength::Domicile
+    } else if dignities.contains(&"Exaltation") {
+        ReceptionSideStrength::Exaltation
+    } else {
+        match dignities.len() {
+            0 => ReceptionSideStrength::None,
+            1 => ReceptionSideStrength::SingleMinor,
+            _ => ReceptionSideStrength::CompoundMinor,
+        }
     }
-    if d.exaltation == Some(ruler) {
-        list.push("Exaltation");
+}
+
+/// Classify mutual reception level under Lilly's major/minor dignity rules (CA p. 111-112).
+fn classify_mutual_reception_type(
+    s1: ReceptionSideStrength,
+    s2: ReceptionSideStrength,
+) -> Option<&'static str> {
+    use ReceptionSideStrength::*;
+    match (s1, s2) {
+        (None, _) | (_, None) => Option::None,
+        (SingleMinor, SingleMinor | CompoundMinor) | (CompoundMinor, SingleMinor) => Option::None,
+        (Domicile, Domicile) => Some("Domicile"),
+        (Exaltation, Exaltation) => Some("Exaltation"),
+        (Domicile, Exaltation) | (Exaltation, Domicile) => Some("Mixed (Domicile & Exaltation)"),
+        (Domicile | Exaltation, _) | (_, Domicile | Exaltation) => Some("Mixed (Major & Minor)"),
+        (CompoundMinor, CompoundMinor) => Some("Minor"),
     }
-    if d.triplicity == ruler {
-        list.push("Triplicity");
-    }
-    if d.term == ruler {
-        list.push("Term");
-    }
-    if d.face == ruler {
-        list.push("Face");
-    }
-    list
+}
+
+fn evaluate_pair_mutual_reception(
+    first: (&str, f64),
+    second: (&str, f64),
+    is_day_chart: bool,
+) -> Option<MutualReception> {
+    let (name1, lon1) = first;
+    let (name2, lon2) = second;
+    let p1 = ClassicalPlanet::from_name(name1)?;
+    let p2 = ClassicalPlanet::from_name(name2)?;
+
+    let p1_in_p2 = evaluate_essential_dignities(lon1, is_day_chart).dignities_of(p2);
+    let p2_in_p1 = evaluate_essential_dignities(lon2, is_day_chart).dignities_of(p1);
+    let reception_type = classify_mutual_reception_type(
+        side_reception_strength(&p1_in_p2),
+        side_reception_strength(&p2_in_p1),
+    )?;
+
+    Some(MutualReception {
+        planet1: name1.to_string(),
+        planet2: name2.to_string(),
+        reception_type: reception_type.to_string(),
+        description: format!(
+            "{} in {} of {}, and {} in {} of {}",
+            name1,
+            p1_in_p2.join("/"),
+            name2,
+            name2,
+            p2_in_p1.join("/"),
+            name1
+        ),
+    })
 }
 
 /// Detect mutual receptions between all pairs of classical planets.
@@ -49,76 +101,13 @@ pub fn find_mutual_receptions(
     is_day_chart: bool,
 ) -> Vec<MutualReception> {
     let mut results = Vec::new();
-
     for i in 0..planets.len() {
-        for j in (i + 1)..planets.len() {
-            let (name1, lon1) = planets[i];
-            let (name2, lon2) = planets[j];
-
-            let p1_opt = ClassicalPlanet::from_name(name1);
-            let p2_opt = ClassicalPlanet::from_name(name2);
-            if p1_opt.is_none() || p2_opt.is_none() {
-                continue;
+        for &second in &planets[(i + 1)..] {
+            if let Some(rec) = evaluate_pair_mutual_reception(planets[i], second, is_day_chart) {
+                results.push(rec);
             }
-            let p1 = p1_opt.unwrap();
-            let p2 = p2_opt.unwrap();
-
-            let d1 = evaluate_essential_dignities(lon1, is_day_chart);
-            let d2 = evaluate_essential_dignities(lon2, is_day_chart);
-
-            let p1_in_p2 = get_dignities_of_ruler(&d1, p2);
-            let p2_in_p1 = get_dignities_of_ruler(&d2, p1);
-
-            if p1_in_p2.is_empty() || p2_in_p1.is_empty() {
-                continue;
-            }
-
-            let p1_has_dom = p1_in_p2.contains(&"Domicile");
-            let p2_has_dom = p2_in_p1.contains(&"Domicile");
-            let p1_has_exalt = p1_in_p2.contains(&"Exaltation");
-            let p2_has_exalt = p2_in_p1.contains(&"Exaltation");
-
-            let p1_has_major = p1_has_dom || p1_has_exalt;
-            let p2_has_major = p2_has_dom || p2_has_exalt;
-
-            // Lilly CA p. 111-112: A single Term or Face alone is too weak to constitute
-            // an effective mutual reception; when neither planet holds a major dignity (Domicile/Exaltation),
-            // each side must hold at least 2 minor dignities (or Triplicity + Term/Face) to form a valid Minor reception.
-            if !p1_has_major && !p2_has_major && (p1_in_p2.len() < 2 || p2_in_p1.len() < 2) {
-                continue;
-            }
-
-            let reception_type = if p1_has_dom && p2_has_dom {
-                "Domicile".to_string()
-            } else if p1_has_exalt && p2_has_exalt {
-                "Exaltation".to_string()
-            } else if (p1_has_dom && p2_has_exalt) || (p1_has_exalt && p2_has_dom) {
-                "Mixed (Domicile & Exaltation)".to_string()
-            } else if p1_has_major || p2_has_major {
-                "Mixed (Major & Minor)".to_string()
-            } else {
-                "Minor".to_string()
-            };
-
-            let desc = format!(
-                "{} in {} of {}, and {} in {} of {}",
-                name1,
-                p1_in_p2.join("/"),
-                name2,
-                name2,
-                p2_in_p1.join("/"),
-                name1
-            );
-
-            results.push(MutualReception {
-                planet1: name1.to_string(),
-                planet2: name2.to_string(),
-                reception_type,
-                description: desc,
-            });
         }
     }
-
     results
 }
 
@@ -130,111 +119,158 @@ pub struct PerfectionReport {
     pub besiegement: Vec<String>,
 }
 
+fn is_same_pair(a: &TraditionalAspect, p1: &str, p2: &str) -> bool {
+    (a.planet1 == p1 && a.planet2 == p2) || (a.planet1 == p2 && a.planet2 == p1)
+}
+
 fn has_direct_applying_aspect(aspects: &[TraditionalAspect], p1_name: &str, p2_name: &str) -> bool {
-    aspects.iter().any(|a| {
-        ((a.planet1 == p1_name && a.planet2 == p2_name)
-            || (a.planet1 == p2_name && a.planet2 == p1_name))
-            && a.is_applying
-    })
+    aspects.iter().any(|a| is_same_pair(a, p1_name, p2_name) && a.is_applying)
+}
+
+#[derive(Clone, Copy)]
+struct PlanetMotion<'a> {
+    name: &'a str,
+    lon: f64,
+    speed: f64,
+}
+
+impl<'a> PlanetMotion<'a> {
+    fn from_tuple(raw: (&'a str, f64, f64)) -> Self {
+        Self { name: raw.0, lon: raw.1, speed: raw.2 }
+    }
+}
+
+#[derive(Default)]
+struct TranslatorWindow<'a> {
+    last_sep: Option<(&'a str, &'a str, f64)>,
+    next_app: Option<(&'a str, &'a str, f64)>,
+}
+
+impl<'a> TranslatorWindow<'a> {
+    fn record_pair(
+        &mut self,
+        translator: PlanetMotion<'a>,
+        target: PlanetMotion<'a>,
+        aspects: &'a [TraditionalAspect],
+    ) {
+        for a in aspects.iter().filter(|a| is_same_pair(a, translator.name, target.name)) {
+            let kin = evaluate_aspect_kinematics(
+                translator.lon,
+                translator.speed,
+                target.lon,
+                target.speed,
+                a.exact_angle,
+            );
+            if !a.is_applying && kin.elapsed_since_separation.is_finite() {
+                if self.last_sep.is_none_or(|(_, _, best)| kin.elapsed_since_separation < best) {
+                    self.last_sep =
+                        Some((target.name, a.aspect_type.as_str(), kin.elapsed_since_separation));
+                }
+            } else if a.is_applying
+                && a.will_perfect_in_sign
+                && kin.time_to_perfection.is_finite()
+                && self.next_app.is_none_or(|(_, _, best)| kin.time_to_perfection < best)
+            {
+                self.next_app = Some((target.name, a.aspect_type.as_str(), kin.time_to_perfection));
+            }
+        }
+    }
+}
+
+fn evaluate_planet_translation(
+    t_idx: usize,
+    planets: &[(&str, f64, f64)],
+    aspects: &[TraditionalAspect],
+) -> Option<String> {
+    let translator = PlanetMotion::from_tuple(planets[t_idx]);
+    let t_cp = ClassicalPlanet::from_name(translator.name)?;
+    let mut window = TranslatorWindow::default();
+
+    for (j, &raw_target) in planets.iter().enumerate() {
+        if t_idx == j {
+            continue;
+        }
+        let target = PlanetMotion::from_tuple(raw_target);
+        let Some(p_cp) = ClassicalPlanet::from_name(target.name) else { continue };
+        if t_cp.chaldean_speed_rank() <= p_cp.chaldean_speed_rank()
+            || translator.speed.abs() > target.speed.abs()
+        {
+            window.record_pair(translator, target, aspects);
+        }
+    }
+
+    let ((p1_name, sep_asp, _), (p2_name, app_asp, _)) = (window.last_sep?, window.next_app?);
+    if p1_name == p2_name || has_direct_applying_aspect(aspects, p1_name, p2_name) {
+        return None;
+    }
+    Some(format!(
+        "{} (speed {:+.2}°/d) translates light from {p1_name} (separating {sep_asp}) to {p2_name} (applying {app_asp})",
+        translator.name, translator.speed
+    ))
 }
 
 /// Translation of Light (Lilly CA p. 110):
-/// Lighter/faster planet T separates from P1 (its most recent separating aspect)
-/// and immediately applies to P2 (its next perfecting applying aspect in sign),
-/// while P1 and P2 do not have an active applying aspect between them.
+/// Lighter/faster planet T separates from P1 and immediately applies to P2 in sign.
 fn find_translations_of_light(
     planets: &[(&str, f64, f64)],
     aspects: &[TraditionalAspect],
 ) -> Vec<String> {
     let mut translation = Vec::new();
-    for (i, &(t_name, t_lon, t_speed)) in planets.iter().enumerate() {
-        let Some(t_cp) = ClassicalPlanet::from_name(t_name) else { continue };
-        let mut last_sep: Option<(&str, &str, f64)> = None;
-        let mut next_app: Option<(&str, &str, f64)> = None;
-
-        for (j, &(p_name, p_lon, p_speed)) in planets.iter().enumerate() {
-            if i == j { continue; }
-            let Some(p_cp) = ClassicalPlanet::from_name(p_name) else { continue };
-            if t_cp.chaldean_speed_rank() > p_cp.chaldean_speed_rank() && t_speed.abs() <= p_speed.abs() {
-                continue;
-            }
-
-            for a in aspects.iter().filter(|a| {
-                (a.planet1 == t_name && a.planet2 == p_name) || (a.planet1 == p_name && a.planet2 == t_name)
-            }) {
-                let kin = evaluate_aspect_kinematics(t_lon, t_speed, p_lon, p_speed, a.exact_angle);
-                if !a.is_applying {
-                    if kin.elapsed_since_separation.is_finite()
-                        && last_sep.as_ref().is_none_or(|&(_, _, best_t)| kin.elapsed_since_separation < best_t)
-                    {
-                        last_sep = Some((p_name, a.aspect_type.as_str(), kin.elapsed_since_separation));
-                    }
-                } else if a.will_perfect_in_sign
-                    && kin.time_to_perfection.is_finite()
-                    && next_app.as_ref().is_none_or(|&(_, _, best_t)| kin.time_to_perfection < best_t)
-                {
-                    next_app = Some((p_name, a.aspect_type.as_str(), kin.time_to_perfection));
-                }
-            }
-        }
-
-        if let (Some((p1_name, sep_asp, _)), Some((p2_name, app_asp, _))) = (last_sep, next_app)
-            && p1_name != p2_name
-            && !has_direct_applying_aspect(aspects, p1_name, p2_name)
+    for idx in 0..planets.len() {
+        if let Some(desc) = evaluate_planet_translation(idx, planets, aspects)
+            && !translation.contains(&desc)
         {
-            let desc = format!(
-                "{} (speed {:+.2}°/d) translates light from {} (separating {}) to {} (applying {})",
-                t_name, t_speed, p1_name, sep_asp, p2_name, app_asp
-            );
-            if !translation.contains(&desc) {
-                translation.push(desc);
-            }
+            translation.push(desc);
         }
     }
     translation
 }
 
+fn find_lighter_applicants_to_collector<'a>(
+    c_idx: usize,
+    planets: &[(&'a str, f64, f64)],
+    aspects: &'a [TraditionalAspect],
+) -> Vec<(&'a str, &'a str)> {
+    let (c_name, _, c_speed) = planets[c_idx];
+    let Some(c_cp) = ClassicalPlanet::from_name(c_name) else {
+        return Vec::new();
+    };
+    let mut applicants = Vec::new();
+    for (j, &(p_name, _, p_speed)) in planets.iter().enumerate() {
+        if j == c_idx {
+            continue;
+        }
+        let Some(p_cp) = ClassicalPlanet::from_name(p_name) else { continue };
+        let is_lighter_or_faster =
+            p_cp.chaldean_speed_rank() < c_cp.chaldean_speed_rank() || p_speed.abs() > c_speed.abs();
+        if !is_lighter_or_faster {
+            continue;
+        }
+        if let Some(asp) = aspects
+            .iter()
+            .find(|a| is_same_pair(a, p_name, c_name) && a.is_applying && a.will_perfect_in_sign)
+        {
+            applicants.push((p_name, asp.aspect_type.as_str()));
+        }
+    }
+    applicants
+}
+
 /// Collection of Light (Lilly CA p. 110):
-/// Heavier slower planet C collects light from both P1 and P2 (both P1 and P2 apply to C
-/// and perfect their aspects before exiting their signs), without P1 and P2 applying directly to each other.
+/// Heavier slower planet C collects light from both P1 and P2 applying in sign.
 fn find_collections_of_light(
     planets: &[(&str, f64, f64)],
     aspects: &[TraditionalAspect],
 ) -> Vec<String> {
     let mut collection = Vec::new();
-    let n = planets.len();
-    for (i, &(c_name, _, c_speed)) in planets.iter().enumerate() {
-        let Some(c_cp) = ClassicalPlanet::from_name(c_name) else { continue };
-
-        for j in 0..n {
-            if i == j { continue; }
-            let (p1_name, _, p1_speed) = planets[j];
-            let Some(p1_cp) = ClassicalPlanet::from_name(p1_name) else { continue };
-            if c_cp.chaldean_speed_rank() <= p1_cp.chaldean_speed_rank() && c_speed.abs() >= p1_speed.abs() {
-                continue;
-            }
-            let Some(asp_p1_c) = aspects.iter().find(|a| {
-                ((a.planet1 == p1_name && a.planet2 == c_name) || (a.planet1 == c_name && a.planet2 == p1_name))
-                    && a.is_applying
-                    && a.will_perfect_in_sign
-            }) else { continue };
-
-            for (k, &(p2_name, _, p2_speed)) in planets.iter().enumerate().skip(j + 1) {
-                if k == i { continue; }
-                let Some(p2_cp) = ClassicalPlanet::from_name(p2_name) else { continue };
-                if c_cp.chaldean_speed_rank() <= p2_cp.chaldean_speed_rank() && c_speed.abs() >= p2_speed.abs() {
-                    continue;
-                }
-                let Some(asp_p2_c) = aspects.iter().find(|a| {
-                    ((a.planet1 == p2_name && a.planet2 == c_name) || (a.planet1 == c_name && a.planet2 == p2_name))
-                        && a.is_applying
-                        && a.will_perfect_in_sign
-                }) else { continue };
-
+    for (c_idx, &(c_name, _, c_speed)) in planets.iter().enumerate() {
+        let applicants = find_lighter_applicants_to_collector(c_idx, planets, aspects);
+        for u in 0..applicants.len() {
+            let (p1_name, asp1) = applicants[u];
+            for &(p2_name, asp2) in &applicants[(u + 1)..] {
                 if !has_direct_applying_aspect(aspects, p1_name, p2_name) {
                     let desc = format!(
-                        "{} (speed {:+.2}°/d) collects light from {} (applying {}) and {} (applying {})",
-                        c_name, c_speed, p1_name, asp_p1_c.aspect_type, p2_name, asp_p2_c.aspect_type
+                        "{c_name} (speed {c_speed:+.2}°/d) collects light from {p1_name} (applying {asp1}) and {p2_name} (applying {asp2})"
                     );
                     if !collection.contains(&desc) {
                         collection.push(desc);

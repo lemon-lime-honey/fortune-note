@@ -4,7 +4,9 @@ use serde::{Deserialize, Serialize};
 use std::collections::BTreeMap;
 use vedaksha::math::angle::normalize_degrees;
 
-use crate::celestial::whole_sign_house_from;
+use crate::celestial::{
+    clamp_half_open_sign_degree, whole_sign_house_from, SIGN_BOUNDARY_EPSILON_DEG,
+};
 use super::{VargaChart, VargaPlacement, VedicPlanet};
 
 /// Supported divisional charts in Fortune Note (16 BPHS Shodashavarga + D6, D8, D11).
@@ -106,20 +108,6 @@ fn apply_uniform_varga_rule(sign_idx: u8, part: u8, rule: UniformVargaRule) -> u
     }
 }
 
-const BOUNDARY_EPSILON_DEG: f64 = 1e-12;
-const MAX_DEG_IN_SIGN: f64 = 30.0 - 1e-12;
-
-#[inline]
-fn clamp_half_open_sign_degree(deg: f64) -> f64 {
-    if deg.abs() < BOUNDARY_EPSILON_DEG {
-        0.0
-    } else if deg >= 30.0 - BOUNDARY_EPSILON_DEG {
-        MAX_DEG_IN_SIGN
-    } else {
-        deg.clamp(0.0, MAX_DEG_IN_SIGN)
-    }
-}
-
 #[inline]
 fn invert_reversed_sign_degree(deg: f64) -> f64 {
     clamp_half_open_sign_degree(30.0 - deg)
@@ -128,21 +116,22 @@ fn invert_reversed_sign_degree(deg: f64) -> f64 {
 #[inline]
 fn normalize_sidereal_sign_and_pos(sidereal_lon: f64) -> (u8, f64) {
     let mut norm = normalize_degrees(sidereal_lon);
-    if (360.0 - norm) < BOUNDARY_EPSILON_DEG {
+    if (360.0 - norm) < SIGN_BOUNDARY_EPSILON_DEG {
         norm = 0.0;
     }
     let raw_sign = norm / 30.0;
     let rounded_sign = raw_sign.round();
-    let snapped = if (raw_sign - rounded_sign).abs() < BOUNDARY_EPSILON_DEG {
+    let is_boundary_snap = (raw_sign - rounded_sign).abs() < SIGN_BOUNDARY_EPSILON_DEG;
+    let snapped = if is_boundary_snap {
         if rounded_sign >= 12.0 { 0.0 } else { rounded_sign }
     } else {
         raw_sign.floor()
     };
     let sign_idx = (snapped.max(0.0) as u8) % 12;
-    let raw_pos = if rounded_sign >= 12.0 && (raw_sign - rounded_sign).abs() < BOUNDARY_EPSILON_DEG {
+    let raw_pos = if is_boundary_snap && rounded_sign >= 12.0 {
         0.0
     } else {
-        norm - (sign_idx as f64 * 30.0)
+        norm - (f64::from(sign_idx) * 30.0)
     };
     (sign_idx, clamp_half_open_sign_degree(raw_pos))
 }
@@ -153,7 +142,7 @@ fn uniform_varga_part_and_degree(pos_in_sign: f64, n: u8) -> (u8, f64) {
     let scaled = clamped * f64::from(n);
     let raw_part = scaled / 30.0;
     let rounded = raw_part.round();
-    let snapped = if (raw_part - rounded).abs() < BOUNDARY_EPSILON_DEG && rounded < f64::from(n) {
+    let snapped = if (raw_part - rounded).abs() < SIGN_BOUNDARY_EPSILON_DEG && rounded < f64::from(n) {
         rounded
     } else {
         raw_part.floor()
@@ -187,7 +176,7 @@ fn trimshamsha_sign_and_degree(sign_idx: u8, pos_in_sign: f64) -> (u8, f64) {
     let (_, sign, start, span) = segments
         .iter()
         .copied()
-        .find(|&(upper, _, _, _)| pos_in_sign < upper - BOUNDARY_EPSILON_DEG)
+        .find(|&(upper, _, _, _)| pos_in_sign < upper - SIGN_BOUNDARY_EPSILON_DEG)
         .unwrap_or(segments[4]);
     let scaled_deg = clamp_half_open_sign_degree(((pos_in_sign - start).max(0.0) / span) * 30.0);
     let degree = if is_odd {
