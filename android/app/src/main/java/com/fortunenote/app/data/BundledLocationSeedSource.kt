@@ -6,13 +6,13 @@ import java.io.InputStreamReader
 
 class BundledLocationSeedSource(
     private val appContext: Context
-) {
+) : LocationSeedDataSource {
     private val lock = Any()
     private var cachedSeeds: List<CachedLocation>? = null
 
-    fun defaultFeaturedSeeds(): List<CachedLocation> = FALLBACK_DEFAULT_SEEDS
+    override fun defaultFeaturedSeeds(): List<CachedLocation> = FALLBACK_DEFAULT_SEEDS
 
-    fun loadAllSeeds(): List<CachedLocation> = synchronized(lock) {
+    override fun loadAllSeeds(): List<CachedLocation> = synchronized(lock) {
         cachedSeeds?.let { return it }
         val loaded = mutableListOf<CachedLocation>()
         try {

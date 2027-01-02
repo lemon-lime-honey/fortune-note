@@ -17,13 +17,13 @@ import java.util.Locale
 
 class NominatimClient(
     versionName: String
-) {
+) : OnlineLocationProvider {
     private val userAgent = "FortuneNoteAndroid/$versionName (offline-astrology-ephemeris)"
     private val json = Json { ignoreUnknownKeys = true }
     private val rateLimitMutex = Mutex()
     private var lastRequestMs: Long = 0L
 
-    suspend fun search(query: String): Result<List<CachedLocation>> {
+    override suspend fun search(query: String): Result<List<CachedLocation>> {
         return try {
             throttle()
             val encoded = URLEncoder.encode(query, "UTF-8")

@@ -8,16 +8,16 @@ import java.util.Locale
 
 class LocationHistoryStore(
     private val appContext: Context
-) {
+) : LocationHistoryDataSource {
     private val json = Json { ignoreUnknownKeys = true; prettyPrint = true }
     private val lock = Any()
     private var historyMap: MutableMap<String, CachedLocation>? = null
 
-    fun listAll(): List<CachedLocation> = synchronized(lock) {
+    override fun listAll(): List<CachedLocation> = synchronized(lock) {
         ensureLoaded().values.toList()
     }
 
-    fun putAll(items: List<CachedLocation>) {
+    override fun putAll(items: List<CachedLocation>) {
         val validItems = items.filter { isValidCoordinate(it.latitude, it.longitude) && it.displayName.isNotBlank() }
         if (validItems.isEmpty()) return
         synchronized(lock) {

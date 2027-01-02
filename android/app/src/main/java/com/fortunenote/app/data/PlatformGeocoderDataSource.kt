@@ -10,8 +10,8 @@ import kotlin.coroutines.resume
 
 class PlatformGeocoderDataSource(
     private val appContext: Context
-) {
-    suspend fun search(query: String): Result<List<CachedLocation>> {
+) : OnlineLocationProvider {
+    override suspend fun search(query: String): Result<List<CachedLocation>> {
         if (!Geocoder.isPresent()) {
             return Result.failure(IllegalStateException("Geocoder service unavailable"))
         }

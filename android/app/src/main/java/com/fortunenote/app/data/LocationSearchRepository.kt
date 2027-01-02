@@ -2,18 +2,53 @@ package com.fortunenote.app.data
 
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.async
+import kotlinx.coroutines.awaitAll
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.withContext
 import java.util.Locale
 import kotlin.math.abs
 
+interface LocationSeedDataSource {
+    fun defaultFeaturedSeeds(): List<CachedLocation>
+    fun loadAllSeeds(): List<CachedLocation>
+}
+
+interface LocationHistoryDataSource {
+    fun listAll(): List<CachedLocation>
+    fun putAll(items: List<CachedLocation>)
+}
+
+fun interface OnlineLocationProvider {
+    suspend fun search(query: String): Result<List<CachedLocation>>
+}
+
+interface LocationSearcher {
+    fun searchLocal(query: String, directCoordLabelTemplate: String = "%.4f°, %.4f°"): List<CachedLocation>
+    suspend fun searchOnline(
+        query: String,
+        directCoordLabelTemplate: String = "%.4f°, %.4f°"
+    ): Result<List<CachedLocation>>
+    fun mergeLocations(primary: List<CachedLocation>, secondary: List<CachedLocation>): List<CachedLocation>
+}
+
 class LocationSearchRepository(
-    private val seedSource: BundledLocationSeedSource,
-    private val historyStore: LocationHistoryStore,
-    private val nominatimClient: NominatimClient,
-    private val geocoderDataSource: PlatformGeocoderDataSource
-) {
-    fun searchLocal(query: String, directCoordLabelTemplate: String = "%.4f°, %.4f°"): List<CachedLocation> {
+    private val seedSource: LocationSeedDataSource,
+    private val historyStore: LocationHistoryDataSource,
+    private val onlineProviders: List<OnlineLocationProvider>
+) : LocationSearcher {
+
+    constructor(
+        seedSource: LocationSeedDataSource,
+        historyStore: LocationHistoryDataSource,
+        nominatimClient: OnlineLocationProvider,
+        geocoderDataSource: OnlineLocationProvider
+    ) : this(
+        seedSource = seedSource,
+        historyStore = historyStore,
+        onlineProviders = listOf(nominatimClient, geocoderDataSource)
+    )
+
+    override fun searchLocal(query: String, directCoordLabelTemplate: String): List<CachedLocation> {
         val trimmed = query.trim()
         val parsedCoord = CoordinateQueryParser.parse(trimmed, directCoordLabelTemplate)
         val history = historyStore.listAll()
@@ -44,9 +79,9 @@ class LocationSearchRepository(
         ).take(MAX_LOCAL_RESULTS)
     }
 
-    suspend fun searchOnline(
+    override suspend fun searchOnline(
         query: String,
-        directCoordLabelTemplate: String = "%.4f°, %.4f°"
+        directCoordLabelTemplate: String
     ): Result<List<CachedLocation>> = withContext(Dispatchers.IO) {
         val q = query.trim()
         if (q.isEmpty()) return@withContext Result.success(emptyList())
@@ -55,24 +90,20 @@ class LocationSearchRepository(
             return@withContext Result.success(listOf(coordLoc))
         }
 
+        if (onlineProviders.isEmpty()) return@withContext Result.success(emptyList())
+
         coroutineScope {
-            val nominatimDeferred = async { nominatimClient.search(q) }
-            val geocoderDeferred = async { geocoderDataSource.search(q) }
+            val results = onlineProviders.map { provider -> async { provider.search(q) } }.awaitAll()
+            val merged = results.fold(emptyList<CachedLocation>()) { acc, res ->
+                mergeLocations(acc, res.getOrDefault(emptyList()))
+            }
 
-            val nominatimRes = nominatimDeferred.await()
-            val geocoderRes = geocoderDeferred.await()
-
-            val merged = mergeLocations(
-                nominatimRes.getOrDefault(emptyList()),
-                geocoderRes.getOrDefault(emptyList())
-            )
             if (merged.isNotEmpty()) {
                 historyStore.putAll(merged)
                 return@coroutineScope Result.success(merged)
             }
-            if (nominatimRes.isFailure && geocoderRes.isFailure) {
-                val err = nominatimRes.exceptionOrNull()
-                    ?: geocoderRes.exceptionOrNull()
+            if (results.all { it.isFailure }) {
+                val err = results.firstNotNullOfOrNull { it.exceptionOrNull() }
                     ?: IllegalStateException("Online location search failed")
                 return@coroutineScope Result.failure(err)
             }
@@ -80,7 +111,7 @@ class LocationSearchRepository(
         }
     }
 
-    fun mergeLocations(
+    override fun mergeLocations(
         primary: List<CachedLocation>,
         secondary: List<CachedLocation>
     ): List<CachedLocation> {
