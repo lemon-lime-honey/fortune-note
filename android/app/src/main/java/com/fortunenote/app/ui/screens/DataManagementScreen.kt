@@ -7,17 +7,36 @@ import android.widget.Toast
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.BorderStroke
-import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.FileDownload
 import androidx.compose.material.icons.filled.FileUpload
 import androidx.compose.material.icons.filled.Info
 import androidx.compose.material.icons.filled.Share
-import androidx.compose.material3.*
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.Card
+import androidx.compose.material3.CardDefaults
+import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.Icon
+import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.RadioButton
+import androidx.compose.material3.Scaffold
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
@@ -32,9 +51,44 @@ import com.fortunenote.app.R
 import com.fortunenote.app.data.BackupDocumentRef
 import com.fortunenote.app.data.BackupPreview
 import com.fortunenote.app.ui.DataManagementViewModel
+import com.fortunenote.app.ui.components.AstroEditTopBar
 import com.fortunenote.app.ui.theme.AstroTheme
 
-@OptIn(ExperimentalMaterial3Api::class)
+private class BackupDocumentLaunchers(
+    val launchExport: (String) -> Unit,
+    val launchImport: () -> Unit
+)
+
+@Composable
+private fun rememberBackupDocumentLaunchers(
+    context: Context,
+    viewModel: DataManagementViewModel
+): BackupDocumentLaunchers {
+    val exportLauncher = rememberLauncherForActivityResult(
+        contract = ActivityResultContracts.CreateDocument("application/json")
+    ) { uri ->
+        if (uri == null) return@rememberLauncherForActivityResult
+        viewModel.exportToDocument(
+            destination = BackupDocumentRef(uri.toString()),
+            onSaved = { Toast.makeText(context, context.getString(R.string.data_mgmt_saved_toast), Toast.LENGTH_SHORT).show() },
+            onError = { msg -> Toast.makeText(context, msg, Toast.LENGTH_LONG).show() }
+        )
+    }
+    val importLauncher = rememberLauncherForActivityResult(
+        contract = ActivityResultContracts.OpenDocument()
+    ) { uri ->
+        if (uri == null) return@rememberLauncherForActivityResult
+        viewModel.inspectImportDocument(
+            source = BackupDocumentRef(uri.toString()),
+            onError = { msg -> Toast.makeText(context, msg, Toast.LENGTH_LONG).show() }
+        )
+    }
+    return BackupDocumentLaunchers(
+        launchExport = { fileName -> exportLauncher.launch(fileName) },
+        launchImport = { importLauncher.launch(arrayOf("application/json", "*/*")) }
+    )
+}
+
 @Composable
 fun DataManagementScreen(
     profileCount: Int,
@@ -46,67 +100,26 @@ fun DataManagementScreen(
     val context = LocalContext.current
     val colors = AstroTheme.colors
     val state by viewModel.state.collectAsState()
-
-    val exportFileLauncher = rememberLauncherForActivityResult(
-        contract = ActivityResultContracts.CreateDocument("application/json")
-    ) { uri ->
-        if (uri == null) return@rememberLauncherForActivityResult
-        viewModel.exportToDocument(
-            destination = BackupDocumentRef(uri.toString()),
-            onSaved = { Toast.makeText(context, context.getString(R.string.data_mgmt_saved_toast), Toast.LENGTH_SHORT).show() },
-            onError = { msg -> Toast.makeText(context, msg, Toast.LENGTH_LONG).show() }
-        )
-    }
-
-    val importFileLauncher = rememberLauncherForActivityResult(
-        contract = ActivityResultContracts.OpenDocument()
-    ) { uri ->
-        if (uri == null) return@rememberLauncherForActivityResult
-        viewModel.inspectImportDocument(
-            source = BackupDocumentRef(uri.toString()),
-            onError = { msg -> Toast.makeText(context, msg, Toast.LENGTH_LONG).show() }
-        )
-    }
+    val launchers = rememberBackupDocumentLaunchers(context = context, viewModel = viewModel)
 
     Scaffold(
-        topBar = {
-            TopAppBar(
-                title = { Text(stringResource(R.string.data_mgmt_title), fontWeight = FontWeight.Bold, color = colors.textPrimary) },
-                navigationIcon = {
-                    IconButton(onClick = onBack) {
-                        Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = stringResource(R.string.action_back), tint = colors.textPrimary)
-                    }
-                },
-                colors = TopAppBarDefaults.topAppBarColors(containerColor = colors.background, titleContentColor = colors.textPrimary)
-            )
-        },
+        topBar = { AstroEditTopBar(title = stringResource(R.string.data_mgmt_title), onBack = onBack) },
         containerColor = colors.background
     ) { padding ->
-        Column(
-            modifier = Modifier
-                .fillMaxSize()
-                .padding(padding)
-                .verticalScroll(rememberScrollState())
-                .padding(16.dp),
-            verticalArrangement = Arrangement.spacedBy(16.dp)
-        ) {
-            StoredDataSummaryCard(profileCount = profileCount, horaryCount = horaryCount)
-            BackupExportCard(
-                isProcessing = state.isProcessing,
-                onShareBackup = {
-                    viewModel.shareBackup(
-                        onReadyToShare = { doc -> launchBackupShareSheet(context, doc) },
-                        onError = { msg -> Toast.makeText(context, msg, Toast.LENGTH_LONG).show() }
-                    )
-                },
-                onSaveToFile = { exportFileLauncher.launch(viewModel.defaultBackupFileName()) }
-            )
-            BackupImportCard(
-                isProcessing = state.isProcessing,
-                onPickFile = { importFileLauncher.launch(arrayOf("application/json", "*/*")) }
-            )
-            DataSafetyNoticeCard()
-        }
+        DataManagementContent(
+            modifier = Modifier.padding(padding),
+            profileCount = profileCount,
+            horaryCount = horaryCount,
+            isProcessing = state.isProcessing,
+            onShareBackup = {
+                viewModel.shareBackup(
+                    onReadyToShare = { doc -> launchBackupShareSheet(context, doc) },
+                    onError = { msg -> Toast.makeText(context, msg, Toast.LENGTH_LONG).show() }
+                )
+            },
+            onSaveToFile = { launchers.launchExport(viewModel.defaultBackupFileName()) },
+            onPickFile = launchers.launchImport
+        )
     }
 
     val preview = state.previewData
@@ -126,6 +139,34 @@ fun DataManagementScreen(
                 )
             }
         )
+    }
+}
+
+@Composable
+private fun DataManagementContent(
+    modifier: Modifier,
+    profileCount: Int,
+    horaryCount: Int,
+    isProcessing: Boolean,
+    onShareBackup: () -> Unit,
+    onSaveToFile: () -> Unit,
+    onPickFile: () -> Unit
+) {
+    Column(
+        modifier = modifier
+            .fillMaxSize()
+            .verticalScroll(rememberScrollState())
+            .padding(16.dp),
+        verticalArrangement = Arrangement.spacedBy(16.dp)
+    ) {
+        StoredDataSummaryCard(profileCount = profileCount, horaryCount = horaryCount)
+        BackupExportCard(
+            isProcessing = isProcessing,
+            onShareBackup = onShareBackup,
+            onSaveToFile = onSaveToFile
+        )
+        BackupImportCard(isProcessing = isProcessing, onPickFile = onPickFile)
+        DataSafetyNoticeCard()
     }
 }
 

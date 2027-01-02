@@ -2,14 +2,36 @@ package com.fortunenote.app.ui.components
 
 import android.widget.Toast
 import androidx.compose.foundation.BorderStroke
-import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.GpsFixed
 import androidx.compose.material.icons.filled.Search
-import androidx.compose.material3.*
-import androidx.compose.runtime.*
+import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.Card
+import androidx.compose.material3.CardDefaults
+import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.Icon
+import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
@@ -24,6 +46,68 @@ import com.fortunenote.app.ui.theme.AstroTheme
 import java.util.Locale
 import kotlin.math.abs
 
+private fun formatCoordInput(value: Double?): String =
+    value?.let { String.format(Locale.US, "%.4f", it) }.orEmpty()
+
+private class LocationCoordinateDraftState(
+    initialLat: Double?,
+    initialLon: Double?
+) {
+    var showDialog by mutableStateOf(false)
+    var showManualEdit by mutableStateOf(false)
+    var latStr by mutableStateOf(formatCoordInput(initialLat))
+    var lonStr by mutableStateOf(formatCoordInput(initialLon))
+
+    val parsedLat: Double?
+        get() = latStr.trim().toDoubleOrNull()?.takeIf { it in -90.0..90.0 }
+
+    val parsedLon: Double?
+        get() = lonStr.trim().toDoubleOrNull()?.takeIf { it in -180.0..180.0 }
+
+    val isManualInputValid: Boolean
+        get() = !showManualEdit || (parsedLat != null && parsedLon != null)
+
+    fun syncLatitude(latitude: Double?) {
+        if (latitude != null) {
+            val current = latStr.trim().toDoubleOrNull()
+            if (current == null || abs(current - latitude) > 1e-6) {
+                latStr = formatCoordInput(latitude)
+            }
+        }
+    }
+
+    fun syncLongitude(longitude: Double?) {
+        if (longitude != null) {
+            val current = lonStr.trim().toDoubleOrNull()
+            if (current == null || abs(current - longitude) > 1e-6) {
+                lonStr = formatCoordInput(longitude)
+            }
+        }
+    }
+
+    fun toggleManualEdit(latitude: Double?, longitude: Double?) {
+        showManualEdit = !showManualEdit
+        if (!showManualEdit) {
+            latStr = formatCoordInput(latitude)
+            lonStr = formatCoordInput(longitude)
+        }
+    }
+
+    fun updateLat(filtered: String, fallbackLon: Double?, onLocationChanged: (Double, Double) -> Unit) {
+        latStr = filtered
+        val validLat = filtered.toDoubleOrNull()?.takeIf { it in -90.0..90.0 }
+        val validLon = parsedLon ?: fallbackLon
+        if (validLat != null && validLon != null) onLocationChanged(validLat, validLon)
+    }
+
+    fun updateLon(filtered: String, fallbackLat: Double?, onLocationChanged: (Double, Double) -> Unit) {
+        lonStr = filtered
+        val validLon = filtered.toDoubleOrNull()?.takeIf { it in -180.0..180.0 }
+        val validLat = parsedLat ?: fallbackLat
+        if (validLat != null && validLon != null) onLocationChanged(validLat, validLon)
+    }
+}
+
 @Composable
 fun LocationPicker(
     latitude: Double?,
@@ -35,34 +119,11 @@ fun LocationPicker(
     onValidationChanged: (Boolean) -> Unit = {}
 ) {
     val context = LocalContext.current
-    val colors = AstroTheme.colors
-    var showDialog by remember { mutableStateOf(false) }
-    var showManualEdit by remember { mutableStateOf(false) }
+    val draft = remember { LocationCoordinateDraftState(latitude, longitude) }
 
-    var latStr by remember { mutableStateOf(latitude?.let { String.format(Locale.US, "%.4f", it) }.orEmpty()) }
-    var lonStr by remember { mutableStateOf(longitude?.let { String.format(Locale.US, "%.4f", it) }.orEmpty()) }
-
-    LaunchedEffect(latitude) {
-        if (latitude != null) {
-            val current = latStr.trim().toDoubleOrNull()
-            if (current == null || abs(current - latitude) > 1e-6) {
-                latStr = String.format(Locale.US, "%.4f", latitude)
-            }
-        }
-    }
-    LaunchedEffect(longitude) {
-        if (longitude != null) {
-            val current = lonStr.trim().toDoubleOrNull()
-            if (current == null || abs(current - longitude) > 1e-6) {
-                lonStr = String.format(Locale.US, "%.4f", longitude)
-            }
-        }
-    }
-
-    val parsedLat = latStr.trim().toDoubleOrNull()?.takeIf { it in -90.0..90.0 }
-    val parsedLon = lonStr.trim().toDoubleOrNull()?.takeIf { it in -180.0..180.0 }
-    val isManualInputValid = !showManualEdit || (parsedLat != null && parsedLon != null)
-    LaunchedEffect(isManualInputValid) { onValidationChanged(isManualInputValid) }
+    LaunchedEffect(latitude) { draft.syncLatitude(latitude) }
+    LaunchedEffect(longitude) { draft.syncLongitude(longitude) }
+    LaunchedEffect(draft.isManualInputValid) { onValidationChanged(draft.isManualInputValid) }
 
     val gps = gpsRequester ?: rememberGpsLocationRequester(
         onSuccess = { lat, lon ->
@@ -75,6 +136,40 @@ fun LocationPicker(
         }
     )
 
+    LocationPickerCard(
+        latitude = latitude,
+        longitude = longitude,
+        draft = draft,
+        isFetchingGps = gps.isFetching,
+        onGpsClick = gps.requestLocation,
+        onLocationChanged = onLocationChanged,
+        modifier = modifier
+    )
+
+    if (draft.showDialog) {
+        LocationSearchDialog(
+            searchRepository = locationSearcher,
+            onLocationSelected = { lat, lon ->
+                onLocationChanged(lat, lon)
+                draft.showDialog = false
+            },
+            onDismiss = { draft.showDialog = false }
+        )
+    }
+}
+
+@Composable
+private fun LocationPickerCard(
+    latitude: Double?,
+    longitude: Double?,
+    draft: LocationCoordinateDraftState,
+    isFetchingGps: Boolean,
+    onGpsClick: () -> Unit,
+    onLocationChanged: (Double, Double) -> Unit,
+    modifier: Modifier
+) {
+    val colors = AstroTheme.colors
+    val hasCoords = latitude != null && longitude != null
     Card(
         shape = RoundedCornerShape(12.dp),
         colors = CardDefaults.cardColors(containerColor = colors.surface),
@@ -85,73 +180,39 @@ fun LocationPicker(
             Text(stringResource(R.string.location_title), color = colors.textPrimary, fontWeight = FontWeight.Bold, fontSize = 15.sp)
             Spacer(modifier = Modifier.height(4.dp))
             Text(
-                text = if (latitude != null && longitude != null) {
-                    stringResource(R.string.location_current_fmt, latitude, longitude)
-                } else {
-                    stringResource(R.string.location_unset)
-                },
-                color = if (latitude != null && longitude != null) colors.textSecondary else colors.crimsonAlert,
+                text = if (hasCoords) stringResource(R.string.location_current_fmt, latitude!!, longitude!!) else stringResource(R.string.location_unset),
+                color = if (hasCoords) colors.textSecondary else colors.crimsonAlert,
                 fontSize = 13.sp
             )
             Spacer(modifier = Modifier.height(12.dp))
-
             LocationActionButtons(
-                isFetchingGps = gps.isFetching,
-                onSearchClick = { showDialog = true },
-                onGpsClick = gps.requestLocation
+                isFetchingGps = isFetchingGps,
+                onSearchClick = { draft.showDialog = true },
+                onGpsClick = onGpsClick
             )
-
             Spacer(modifier = Modifier.height(8.dp))
             TextButton(
-                onClick = {
-                    showManualEdit = !showManualEdit
-                    if (!showManualEdit) {
-                        latStr = latitude?.let { String.format(Locale.US, "%.4f", it) }.orEmpty()
-                        lonStr = longitude?.let { String.format(Locale.US, "%.4f", it) }.orEmpty()
-                    }
-                },
+                onClick = { draft.toggleManualEdit(latitude, longitude) },
                 contentPadding = PaddingValues(0.dp)
             ) {
                 Text(
-                    text = stringResource(if (showManualEdit) R.string.location_manual_close else R.string.location_manual_open),
+                    text = stringResource(if (draft.showManualEdit) R.string.location_manual_close else R.string.location_manual_open),
                     color = colors.textSecondary,
                     fontSize = 12.sp
                 )
             }
-
-            if (showManualEdit) {
+            if (draft.showManualEdit) {
                 Spacer(modifier = Modifier.height(4.dp))
                 ManualCoordinateInputs(
-                    latStr = latStr,
-                    lonStr = lonStr,
-                    isLatInvalid = parsedLat == null,
-                    isLonInvalid = parsedLon == null,
-                    onLatChange = { filtered ->
-                        latStr = filtered
-                        val validLat = filtered.toDoubleOrNull()?.takeIf { it in -90.0..90.0 }
-                        val validLon = lonStr.trim().toDoubleOrNull()?.takeIf { it in -180.0..180.0 } ?: longitude
-                        if (validLat != null && validLon != null) onLocationChanged(validLat, validLon)
-                    },
-                    onLonChange = { filtered ->
-                        lonStr = filtered
-                        val validLon = filtered.toDoubleOrNull()?.takeIf { it in -180.0..180.0 }
-                        val validLat = latStr.trim().toDoubleOrNull()?.takeIf { it in -90.0..90.0 } ?: latitude
-                        if (validLat != null && validLon != null) onLocationChanged(validLat, validLon)
-                    }
+                    latStr = draft.latStr,
+                    lonStr = draft.lonStr,
+                    isLatInvalid = draft.parsedLat == null,
+                    isLonInvalid = draft.parsedLon == null,
+                    onLatChange = { filtered -> draft.updateLat(filtered, longitude, onLocationChanged) },
+                    onLonChange = { filtered -> draft.updateLon(filtered, latitude, onLocationChanged) }
                 )
             }
         }
-    }
-
-    if (showDialog) {
-        LocationSearchDialog(
-            searchRepository = locationSearcher,
-            onLocationSelected = { lat, lon ->
-                onLocationChanged(lat, lon)
-                showDialog = false
-            },
-            onDismiss = { showDialog = false }
-        )
     }
 }
 

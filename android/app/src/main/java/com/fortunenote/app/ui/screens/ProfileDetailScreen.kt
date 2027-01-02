@@ -22,6 +22,7 @@ import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.MutableState
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -52,11 +53,73 @@ import com.fortunenote.app.ui.components.LoadingStateBox
 import com.fortunenote.app.ui.components.PredictiveControlState
 import com.fortunenote.app.ui.components.SajuChartTable
 import com.fortunenote.app.ui.components.SelectiveCopyBottomSheet
+import com.fortunenote.app.ui.components.SelectiveCopySheetState
 import com.fortunenote.app.ui.components.TabularMonoStyle
 import com.fortunenote.app.ui.components.copyTextToClipboard
 import com.fortunenote.app.ui.theme.AstroTheme
 import java.util.Calendar
 import java.util.Locale
+
+private class ProfileDetailNavState(
+    selectedDomainTab: MutableState<ProfileDomainTab>,
+    selectedWesternSubTab: MutableState<WesternSubTab>,
+    selectedVedicSubTab: MutableState<VedicSubTab>,
+    selectedVarga: MutableState<String>,
+    selectedHouse: MutableState<WesternHouseSystemDto>
+) {
+    var selectedDomainTab by selectedDomainTab
+    var selectedWesternSubTab by selectedWesternSubTab
+    var selectedVedicSubTab by selectedVedicSubTab
+    var selectedVarga by selectedVarga
+    var selectedHouse by selectedHouse
+    var showVargaPickerSheet by mutableStateOf(false)
+    var expandedDashaKey by mutableStateOf<String?>(null)
+    var showSelectiveCopySheet by mutableStateOf(false)
+
+    fun toggleDashaKey(key: String) {
+        expandedDashaKey = if (expandedDashaKey == key) null else key
+    }
+}
+
+@Composable
+private fun rememberProfileDetailNavState(): ProfileDetailNavState {
+    val domainTab = rememberSaveable { mutableStateOf(ProfileDomainTab.SAJU) }
+    val westernSubTab = rememberSaveable { mutableStateOf(WesternSubTab.PLACEMENTS) }
+    val vedicSubTab = rememberSaveable { mutableStateOf(VedicSubTab.PLACEMENTS) }
+    val varga = rememberSaveable { mutableStateOf("D1") }
+    val house = rememberSaveable { mutableStateOf(DEFAULT_HOUSE_SYSTEM) }
+    return remember(domainTab, westernSubTab, vedicSubTab, varga, house) {
+        ProfileDetailNavState(domainTab, westernSubTab, vedicSubTab, varga, house)
+    }
+}
+
+@Composable
+private fun rememberInitialPredictiveRequest(
+    defaultHouse: WesternHouseSystemDto
+): MutableState<PredictiveSuiteRequestDto> {
+    val todayCal = remember { Calendar.getInstance() }
+    return remember {
+        mutableStateOf(
+            PredictiveSuiteRequestDto(
+                targetYear = todayCal.get(Calendar.YEAR),
+                targetMonth = todayCal.get(Calendar.MONTH) + 1,
+                targetDay = todayCal.get(Calendar.DAY_OF_MONTH),
+                targetHour = null,
+                targetMinute = null,
+                houseSystem = defaultHouse
+            )
+        )
+    }
+}
+
+private fun isDomainChartReady(
+    domainTab: ProfileDomainTab,
+    charts: ProfileDetailChartsState
+): Boolean = when (domainTab) {
+    ProfileDomainTab.SAJU -> charts.saju.data != null
+    ProfileDomainTab.WESTERN -> charts.western.data != null
+    ProfileDomainTab.VEDIC -> charts.vedic.data != null
+}
 
 @Composable
 fun ProfileDetailScreen(
@@ -67,48 +130,23 @@ fun ProfileDetailScreen(
     onDelete: () -> Unit
 ) {
     val colors = AstroTheme.colors
-    var selectedDomainTab by rememberSaveable { mutableStateOf(ProfileDomainTab.SAJU) }
-    var selectedWesternSubTab by rememberSaveable { mutableStateOf(WesternSubTab.PLACEMENTS) }
-    var selectedVedicSubTab by rememberSaveable { mutableStateOf(VedicSubTab.PLACEMENTS) }
-    var selectedVarga by rememberSaveable { mutableStateOf("D1") }
-    var selectedHouse by rememberSaveable { mutableStateOf(DEFAULT_HOUSE_SYSTEM) }
-    var showVargaPickerSheet by remember { mutableStateOf(false) }
-    var expandedDashaKey by remember { mutableStateOf<String?>(null) }
-    var showSelectiveCopySheet by remember { mutableStateOf(false) }
-
-    val todayCal = remember { Calendar.getInstance() }
-    var predRequest by remember {
-        mutableStateOf(
-            PredictiveSuiteRequestDto(
-                targetYear = todayCal.get(Calendar.YEAR),
-                targetMonth = todayCal.get(Calendar.MONTH) + 1,
-                targetDay = todayCal.get(Calendar.DAY_OF_MONTH),
-                targetHour = null,
-                targetMinute = null,
-                houseSystem = selectedHouse
-            )
-        )
-    }
-
+    val navState = rememberProfileDetailNavState()
+    var predRequest by rememberInitialPredictiveRequest(navState.selectedHouse)
     val charts by detailViewModel.state.collectAsState()
-    val effectivePredReq = predRequest.copy(houseSystem = selectedHouse)
-    val shouldLoadPredictive = selectedDomainTab == ProfileDomainTab.WESTERN &&
-        (selectedWesternSubTab == WesternSubTab.PREDICTIVE || showSelectiveCopySheet)
+    val effectivePredReq = predRequest.copy(houseSystem = navState.selectedHouse)
+    val shouldLoadPredictive = navState.selectedDomainTab == ProfileDomainTab.WESTERN &&
+        (navState.selectedWesternSubTab == WesternSubTab.PREDICTIVE || navState.showSelectiveCopySheet)
 
     ProfileDetailLoadEffects(
         profile = profile,
         detailViewModel = detailViewModel,
-        selectedDomainTab = selectedDomainTab,
-        selectedHouse = selectedHouse,
+        selectedDomainTab = navState.selectedDomainTab,
+        selectedHouse = navState.selectedHouse,
         shouldLoadPredictive = shouldLoadPredictive,
         effectivePredReq = effectivePredReq
     )
 
-    val isCopyEnabled = when (selectedDomainTab) {
-        ProfileDomainTab.SAJU -> charts.saju.data != null
-        ProfileDomainTab.WESTERN -> charts.western.data != null
-        ProfileDomainTab.VEDIC -> charts.vedic.data != null
-    }
+    val isCopyEnabled = isDomainChartReady(navState.selectedDomainTab, charts)
 
     Scaffold(
         topBar = {
@@ -116,7 +154,7 @@ fun ProfileDetailScreen(
                 profile = profile,
                 isCopyEnabled = isCopyEnabled,
                 onBack = onBack,
-                onOpenCopy = { showSelectiveCopySheet = true },
+                onOpenCopy = { navState.showSelectiveCopySheet = true },
                 onEdit = onEdit,
                 onDelete = onDelete
             )
@@ -124,45 +162,48 @@ fun ProfileDetailScreen(
         containerColor = colors.background
     ) { padding ->
         Column(modifier = Modifier.fillMaxSize().padding(padding)) {
-            ProfileDomainTabs(selectedDomainTab) { selectedDomainTab = it }
+            ProfileDomainTabs(navState.selectedDomainTab) { navState.selectedDomainTab = it }
             ProfileDomainBody(
                 profile = profile,
                 charts = charts,
                 detailViewModel = detailViewModel,
-                selectedDomainTab = selectedDomainTab,
-                selectedHouse = selectedHouse,
-                selectedWesternSubTab = selectedWesternSubTab,
-                selectedVedicSubTab = selectedVedicSubTab,
-                selectedVarga = selectedVarga,
-                expandedDashaKey = expandedDashaKey,
+                navState = navState,
                 effectivePredReq = effectivePredReq,
-                onSelectHouse = { selectedHouse = it },
-                onSelectWesternSubTab = { selectedWesternSubTab = it },
-                onSelectVedicSubTab = { selectedVedicSubTab = it },
-                onOpenVargaPicker = { showVargaPickerSheet = true },
-                onToggleDashaKey = { key -> expandedDashaKey = if (expandedDashaKey == key) null else key },
                 onUpdatePredRequest = { predRequest = it }
             )
         }
-
-        if (showVargaPickerSheet) {
-            VargaPickerModalSheet(
-                selectedVarga = selectedVarga,
-                onSelect = { selectedVarga = it; showVargaPickerSheet = false },
-                onDismiss = { showVargaPickerSheet = false }
-            )
-        }
-
-        ProfileSelectiveCopyHost(
-            isOpen = showSelectiveCopySheet,
-            selectedDomainTab = selectedDomainTab,
+        ProfileDetailSheets(
+            navState = navState,
             isCopyEnabled = isCopyEnabled,
-            selectedHouse = selectedHouse,
             charts = charts,
-            detailViewModel = detailViewModel,
-            onDismiss = { showSelectiveCopySheet = false }
+            detailViewModel = detailViewModel
         )
     }
+}
+
+@Composable
+private fun ProfileDetailSheets(
+    navState: ProfileDetailNavState,
+    isCopyEnabled: Boolean,
+    charts: ProfileDetailChartsState,
+    detailViewModel: ProfileDetailViewModel
+) {
+    if (navState.showVargaPickerSheet) {
+        VargaPickerModalSheet(
+            selectedVarga = navState.selectedVarga,
+            onSelect = { navState.selectedVarga = it; navState.showVargaPickerSheet = false },
+            onDismiss = { navState.showVargaPickerSheet = false }
+        )
+    }
+    ProfileSelectiveCopyHost(
+        isOpen = navState.showSelectiveCopySheet,
+        selectedDomainTab = navState.selectedDomainTab,
+        isCopyEnabled = isCopyEnabled,
+        selectedHouse = navState.selectedHouse,
+        charts = charts,
+        detailViewModel = detailViewModel,
+        onDismiss = { navState.showSelectiveCopySheet = false }
+    )
 }
 
 @Composable
@@ -191,23 +232,39 @@ private fun ProfileDetailLoadEffects(
     }
 }
 
+private fun buildPredictiveControlState(
+    charts: ProfileDetailChartsState,
+    detailViewModel: ProfileDetailViewModel,
+    effectivePredReq: PredictiveSuiteRequestDto,
+    onUpdatePredRequest: (PredictiveSuiteRequestDto) -> Unit
+): PredictiveControlState = PredictiveControlState(
+    targetYear = effectivePredReq.targetYear,
+    targetMonth = effectivePredReq.targetMonth,
+    targetDay = effectivePredReq.targetDay,
+    isLoading = charts.predictive.isLoading,
+    error = charts.predictive.error,
+    onRetry = { detailViewModel.ensurePredictiveLoaded(effectivePredReq, force = true) },
+    onYearChange = { yr -> onUpdatePredRequest(effectivePredReq.copy(targetYear = yr)) },
+    onDateTimeChange = { y, m, d, hr, min ->
+        onUpdatePredRequest(
+            effectivePredReq.copy(
+                targetYear = y,
+                targetMonth = m,
+                targetDay = d,
+                targetHour = hr,
+                targetMinute = min
+            )
+        )
+    }
+)
+
 @Composable
 private fun ProfileDomainBody(
     profile: ProfileDto,
     charts: ProfileDetailChartsState,
     detailViewModel: ProfileDetailViewModel,
-    selectedDomainTab: ProfileDomainTab,
-    selectedHouse: WesternHouseSystemDto,
-    selectedWesternSubTab: WesternSubTab,
-    selectedVedicSubTab: VedicSubTab,
-    selectedVarga: String,
-    expandedDashaKey: String?,
+    navState: ProfileDetailNavState,
     effectivePredReq: PredictiveSuiteRequestDto,
-    onSelectHouse: (WesternHouseSystemDto) -> Unit,
-    onSelectWesternSubTab: (WesternSubTab) -> Unit,
-    onSelectVedicSubTab: (VedicSubTab) -> Unit,
-    onOpenVargaPicker: () -> Unit,
-    onToggleDashaKey: (String) -> Unit,
     onUpdatePredRequest: (PredictiveSuiteRequestDto) -> Unit
 ) {
     Column(
@@ -216,7 +273,7 @@ private fun ProfileDomainBody(
             .verticalScroll(rememberScrollState())
             .padding(14.dp)
     ) {
-        when (selectedDomainTab) {
+        when (navState.selectedDomainTab) {
             ProfileDomainTab.SAJU -> SajuDomainBody(
                 sajuOutput = charts.saju.data,
                 isLoading = charts.saju.isLoading,
@@ -229,46 +286,32 @@ private fun ProfileDomainBody(
                     westernOutput = charts.western.data,
                     isLoading = charts.western.isLoading,
                     error = charts.western.error,
-                    selectedHouse = selectedHouse,
-                    selectedSubTab = selectedWesternSubTab,
+                    selectedHouse = navState.selectedHouse,
+                    selectedSubTab = navState.selectedWesternSubTab,
                     predictiveData = charts.predictive.data,
-                    predictiveControl = PredictiveControlState(
-                        targetYear = effectivePredReq.targetYear,
-                        targetMonth = effectivePredReq.targetMonth,
-                        targetDay = effectivePredReq.targetDay,
-                        isLoading = charts.predictive.isLoading,
-                        error = charts.predictive.error,
-                        onRetry = { detailViewModel.ensurePredictiveLoaded(effectivePredReq, force = true) },
-                        onYearChange = { yr -> onUpdatePredRequest(effectivePredReq.copy(targetYear = yr)) },
-                        onDateTimeChange = { y, m, d, hr, min ->
-                            onUpdatePredRequest(
-                                effectivePredReq.copy(
-                                    targetYear = y,
-                                    targetMonth = m,
-                                    targetDay = d,
-                                    targetHour = hr,
-                                    targetMinute = min
-                                )
-                            )
-                        }
+                    predictiveControl = buildPredictiveControlState(
+                        charts = charts,
+                        detailViewModel = detailViewModel,
+                        effectivePredReq = effectivePredReq,
+                        onUpdatePredRequest = onUpdatePredRequest
                     )
                 ),
-                onSelectHouse = onSelectHouse,
-                onSelectSubTab = onSelectWesternSubTab,
-                onRetry = { detailViewModel.ensureWesternLoaded(selectedHouse, force = true) }
+                onSelectHouse = { navState.selectedHouse = it },
+                onSelectSubTab = { navState.selectedWesternSubTab = it },
+                onRetry = { detailViewModel.ensureWesternLoaded(navState.selectedHouse, force = true) }
             )
             ProfileDomainTab.VEDIC -> VedicDomainContent(
                 state = VedicDomainUiState(
                     vedicOutput = charts.vedic.data,
                     isLoading = charts.vedic.isLoading,
                     error = charts.vedic.error,
-                    selectedVarga = selectedVarga,
-                    selectedSubTab = selectedVedicSubTab,
-                    expandedDashaKey = expandedDashaKey
+                    selectedVarga = navState.selectedVarga,
+                    selectedSubTab = navState.selectedVedicSubTab,
+                    expandedDashaKey = navState.expandedDashaKey
                 ),
-                onOpenVargaPicker = onOpenVargaPicker,
-                onSelectSubTab = onSelectVedicSubTab,
-                onToggleDashaKey = onToggleDashaKey,
+                onOpenVargaPicker = { navState.showVargaPickerSheet = true },
+                onSelectSubTab = { navState.selectedVedicSubTab = it },
+                onToggleDashaKey = navState::toggleDashaKey,
                 onRetry = { detailViewModel.ensureVedicLoaded(force = true) }
             )
         }
@@ -287,13 +330,15 @@ private fun ProfileSelectiveCopyHost(
 ) {
     val context = LocalContext.current
     SelectiveCopyBottomSheet(
-        isOpen = isOpen,
-        domain = selectedDomainTab,
-        isDomainReady = isCopyEnabled,
-        isWholeSignWestern = isWholeSignHouseSystem(charts.western.data?.western, selectedHouse),
-        predictiveTargetYear = charts.predictive.data?.targetYear,
-        isPredictiveLoading = charts.predictive.isLoading,
-        isExporting = charts.isExportingMarkdown,
+        state = SelectiveCopySheetState(
+            isOpen = isOpen,
+            domain = selectedDomainTab,
+            isDomainReady = isCopyEnabled,
+            isWholeSignWestern = isWholeSignHouseSystem(charts.western.data?.western, selectedHouse),
+            predictiveTargetYear = charts.predictive.data?.targetYear,
+            isPredictiveLoading = charts.predictive.isLoading,
+            isExporting = charts.isExportingMarkdown
+        ),
         onDismiss = onDismiss,
         onConfirmCopy = { selection ->
             detailViewModel.exportSelectiveMarkdown(

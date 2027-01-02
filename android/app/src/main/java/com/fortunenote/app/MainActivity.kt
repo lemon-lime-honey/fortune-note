@@ -16,7 +16,6 @@ import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.rememberNavController
 import androidx.navigation.navArgument
-import com.fortunenote.app.data.LocationSearcher
 import com.fortunenote.app.ui.DataManagementViewModel
 import com.fortunenote.app.ui.FortuneHomeUiState
 import com.fortunenote.app.ui.FortuneViewModel
@@ -29,6 +28,44 @@ import com.fortunenote.app.ui.screens.HoraryEditScreen
 import com.fortunenote.app.ui.screens.ProfileDetailScreen
 import com.fortunenote.app.ui.screens.ProfileEditScreen
 import com.fortunenote.app.ui.theme.FortuneNoteTheme
+
+private object AppRoutes {
+    const val HOME = "home"
+    const val DATA_MANAGEMENT = "data_management"
+    const val PROFILE_EDIT_PATTERN = "profile_edit?id={id}"
+    const val PROFILE_DETAIL_PATTERN = "profile_detail/{id}"
+    const val HORARY_EDIT_PATTERN = "horary_edit?id={id}"
+    const val HORARY_DETAIL_PATTERN = "horary_detail/{id}"
+
+    fun profileEdit(id: String? = null): String =
+        if (id == null) "profile_edit" else "profile_edit?id=$id"
+
+    fun profileDetail(id: String): String = "profile_detail/$id"
+
+    fun horaryEdit(id: String? = null): String =
+        if (id == null) "horary_edit" else "horary_edit?id=$id"
+
+    fun horaryDetail(id: String): String = "horary_detail/$id"
+}
+
+private class NavGraphContext(
+    val container: AppContainer,
+    val vm: FortuneViewModel,
+    val navController: NavHostController,
+    val showToast: (String) -> Unit
+)
+
+private fun optionalIdNavArgs() = listOf(
+    navArgument("id") {
+        type = NavType.StringType
+        nullable = true
+        defaultValue = null
+    }
+)
+
+private fun requiredIdNavArgs() = listOf(
+    navArgument("id") { type = NavType.StringType }
+)
 
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -51,113 +88,99 @@ private fun FortuneNavGraph(container: AppContainer, vm: FortuneViewModel) {
     val context = LocalContext.current
     val navController = rememberNavController()
     val homeState by vm.homeState.collectAsState()
-    val showToast = { msg: String -> Toast.makeText(context, msg, Toast.LENGTH_SHORT).show() }
+    val nav = NavGraphContext(
+        container = container,
+        vm = vm,
+        navController = navController,
+        showToast = { msg -> Toast.makeText(context, msg, Toast.LENGTH_SHORT).show() }
+    )
 
-    NavHost(navController = navController, startDestination = "home") {
-        composable("home") {
+    NavHost(navController = navController, startDestination = AppRoutes.HOME) {
+        composable(AppRoutes.HOME) {
             HomeScreen(
                 profiles = homeState.displayedProfiles,
                 horaryQuestions = homeState.displayedHorary,
                 searchQuery = homeState.searchQuery,
-                onProfileClick = { id -> navController.navigate("profile_detail/$id") },
-                onHoraryClick = { id -> navController.navigate("horary_detail/$id") },
-                onAddProfile = { navController.navigate("profile_edit") },
-                onAddHorary = { navController.navigate("horary_edit") },
+                onProfileClick = { id -> navController.navigate(AppRoutes.profileDetail(id)) },
+                onHoraryClick = { id -> navController.navigate(AppRoutes.horaryDetail(id)) },
+                onAddProfile = { navController.navigate(AppRoutes.profileEdit()) },
+                onAddHorary = { navController.navigate(AppRoutes.horaryEdit()) },
                 onSearch = vm::updateSearchQuery,
-                onNavigateToDataManagement = { navController.navigate("data_management") }
+                onNavigateToDataManagement = { navController.navigate(AppRoutes.DATA_MANAGEMENT) }
             )
         }
-
-        composable("data_management") {
-            val dataVm: DataManagementViewModel = viewModel(
-                factory = DataManagementViewModel.factory(
-                    backupDataSource = container.backup,
-                    fileGateway = container.backupFileGateway,
-                    messages = container.backupUiMessages
-                )
-            )
-            DataManagementScreen(
-                profileCount = homeState.allProfiles.size,
-                horaryCount = homeState.horaryList.size,
-                viewModel = dataVm,
-                onBack = { navController.popBackStack() },
-                onDataRestored = {
-                    vm.refreshAll()
-                    navController.popBackStack()
-                }
-            )
+        composable(AppRoutes.DATA_MANAGEMENT) {
+            DataManagementRoute(nav = nav, homeState = homeState)
         }
-
-        composable(
-            "profile_edit?id={id}",
-            arguments = listOf(navArgument("id") { type = NavType.StringType; nullable = true; defaultValue = null })
-        ) { entry ->
-            ProfileEditRoute(
-                editId = entry.arguments?.getString("id"),
-                homeState = homeState,
-                locationSearcher = container.locationSearcher,
-                vm = vm,
-                navController = navController,
-                showToast = showToast
-            )
+        composable(AppRoutes.PROFILE_EDIT_PATTERN, arguments = optionalIdNavArgs()) { entry ->
+            ProfileEditRoute(editId = entry.arguments?.getString("id"), nav = nav, homeState = homeState)
         }
-
-        composable(
-            "profile_detail/{id}",
-            arguments = listOf(navArgument("id") { type = NavType.StringType })
-        ) { entry ->
+        composable(AppRoutes.PROFILE_DETAIL_PATTERN, arguments = requiredIdNavArgs()) { entry ->
             val id = entry.arguments?.getString("id") ?: return@composable
-            val profile = homeState.allProfiles.find { it.id == id } ?: return@composable
-            val detailVm: ProfileDetailViewModel = viewModel(
-                key = "profile_detail_$id",
-                factory = ProfileDetailViewModel.factory(
-                    calculationSource = container.profileCalculation,
-                    markdownExporter = container.profileMarkdownExport,
-                    errorMessages = container.chartErrorMessages
-                )
-            )
-            val deleteErr = context.getString(R.string.err_profile_delete_failed)
-            ProfileDetailScreen(
-                profile = profile,
-                detailViewModel = detailVm,
-                onBack = { navController.popBackStack() },
-                onEdit = { navController.navigate("profile_edit?id=$id") },
-                onDelete = { vm.deleteProfile(id, deleteErr, { navController.popBackStack() }, showToast) }
-            )
+            ProfileDetailRoute(id = id, nav = nav, homeState = homeState)
         }
-
-        composable(
-            "horary_edit?id={id}",
-            arguments = listOf(navArgument("id") { type = NavType.StringType; nullable = true; defaultValue = null })
-        ) { entry ->
-            HoraryEditRoute(
-                editId = entry.arguments?.getString("id"),
-                homeState = homeState,
-                locationSearcher = container.locationSearcher,
-                vm = vm,
-                navController = navController,
-                showToast = showToast
-            )
+        composable(AppRoutes.HORARY_EDIT_PATTERN, arguments = optionalIdNavArgs()) { entry ->
+            HoraryEditRoute(editId = entry.arguments?.getString("id"), nav = nav, homeState = homeState)
         }
-
-        composable(
-            "horary_detail/{id}",
-            arguments = listOf(navArgument("id") { type = NavType.StringType })
-        ) { entry ->
+        composable(AppRoutes.HORARY_DETAIL_PATTERN, arguments = requiredIdNavArgs()) { entry ->
             val id = entry.arguments?.getString("id") ?: return@composable
-            HoraryDetailRoute(id, homeState, container, vm, navController, showToast)
+            HoraryDetailRoute(id = id, nav = nav, homeState = homeState)
         }
     }
 }
 
 @Composable
+private fun DataManagementRoute(nav: NavGraphContext, homeState: FortuneHomeUiState) {
+    val dataVm: DataManagementViewModel = viewModel(
+        factory = DataManagementViewModel.factory(
+            backupDataSource = nav.container.backup,
+            fileGateway = nav.container.backupFileGateway,
+            messages = nav.container.backupUiMessages
+        )
+    )
+    DataManagementScreen(
+        profileCount = homeState.allProfiles.size,
+        horaryCount = homeState.horaryList.size,
+        viewModel = dataVm,
+        onBack = { nav.navController.popBackStack() },
+        onDataRestored = {
+            nav.vm.refreshAll()
+            nav.navController.popBackStack()
+        }
+    )
+}
+
+@Composable
+private fun ProfileDetailRoute(
+    id: String,
+    nav: NavGraphContext,
+    homeState: FortuneHomeUiState
+) {
+    val context = LocalContext.current
+    val profile = homeState.allProfiles.find { it.id == id } ?: return
+    val detailVm: ProfileDetailViewModel = viewModel(
+        key = "profile_detail_$id",
+        factory = ProfileDetailViewModel.factory(
+            calculationSource = nav.container.profileCalculation,
+            markdownExporter = nav.container.profileMarkdownExport,
+            errorMessages = nav.container.chartErrorMessages
+        )
+    )
+    val deleteErr = context.getString(R.string.err_profile_delete_failed)
+    ProfileDetailScreen(
+        profile = profile,
+        detailViewModel = detailVm,
+        onBack = { nav.navController.popBackStack() },
+        onEdit = { nav.navController.navigate(AppRoutes.profileEdit(id)) },
+        onDelete = { nav.vm.deleteProfile(id, deleteErr, { nav.navController.popBackStack() }, nav.showToast) }
+    )
+}
+
+@Composable
 private fun ProfileEditRoute(
     editId: String?,
-    homeState: FortuneHomeUiState,
-    locationSearcher: LocationSearcher,
-    vm: FortuneViewModel,
-    navController: NavHostController,
-    showToast: (String) -> Unit
+    nav: NavGraphContext,
+    homeState: FortuneHomeUiState
 ) {
     val context = LocalContext.current
     val existing = homeState.allProfiles.find { it.id == editId }
@@ -166,20 +189,17 @@ private fun ProfileEditRoute(
     )
     ProfileEditScreen(
         initialProfile = existing,
-        locationSearcher = locationSearcher,
-        onBack = { navController.popBackStack() },
-        onSave = { req -> vm.saveProfile(editId, req, fallbackErr, { navController.popBackStack() }, showToast) }
+        locationSearcher = nav.container.locationSearcher,
+        onBack = { nav.navController.popBackStack() },
+        onSave = { req -> nav.vm.saveProfile(editId, req, fallbackErr, { nav.navController.popBackStack() }, nav.showToast) }
     )
 }
 
 @Composable
 private fun HoraryEditRoute(
     editId: String?,
-    homeState: FortuneHomeUiState,
-    locationSearcher: LocationSearcher,
-    vm: FortuneViewModel,
-    navController: NavHostController,
-    showToast: (String) -> Unit
+    nav: NavGraphContext,
+    homeState: FortuneHomeUiState
 ) {
     val context = LocalContext.current
     val existing = homeState.horaryList.find { it.id == editId }
@@ -189,26 +209,23 @@ private fun HoraryEditRoute(
     HoraryEditScreen(
         initialHorary = existing,
         profiles = homeState.allProfiles,
-        locationSearcher = locationSearcher,
-        onBack = { navController.popBackStack() },
-        onSave = { req -> vm.saveHorary(editId, req, fallbackErr, { navController.popBackStack() }, showToast) }
+        locationSearcher = nav.container.locationSearcher,
+        onBack = { nav.navController.popBackStack() },
+        onSave = { req -> nav.vm.saveHorary(editId, req, fallbackErr, { nav.navController.popBackStack() }, nav.showToast) }
     )
 }
 
 @Composable
 private fun HoraryDetailRoute(
     id: String,
-    homeState: FortuneHomeUiState,
-    container: AppContainer,
-    vm: FortuneViewModel,
-    navController: NavHostController,
-    showToast: (String) -> Unit
+    nav: NavGraphContext,
+    homeState: FortuneHomeUiState
 ) {
     val context = LocalContext.current
     val horary = homeState.horaryList.find { it.id == id } ?: return
     val detailVm: HoraryDetailViewModel = viewModel(
         key = "horary_detail_$id",
-        factory = HoraryDetailViewModel.factory(container.horaryCalculation)
+        factory = HoraryDetailViewModel.factory(nav.container.horaryCalculation)
     )
     val detailState by detailVm.state.collectAsState()
     val calcErr = context.getString(R.string.err_horary_calc_failed)
@@ -222,8 +239,8 @@ private fun HoraryDetailRoute(
         horary = horary,
         state = detailState,
         onRetry = { detailVm.retry(calcErr) },
-        onBack = { navController.popBackStack() },
-        onEdit = { navController.navigate("horary_edit?id=$id") },
-        onDelete = { vm.deleteHorary(id, deleteErr, { navController.popBackStack() }, showToast) }
+        onBack = { nav.navController.popBackStack() },
+        onEdit = { nav.navController.navigate(AppRoutes.horaryEdit(id)) },
+        onDelete = { nav.vm.deleteHorary(id, deleteErr, { nav.navController.popBackStack() }, nav.showToast) }
     )
 }

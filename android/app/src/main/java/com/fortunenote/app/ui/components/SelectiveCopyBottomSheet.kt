@@ -1,12 +1,34 @@
 package com.fortunenote.app.ui.components
 
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.*
-import androidx.compose.runtime.*
+import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.Checkbox
+import androidx.compose.material3.CheckboxDefaults
+import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.ModalBottomSheet
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.material3.rememberModalBottomSheetState
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
@@ -18,83 +40,103 @@ import com.fortunenote.app.ui.DomainCopySelection
 import com.fortunenote.app.ui.ProfileDomainTab
 import com.fortunenote.app.ui.theme.AstroTheme
 
+data class SelectiveCopySheetState(
+    val isOpen: Boolean,
+    val domain: ProfileDomainTab,
+    val isDomainReady: Boolean,
+    val isWholeSignWestern: Boolean,
+    val predictiveTargetYear: Int?,
+    val isPredictiveLoading: Boolean = false,
+    val isExporting: Boolean = false
+)
+
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun SelectiveCopyBottomSheet(
-    isOpen: Boolean,
-    domain: ProfileDomainTab,
-    isDomainReady: Boolean,
-    isWholeSignWestern: Boolean,
-    predictiveTargetYear: Int?,
-    isPredictiveLoading: Boolean = false,
-    isExporting: Boolean = false,
+    state: SelectiveCopySheetState,
     onDismiss: () -> Unit,
     onConfirmCopy: (DomainCopySelection) -> Unit
 ) {
-    if (!isOpen || !isDomainReady) return
+    if (!state.isOpen || !state.isDomainReady) return
 
     val colors = AstroTheme.colors
-    var selection by remember(domain) { mutableStateOf(DomainCopySelection.allSelected(domain)) }
+    var selection by remember(state.domain) { mutableStateOf(DomainCopySelection.allSelected(state.domain)) }
 
     ModalBottomSheet(
         onDismissRequest = onDismiss,
         sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true),
         containerColor = colors.background
     ) {
+        SelectiveCopySheetContent(
+            state = state,
+            selection = selection,
+            onSelectionChange = { selection = it },
+            onConfirmCopy = onConfirmCopy
+        )
+    }
+}
+
+@Composable
+private fun SelectiveCopySheetContent(
+    state: SelectiveCopySheetState,
+    selection: DomainCopySelection,
+    onSelectionChange: (DomainCopySelection) -> Unit,
+    onConfirmCopy: (DomainCopySelection) -> Unit
+) {
+    val colors = AstroTheme.colors
+    Column(
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(horizontal = 20.dp)
+            .padding(bottom = 32.dp)
+    ) {
+        Text(stringResource(R.string.copy_sheet_title), fontWeight = FontWeight.Bold, fontSize = 18.sp, color = colors.textPrimary)
+        Spacer(modifier = Modifier.height(4.dp))
+        Text(stringResource(R.string.copy_sheet_subtitle), fontSize = 13.sp, color = colors.textSecondary)
+        Spacer(modifier = Modifier.height(16.dp))
+
+        Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+            TextButton(onClick = { onSelectionChange(DomainCopySelection.allSelected(state.domain)) }) {
+                Text(stringResource(R.string.copy_select_all), color = colors.celestialBlue, fontSize = 13.sp)
+            }
+            TextButton(onClick = { onSelectionChange(DomainCopySelection.basicOnly(state.domain)) }) {
+                Text(stringResource(R.string.copy_select_basic), color = colors.textSecondary, fontSize = 13.sp)
+            }
+        }
+
+        HorizontalDivider(color = colors.border)
+        Spacer(modifier = Modifier.height(12.dp))
+
         Column(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(horizontal = 20.dp)
-                .padding(bottom = 32.dp)
+                .weight(1f, fill = false)
+                .verticalScroll(rememberScrollState())
         ) {
-            Text(stringResource(R.string.copy_sheet_title), fontWeight = FontWeight.Bold, fontSize = 18.sp, color = colors.textPrimary)
-            Spacer(modifier = Modifier.height(4.dp))
-            Text(stringResource(R.string.copy_sheet_subtitle), fontSize = 13.sp, color = colors.textSecondary)
-            Spacer(modifier = Modifier.height(16.dp))
-
-            Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-                TextButton(onClick = { selection = DomainCopySelection.allSelected(domain) }) {
-                    Text(stringResource(R.string.copy_select_all), color = colors.celestialBlue, fontSize = 13.sp)
-                }
-                TextButton(onClick = { selection = DomainCopySelection.basicOnly(domain) }) {
-                    Text(stringResource(R.string.copy_select_basic), color = colors.textSecondary, fontSize = 13.sp)
-                }
+            CopyCheckboxItem(stringResource(R.string.copy_item_meta), selection.includeMeta) {
+                onSelectionChange(selection.withIncludeMeta(it))
             }
+            DomainCopyCheckboxes(
+                selection = selection,
+                isWholeSignWestern = state.isWholeSignWestern,
+                predictiveTargetYear = state.predictiveTargetYear,
+                isPredictiveLoading = state.isPredictiveLoading,
+                onChange = onSelectionChange
+            )
+        }
 
-            HorizontalDivider(color = colors.border)
-            Spacer(modifier = Modifier.height(12.dp))
+        Spacer(modifier = Modifier.height(16.dp))
 
-            Column(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .weight(1f, fill = false)
-                    .verticalScroll(rememberScrollState())
-            ) {
-                CopyCheckboxItem(stringResource(R.string.copy_item_meta), selection.includeMeta) {
-                    selection = selection.withIncludeMeta(it)
-                }
-                DomainCopyCheckboxes(
-                    selection = selection,
-                    isWholeSignWestern = isWholeSignWestern,
-                    predictiveTargetYear = predictiveTargetYear,
-                    isPredictiveLoading = isPredictiveLoading,
-                    onChange = { selection = it }
-                )
-            }
-
-            Spacer(modifier = Modifier.height(16.dp))
-
-            Button(
-                enabled = !isExporting,
-                onClick = { onConfirmCopy(selection) },
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .height(48.dp),
-                shape = RoundedCornerShape(8.dp),
-                colors = ButtonDefaults.buttonColors(containerColor = colors.accentPrimary)
-            ) {
-                Text(stringResource(R.string.copy_btn_execute), color = colors.background, fontWeight = FontWeight.Bold, fontSize = 15.sp)
-            }
+        Button(
+            enabled = !state.isExporting,
+            onClick = { onConfirmCopy(selection) },
+            modifier = Modifier
+                .fillMaxWidth()
+                .height(48.dp),
+            shape = RoundedCornerShape(8.dp),
+            colors = ButtonDefaults.buttonColors(containerColor = colors.accentPrimary)
+        ) {
+            Text(stringResource(R.string.copy_btn_execute), color = colors.background, fontWeight = FontWeight.Bold, fontSize = 15.sp)
         }
     }
 }

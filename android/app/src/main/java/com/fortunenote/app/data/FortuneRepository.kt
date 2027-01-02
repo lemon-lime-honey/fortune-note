@@ -69,7 +69,7 @@ interface BackupDataSource {
     suspend fun importBackupJson(jsonStr: String, replaceExisting: Boolean): Result<ImportSummaryDto>
 }
 
-private suspend inline fun <T> ioCatching(crossinline block: () -> T): Result<T> =
+internal suspend inline fun <T> ioCatching(crossinline block: () -> T): Result<T> =
     withContext(Dispatchers.IO) { runCatching { block() } }
 
 private class RustProfileDataSource(

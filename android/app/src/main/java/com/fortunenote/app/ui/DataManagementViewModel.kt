@@ -47,21 +47,28 @@ class DataManagementViewModel(
         _state.update { it.copy(showPreviewDialog = false) }
     }
 
+    private fun launchBackupExport(
+        onError: (String) -> Unit,
+        deliverJson: suspend (String) -> Unit
+    ) {
+        viewModelScope.launch {
+            _state.update { it.copy(isProcessing = true) }
+            backupDataSource.exportBackupJson()
+                .onSuccess { jsonStr -> deliverJson(jsonStr) }
+                .onFailure { err -> onError(err.localizedMessage ?: messages.exportFailed) }
+            _state.update { it.copy(isProcessing = false) }
+        }
+    }
+
     fun exportToDocument(
         destination: BackupDocumentRef,
         onSaved: () -> Unit,
         onError: (String) -> Unit
     ) {
-        viewModelScope.launch {
-            _state.update { it.copy(isProcessing = true) }
-            backupDataSource.exportBackupJson()
-                .onSuccess { jsonStr ->
-                    fileGateway.writeDocument(destination, jsonStr)
-                        .onSuccess { onSaved() }
-                        .onFailure { err -> onError(err.localizedMessage ?: messages.saveFailed) }
-                }
-                .onFailure { err -> onError(err.localizedMessage ?: messages.exportFailed) }
-            _state.update { it.copy(isProcessing = false) }
+        launchBackupExport(onError = onError) { jsonStr ->
+            fileGateway.writeDocument(destination, jsonStr)
+                .onSuccess { onSaved() }
+                .onFailure { err -> onError(err.localizedMessage ?: messages.saveFailed) }
         }
     }
 
@@ -69,16 +76,10 @@ class DataManagementViewModel(
         onReadyToShare: (BackupDocumentRef) -> Unit,
         onError: (String) -> Unit
     ) {
-        viewModelScope.launch {
-            _state.update { it.copy(isProcessing = true) }
-            backupDataSource.exportBackupJson()
-                .onSuccess { jsonStr ->
-                    fileGateway.createShareDocument(jsonStr)
-                        .onSuccess(onReadyToShare)
-                        .onFailure { err -> onError(err.localizedMessage ?: messages.exportFailed) }
-                }
+        launchBackupExport(onError = onError) { jsonStr ->
+            fileGateway.createShareDocument(jsonStr)
+                .onSuccess(onReadyToShare)
                 .onFailure { err -> onError(err.localizedMessage ?: messages.exportFailed) }
-            _state.update { it.copy(isProcessing = false) }
         }
     }
 

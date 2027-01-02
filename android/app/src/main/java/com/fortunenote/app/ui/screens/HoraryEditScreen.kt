@@ -98,6 +98,48 @@ private fun buildHoraryRequest(context: Context, draft: HoraryFormDraft): Result
         )
     }
 
+private class HoraryFormState(
+    initialHorary: HoraryDto?,
+    initCal: Calendar
+) {
+    var title by mutableStateOf(initialHorary?.title ?: "")
+    var category by mutableStateOf(initialHorary?.category ?: DEFAULT_HORARY_CATEGORY)
+    var questionText by mutableStateOf(initialHorary?.questionText ?: "")
+    var querentProfileId by mutableStateOf(initialHorary?.querentProfileId)
+    var resultNotes by mutableStateOf(initialHorary?.resultNotes ?: "")
+    var validationError by mutableStateOf<String?>(null)
+    var yearStr by mutableStateOf(initialHorary?.queryYear?.toString() ?: initCal.get(Calendar.YEAR).toString())
+    var monthStr by mutableStateOf(initialHorary?.queryMonth?.toString() ?: (initCal.get(Calendar.MONTH) + 1).toString())
+    var dayStr by mutableStateOf(initialHorary?.queryDay?.toString() ?: initCal.get(Calendar.DAY_OF_MONTH).toString())
+    var hourStr by mutableStateOf(initialHorary?.queryHour?.toString() ?: initCal.get(Calendar.HOUR_OF_DAY).toString())
+    var minuteStr by mutableStateOf(initialHorary?.queryMinute?.toString() ?: initCal.get(Calendar.MINUTE).toString())
+    var secondStr by mutableStateOf(initialHorary?.querySecond?.toInt()?.toString() ?: initCal.get(Calendar.SECOND).toString())
+    var latitude by mutableStateOf(initialHorary?.latitude)
+    var longitude by mutableStateOf(initialHorary?.longitude)
+    var isCoordinateInputValid by mutableStateOf(true)
+
+    fun captureNow(now: Calendar) {
+        yearStr = now.get(Calendar.YEAR).toString()
+        monthStr = (now.get(Calendar.MONTH) + 1).toString()
+        dayStr = now.get(Calendar.DAY_OF_MONTH).toString()
+        hourStr = now.get(Calendar.HOUR_OF_DAY).toString()
+        minuteStr = now.get(Calendar.MINUTE).toString()
+        secondStr = now.get(Calendar.SECOND).toString()
+    }
+
+    fun toDraft(): HoraryFormDraft = HoraryFormDraft(
+        title = title,
+        category = category,
+        questionText = questionText,
+        querentProfileId = querentProfileId,
+        resultNotes = resultNotes,
+        fields = DateTimeFormFields(yearStr, monthStr, dayStr, hourStr, minuteStr, secondStr, allowBlankSecond = false),
+        latitude = latitude,
+        longitude = longitude,
+        isCoordinateInputValid = isCoordinateInputValid
+    )
+}
+
 @Composable
 fun HoraryEditScreen(
     initialHorary: HoraryDto? = null,
@@ -109,27 +151,9 @@ fun HoraryEditScreen(
     val context = LocalContext.current
     val colors = AstroTheme.colors
     val isEditMode = initialHorary != null
-
-    var title by remember(initialHorary) { mutableStateOf(initialHorary?.title ?: "") }
-    var category by remember(initialHorary) { mutableStateOf(initialHorary?.category ?: DEFAULT_HORARY_CATEGORY) }
-    var questionText by remember(initialHorary) { mutableStateOf(initialHorary?.questionText ?: "") }
-    var querentProfileId by remember(initialHorary) { mutableStateOf(initialHorary?.querentProfileId) }
-    var resultNotes by remember(initialHorary) { mutableStateOf(initialHorary?.resultNotes ?: "") }
-    var validationError by remember { mutableStateOf<String?>(null) }
-
-    val initCal = remember(initialHorary) { Calendar.getInstance() }
-    var yearStr by remember(initialHorary) { mutableStateOf(initialHorary?.queryYear?.toString() ?: initCal.get(Calendar.YEAR).toString()) }
-    var monthStr by remember(initialHorary) { mutableStateOf(initialHorary?.queryMonth?.toString() ?: (initCal.get(Calendar.MONTH) + 1).toString()) }
-    var dayStr by remember(initialHorary) { mutableStateOf(initialHorary?.queryDay?.toString() ?: initCal.get(Calendar.DAY_OF_MONTH).toString()) }
-    var hourStr by remember(initialHorary) { mutableStateOf(initialHorary?.queryHour?.toString() ?: initCal.get(Calendar.HOUR_OF_DAY).toString()) }
-    var minuteStr by remember(initialHorary) { mutableStateOf(initialHorary?.queryMinute?.toString() ?: initCal.get(Calendar.MINUTE).toString()) }
-    var secondStr by remember(initialHorary) { mutableStateOf(initialHorary?.querySecond?.toInt()?.toString() ?: initCal.get(Calendar.SECOND).toString()) }
-    var latitude by remember(initialHorary) { mutableStateOf(initialHorary?.latitude) }
-    var longitude by remember(initialHorary) { mutableStateOf(initialHorary?.longitude) }
-    var isCoordinateInputValid by remember { mutableStateOf(true) }
-
+    val form = remember(initialHorary) { HoraryFormState(initialHorary, Calendar.getInstance()) }
     val gps = rememberGpsLocationRequester(
-        onSuccess = { lat, lon -> latitude = lat; longitude = lon },
+        onSuccess = { lat, lon -> form.latitude = lat; form.longitude = lon },
         onError = { msg -> Toast.makeText(context, msg, Toast.LENGTH_LONG).show() },
         onPermissionDenied = {
             Toast.makeText(context, context.getString(R.string.location_gps_permission_denied), Toast.LENGTH_SHORT).show()
@@ -150,59 +174,30 @@ fun HoraryEditScreen(
             verticalArrangement = Arrangement.spacedBy(14.dp)
         ) {
             HoraryCaptureNowButton {
-                val now = Calendar.getInstance()
-                yearStr = now.get(Calendar.YEAR).toString()
-                monthStr = (now.get(Calendar.MONTH) + 1).toString()
-                dayStr = now.get(Calendar.DAY_OF_MONTH).toString()
-                hourStr = now.get(Calendar.HOUR_OF_DAY).toString()
-                minuteStr = now.get(Calendar.MINUTE).toString()
-                secondStr = now.get(Calendar.SECOND).toString()
+                form.captureNow(Calendar.getInstance())
                 gps.requestLocation()
                 Toast.makeText(context, context.getString(R.string.horary_captured_toast), Toast.LENGTH_SHORT).show()
             }
-            HoraryMetaFieldsSection(
-                title = title,
-                category = category,
-                questionText = questionText,
-                resultNotes = resultNotes,
-                profiles = profiles,
-                querentProfileId = querentProfileId,
-                onTitleChange = { title = it },
-                onCategoryChange = { category = it },
-                onQuestionChange = { questionText = it },
-                onNotesChange = { resultNotes = it },
-                onSelectProfile = { querentProfileId = it }
-            )
+            HoraryMetaFieldsSection(form = form, profiles = profiles)
             Text(stringResource(R.string.horary_label_datetime), color = colors.textSecondary, fontSize = 13.sp, fontWeight = FontWeight.Medium)
-            DateInputRow(yearStr, monthStr, dayStr, { yearStr = it }, { monthStr = it }, { dayStr = it }, spacing = 6.dp)
-            TimeInputRow(hourStr, minuteStr, secondStr, { hourStr = it }, { minuteStr = it }, { secondStr = it }, spacing = 6.dp)
+            DateInputRow(form.yearStr, form.monthStr, form.dayStr, { form.yearStr = it }, { form.monthStr = it }, { form.dayStr = it }, spacing = 6.dp)
+            TimeInputRow(form.hourStr, form.minuteStr, form.secondStr, { form.hourStr = it }, { form.minuteStr = it }, { form.secondStr = it }, spacing = 6.dp)
             LocationPicker(
-                latitude = latitude,
-                longitude = longitude,
+                latitude = form.latitude,
+                longitude = form.longitude,
                 locationSearcher = locationSearcher,
-                onLocationChanged = { lat, lon -> latitude = lat; longitude = lon },
+                onLocationChanged = { lat, lon -> form.latitude = lat; form.longitude = lon },
                 gpsRequester = gps,
-                onValidationChanged = { isCoordinateInputValid = it }
+                onValidationChanged = { form.isCoordinateInputValid = it }
             )
-            validationError?.let { err ->
+            form.validationError?.let { err ->
                 Text(err, color = colors.crimsonAlert, fontSize = 13.sp, fontWeight = FontWeight.Medium, modifier = Modifier.padding(horizontal = 4.dp))
             }
             Spacer(modifier = Modifier.height(16.dp))
             AstroPrimarySaveButton(isEditMode = isEditMode) {
-                val draft = HoraryFormDraft(
-                    title = title,
-                    category = category,
-                    questionText = questionText,
-                    querentProfileId = querentProfileId,
-                    resultNotes = resultNotes,
-                    fields = DateTimeFormFields(yearStr, monthStr, dayStr, hourStr, minuteStr, secondStr, allowBlankSecond = false),
-                    latitude = latitude,
-                    longitude = longitude,
-                    isCoordinateInputValid = isCoordinateInputValid
-                )
-                buildHoraryRequest(context, draft)
-                    .onSuccess { validationError = null; onSave(it) }
-                    .onFailure { validationError = it.message }
+                buildHoraryRequest(context, form.toDraft())
+                    .onSuccess { form.validationError = null; onSave(it) }
+                    .onFailure { form.validationError = it.message }
             }
         }
     }
@@ -210,23 +205,14 @@ fun HoraryEditScreen(
 
 @Composable
 private fun HoraryMetaFieldsSection(
-    title: String,
-    category: String,
-    questionText: String,
-    resultNotes: String,
-    profiles: List<ProfileDto>,
-    querentProfileId: String?,
-    onTitleChange: (String) -> Unit,
-    onCategoryChange: (String) -> Unit,
-    onQuestionChange: (String) -> Unit,
-    onNotesChange: (String) -> Unit,
-    onSelectProfile: (String?) -> Unit
+    form: HoraryFormState,
+    profiles: List<ProfileDto>
 ) {
-    AstroOutlinedTextField(stringResource(R.string.horary_label_title), title, onTitleChange, singleLine = true)
-    AstroOutlinedTextField(stringResource(R.string.horary_label_category), category, onCategoryChange, singleLine = true)
-    QuerentProfileDropdown(profiles = profiles, selectedProfileId = querentProfileId, onSelectProfile = onSelectProfile)
-    AstroOutlinedTextField(stringResource(R.string.horary_label_question), questionText, onQuestionChange, minLines = 3)
-    AstroOutlinedTextField(stringResource(R.string.horary_label_notes), resultNotes, onNotesChange, minLines = 2)
+    AstroOutlinedTextField(stringResource(R.string.horary_label_title), form.title, { form.title = it }, singleLine = true)
+    AstroOutlinedTextField(stringResource(R.string.horary_label_category), form.category, { form.category = it }, singleLine = true)
+    QuerentProfileDropdown(profiles = profiles, selectedProfileId = form.querentProfileId, onSelectProfile = { form.querentProfileId = it })
+    AstroOutlinedTextField(stringResource(R.string.horary_label_question), form.questionText, { form.questionText = it }, minLines = 3)
+    AstroOutlinedTextField(stringResource(R.string.horary_label_notes), form.resultNotes, { form.resultNotes = it }, minLines = 2)
 }
 
 @Composable

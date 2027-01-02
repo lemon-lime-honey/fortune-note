@@ -1,10 +1,21 @@
 package com.fortunenote.app.ui.components
 
 import androidx.compose.foundation.background
-import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Text
-import androidx.compose.runtime.*
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
@@ -28,6 +39,16 @@ private fun essentialDignityTags(d: PlanetDignityData): String = buildList {
     if (d.isPeregrine && isEmpty()) add("PER")
 }.joinToString("·").ifEmpty { "-" }
 
+private fun formatDignitiesCopyText(dignities: List<PlanetDignityData>): String = buildString {
+    appendLine("[Essential & Accidental Dignities]")
+    dignities.forEach { d ->
+        appendLine(
+            "${bodyCode(d.planet)} (${formatSignAndDeg(d.signIndex, d.signDegree)}, H${d.houseNumber}): " +
+                "Ess ${formatSignedScore(d.essentialScore)}, Acc ${formatSignedScore(d.accidentalScore)}, Total ${formatSignedScore(d.totalLillyScore)}"
+        )
+    }
+}.trimEnd()
+
 @Composable
 internal fun DignitiesMatrixSubSection(data: WesternTraditionalData) {
     val colors = AstroTheme.colors
@@ -38,17 +59,7 @@ internal fun DignitiesMatrixSubSection(data: WesternTraditionalData) {
         subtitle = "Tap any row to inspect Accidental Lilly score breakdown",
         contentPadding = PaddingValues(0.dp),
         headerAction = {
-            SectionCopyButton("Dignities") {
-                buildString {
-                    appendLine("[Essential & Accidental Dignities]")
-                    data.planetDignities.forEach { d ->
-                        appendLine(
-                            "${bodyCode(d.planet)} (${formatSignAndDeg(d.signIndex, d.signDegree)}, H${d.houseNumber}): " +
-                                "Ess ${formatSignedScore(d.essentialScore)}, Acc ${formatSignedScore(d.accidentalScore)}, Total ${formatSignedScore(d.totalLillyScore)}"
-                        )
-                    }
-                }.trimEnd()
-            }
+            SectionCopyButton("Dignities") { formatDignitiesCopyText(data.planetDignities) }
         }
     ) {
         val cols = listOf(

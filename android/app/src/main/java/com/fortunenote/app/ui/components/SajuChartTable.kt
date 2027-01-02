@@ -3,7 +3,15 @@ package com.fortunenote.app.ui.components
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.horizontalScroll
-import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.HorizontalDivider
@@ -67,40 +75,54 @@ fun SajuChartTable(
                 horizontalArrangement = Arrangement.spacedBy(6.dp)
             ) {
                 chart.daeunPeriods.forEach { period ->
-                    Column(
-                        modifier = Modifier
-                            .width(56.dp)
-                            .background(colors.surface, RoundedCornerShape(6.dp))
-                            .border(1.dp, colors.border, RoundedCornerShape(6.dp))
-                            .padding(vertical = 8.dp, horizontal = 4.dp),
-                        horizontalAlignment = Alignment.CenterHorizontally
-                    ) {
-                        Text(
-                            text = "${period.startAge}",
-                            fontSize = 11.sp,
-                            fontWeight = FontWeight.Bold,
-                            color = colors.celestialBlue,
-                            style = TabularMonoStyle,
-                            textAlign = TextAlign.Center
-                        )
-                        Spacer(modifier = Modifier.height(4.dp))
-                        Text(
-                            text = period.pillar.hanja,
-                            fontSize = 16.sp,
-                            fontWeight = FontWeight.Bold,
-                            color = colors.textPrimary,
-                            textAlign = TextAlign.Center
-                        )
-                        Text(
-                            text = period.pillar.korean,
-                            fontSize = 11.sp,
-                            color = colors.textSecondary,
-                            textAlign = TextAlign.Center
-                        )
-                    }
+                    DaeunPeriodBox(
+                        startAge = period.startAge,
+                        hanja = period.pillar.hanja,
+                        korean = period.pillar.korean
+                    )
                 }
             }
         }
+    }
+}
+
+@Composable
+private fun DaeunPeriodBox(
+    startAge: Int,
+    hanja: String,
+    korean: String
+) {
+    val colors = AstroTheme.colors
+    Column(
+        modifier = Modifier
+            .width(56.dp)
+            .background(colors.surface, RoundedCornerShape(6.dp))
+            .border(1.dp, colors.border, RoundedCornerShape(6.dp))
+            .padding(vertical = 8.dp, horizontal = 4.dp),
+        horizontalAlignment = Alignment.CenterHorizontally
+    ) {
+        Text(
+            text = "$startAge",
+            fontSize = 11.sp,
+            fontWeight = FontWeight.Bold,
+            color = colors.celestialBlue,
+            style = TabularMonoStyle,
+            textAlign = TextAlign.Center
+        )
+        Spacer(modifier = Modifier.height(4.dp))
+        Text(
+            text = hanja,
+            fontSize = 16.sp,
+            fontWeight = FontWeight.Bold,
+            color = colors.textPrimary,
+            textAlign = TextAlign.Center
+        )
+        Text(
+            text = korean,
+            fontSize = 11.sp,
+            color = colors.textSecondary,
+            textAlign = TextAlign.Center
+        )
     }
 }
 
