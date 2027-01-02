@@ -13,7 +13,7 @@ use crate::western::aspects::is_aspect_applying;
 use super::progressions::{PredictiveAspect, ProgressedBody};
 use super::{
     body_from_name, collect_moving_to_natal_contacts, detect_separation_crossing_jd,
-    find_aspect_with_target, get_body_tropical_lon,
+    find_aspect_with_target, get_body_tropical_lon, SeparationStepSample,
 };
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
@@ -164,8 +164,14 @@ fn find_return_jds(
             cur_t = next_t;
             continue;
         };
+        let step = SeparationStepSample {
+            left_t: cur_t,
+            left_lon: prev_lon,
+            right_t: next_t,
+            right_lon: next_lon,
+        };
         if let Some(cand_jd) = detect_separation_crossing_jd(
-            vbody, cur_t, prev_lon, next_t, next_lon, natal_target_lon, 0.0, 16, 1e-5,
+            vbody, step, natal_target_lon, 0.0, 16, 1e-5,
         ) && !exact_jds.iter().any(|&u: &f64| (u - cand_jd).abs() < 0.25)
         {
             exact_jds.push(cand_jd);

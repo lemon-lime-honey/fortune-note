@@ -56,6 +56,12 @@ pub fn longitude_to_sign_and_degree(longitude_deg: f64) -> (u8, f64) {
     (sign_index, sign_degree)
 }
 
+/// Compute 1-indexed Whole-Sign house/Bhava (`1..=12`) of `target_sign` counted forward from `ref_sign`.
+#[inline]
+pub const fn whole_sign_house_from(ref_sign: u8, target_sign: u8) -> u8 {
+    ((target_sign % 12 + 12 - (ref_sign % 12)) % 12) + 1
+}
+
 /// Calendar date (year, month, day).
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
 pub struct CalendarDate {
@@ -247,12 +253,12 @@ pub fn format_longitude_dms(longitude_deg: f64) -> String {
     format!("{} {:02}°{:02}'{:02}\"", ZODIAC_SIGNS[sign_idx], d, m, s)
 }
 
-/// Format an ecliptic longitude as `"<ZodiacSign> DD°MM'"` (truncated arcminutes).
+/// Format an ecliptic longitude as `"<ZodiacSign> DD°MM'"` with carry-safe arcminute rounding.
 pub fn format_longitude_dm(longitude_deg: f64) -> String {
-    let (sign_idx, sign_deg) = longitude_to_sign_and_degree(longitude_deg);
-    let d = sign_deg.floor() as u32;
-    let m = ((sign_deg - f64::from(d)) * 60.0).floor() as u32;
-    format!("{} {:02}°{:02}'", ZODIAC_SIGNS[usize::from(sign_idx)], d, m.min(59))
+    let total_arcmin = (longitude_deg.rem_euclid(360.0) * 60.0).round() as u32 % (360 * 60);
+    let sign_idx = ((total_arcmin / (30 * 60)) % 12) as usize;
+    let rem_min = total_arcmin % (30 * 60);
+    format!("{} {:02}°{:02}'", ZODIAC_SIGNS[sign_idx], rem_min / 60, rem_min % 60)
 }
 
 /// Normalize Vedic lunar node names (`Rahu`/`Ketu`) to canonical Western names.

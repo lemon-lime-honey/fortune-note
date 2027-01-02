@@ -6,6 +6,8 @@ use serde::{Deserialize, Serialize};
 use vedaksha::math::angle::normalize_degrees;
 use vedaksha::vedic::graha::Graha;
 
+use crate::celestial::whole_sign_house_from;
+
 /// Classical Parashari planetary dignity state (BPHS Ch. 3, Panchadha Maitri).
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Default, Serialize, Deserialize)]
 pub enum VedicDignity {
@@ -194,7 +196,7 @@ pub(crate) fn compute_vedic_dignity(
     let disp = sign_lord(sign_index);
     let naisargika = natural_relationship(graha, disp);
     let disp_sign = planet_signs.get(&disp).copied().unwrap_or(sign_index);
-    let house_dist = ((disp_sign as i16 - sign_index as i16 + 12) % 12 + 1) as u8;
+    let house_dist = whole_sign_house_from(sign_index, disp_sign);
     let tatkalika: i8 = if matches!(house_dist, 2 | 3 | 4 | 10 | 11 | 12) { 1 } else { -1 };
 
     match naisargika + tatkalika {

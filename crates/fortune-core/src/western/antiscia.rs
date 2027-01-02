@@ -5,6 +5,7 @@
 //! Contra-Antiscion is directly opposite the Antiscion (reflecting across Aries-Libra).
 
 use serde::{Deserialize, Serialize};
+use crate::celestial::longitude_to_sign_and_degree;
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct AntiscionPoint {
@@ -38,8 +39,7 @@ pub fn calculate_antiscia_table(
     bodies.iter().map(|&(name, lon)| {
         let norm_lon = lon.rem_euclid(360.0);
         let (antiscion, contra) = calculate_antiscion(norm_lon);
-        let sign_idx = (antiscion / 30.0).floor() as u8 % 12;
-        let deg = (antiscion - (sign_idx as f64 * 30.0)).clamp(0.0, 29.999999999);
+        let (sign_idx, deg) = longitude_to_sign_and_degree(antiscion);
 
         AntiscionPoint {
             body_name: name.to_string(),

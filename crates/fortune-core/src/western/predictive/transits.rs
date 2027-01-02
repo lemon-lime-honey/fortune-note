@@ -11,7 +11,8 @@ use crate::timezone::resolve_local_to_utc_with_tz;
 use crate::western::aspects::{is_aspect_applying, MAJOR_PTOLEMAIC_ASPECT_SPECS};
 use super::{
     body_from_name_with_mode, collect_moving_to_natal_contacts, detect_separation_crossing_jd,
-    get_body_tropical_lon, get_body_tropical_lon_and_speed, separation_error, TRANSIT_MAX_ORB_DEG,
+    get_body_tropical_lon, get_body_tropical_lon_and_speed, separation_error,
+    SeparationStepSample, TRANSIT_MAX_ORB_DEG,
 };
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
@@ -269,9 +270,15 @@ fn scan_body_transit_hits(
             cur_t = next_t;
             continue;
         };
+        let step = SeparationStepSample {
+            left_t: cur_t,
+            left_lon: prev_lon,
+            right_t: next_t,
+            right_lon: next_lon,
+        };
         for spec in &prep.target_specs {
             if let Some(hit_jd) = detect_separation_crossing_jd(
-                vbody, cur_t, prev_lon, next_t, next_lon, spec.natal_lon, spec.target_sep, 12, 1e-4,
+                vbody, step, spec.natal_lon, spec.target_sep, 12, 1e-4,
             ) {
                 hits.push((
                     hit_jd,

@@ -13,7 +13,7 @@ use vedaksha::vedic::karaka::{compute_karakas, Karaka, KarakaInput, KarakaScheme
 use vedaksha::vedic::nakshatra::Nakshatra;
 use vedaksha::vedic::panchanga::{compute_karana, compute_panchanga_yoga};
 
-use crate::celestial::{compute_solar_horizon_state, JULIAN_YEAR_DAYS};
+use crate::celestial::{compute_solar_horizon_state, whole_sign_house_from, JULIAN_YEAR_DAYS};
 use crate::ephemeris::EphemerisSnapshot;
 use super::dignity::arudha_sign_lord;
 use super::{
@@ -131,7 +131,7 @@ pub(crate) fn compute_graha_drishti(planets: &[VedicPlanet], lagna_sign: u8) -> 
         };
         for &offset in offsets {
             let target_sign = (p.sign_index + offset - 1) % 12;
-            let target_house = ((target_sign as i16 - lagna_sign as i16 + 12) % 12 + 1) as u8;
+            let target_house = whole_sign_house_from(lagna_sign, target_sign);
             let aspected_planets = planets
                 .iter()
                 .filter(|other| other.name != p.name && other.sign_index == target_sign)
@@ -162,7 +162,7 @@ pub(crate) fn compute_arudha_padas(
             let lord = arudha_sign_lord(bhava_rashi, planet_signs, planet_lons);
             let lord_rashi = planet_signs.get(&lord).copied().unwrap_or(bhava_rashi);
             let pada_sign = arudha_pada(bhava_rashi, lord_rashi, ArudhaException::TenthFromLanded);
-            let house_from_lagna = ((pada_sign as i16 - lagna_sign as i16 + 12) % 12 + 1) as u8;
+            let house_from_lagna = whole_sign_house_from(lagna_sign, pada_sign);
             let (code, name) = ARUDHA_META[(bhava - 1) as usize];
             VedicArudhaPada {
                 bhava,

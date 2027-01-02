@@ -9,12 +9,10 @@
 //! - Hermetic Lot calculation baselines
 
 use serde::{Deserialize, Serialize};
-use vedaksha::ephem::analytical::AnalyticalProvider;
 use vedaksha::ephem::bodies::Body;
-use vedaksha::ephem::coordinates::apparent_position;
-use vedaksha::math::angle::normalize_degrees;
 
-use crate::celestial::format_jd_utc_seconds;
+use crate::celestial::{format_jd_utc_seconds, longitude_to_sign_and_degree};
+use crate::ephemeris::body_tropical_longitude_and_speed;
 
 /// Prenatal Syzygy report.
 #[derive(Debug, Clone, Serialize, Deserialize)]
@@ -35,16 +33,10 @@ pub fn calculate_prenatal_syzygy_with_coords(
     birth_sun_lon: f64,
     birth_moon_lon: f64,
 ) -> Result<PrenatalSyzygy, String> {
-    let provider = AnalyticalProvider;
+    let elongation = (birth_moon_lon - birth_sun_lon).rem_euclid(360.0);
 
-    let mut elongation = birth_moon_lon - birth_sun_lon;
-    if elongation < 0.0 {
-        elongation += 360.0;
-    }
-
-    // Determine target syzygy
-    // If elongation is between 0° and 180°, the immediate prior syzygy was a New Moon (0°).
-    // If elongation is between 180° and 360°, the immediate prior syzygy was a Full Moon (180°).
+    // If elongation is in [0°, 180°), the immediate prior syzygy was a New Moon (0°);
+    // otherwise in [180°, 360°), it was a Full Moon (180°).
     let (is_new_moon, target_angle, days_prior_approx) = if elongation < 180.0 {
         (true, 0.0, elongation / 12.190_749)
     } else {
@@ -53,15 +45,11 @@ pub fn calculate_prenatal_syzygy_with_coords(
 
     let mut cur_jd = birth_jd - days_prior_approx;
 
-    // 2. Newton-Raphson solver to find exact moment where elongation == target_angle
     for _ in 0..15 {
-        let s_pos = apparent_position(&provider, Body::Sun, cur_jd)
-            .map_err(|e| format!("Sun calculation failed during syzygy iteration: {:?}", e))?;
-        let m_pos = apparent_position(&provider, Body::Moon, cur_jd)
-            .map_err(|e| format!("Moon calculation failed during syzygy iteration: {:?}", e))?;
-
-        let s_lon = normalize_degrees(s_pos.ecliptic.longitude.to_degrees());
-        let m_lon = normalize_degrees(m_pos.ecliptic.longitude.to_degrees());
+        let (s_lon, s_speed) = body_tropical_longitude_and_speed(Body::Sun, cur_jd)
+            .map_err(|e| format!("Sun calculation failed during syzygy iteration: {e}"))?;
+        let (m_lon, m_speed) = body_tropical_longitude_and_speed(Body::Moon, cur_jd)
+            .map_err(|e| format!("Moon calculation failed during syzygy iteration: {e}"))?;
 
         let mut diff = (m_lon - s_lon).rem_euclid(360.0) - target_angle;
         if diff > 180.0 {
@@ -71,16 +59,12 @@ pub fn calculate_prenatal_syzygy_with_coords(
         }
 
         if diff.abs() < 1e-6 {
-            let exact_datetime_utc = format_jd_utc_seconds(cur_jd);
-            let target_lon = normalize_degrees(m_lon);
-            let sign_index = (target_lon / 30.0).floor() as u8 % 12;
-            let sign_degree = target_lon - (sign_index as f64 * 30.0);
-
+            let (sign_index, sign_degree) = longitude_to_sign_and_degree(m_lon);
             return Ok(PrenatalSyzygy {
                 syzygy_type: if is_new_moon { "New Moon".to_string() } else { "Full Moon".to_string() },
-                exact_datetime_utc,
+                exact_datetime_utc: format_jd_utc_seconds(cur_jd),
                 exact_jd_ut1: cur_jd,
-                longitude: target_lon,
+                longitude: m_lon,
                 sign_index,
                 sign_degree,
                 sun_longitude: s_lon,
@@ -88,7 +72,7 @@ pub fn calculate_prenatal_syzygy_with_coords(
             });
         }
 
-        let rel_speed = (m_pos.longitude_speed - s_pos.longitude_speed).abs().max(10.0);
+        let rel_speed = (m_speed - s_speed).abs().max(10.0);
         cur_jd -= diff / rel_speed;
     }
 
@@ -97,14 +81,10 @@ pub fn calculate_prenatal_syzygy_with_coords(
 
 /// Calculate the exact prenatal syzygy immediately prior to the given birth JD.
 pub fn calculate_prenatal_syzygy(birth_jd: f64) -> Result<PrenatalSyzygy, String> {
-    let provider = AnalyticalProvider;
-    let sun_pos = apparent_position(&provider, Body::Sun, birth_jd)
-        .map_err(|e| format!("Sun position calculation failed at birth JD: {:?}", e))?;
-    let moon_pos = apparent_position(&provider, Body::Moon, birth_jd)
-        .map_err(|e| format!("Moon position calculation failed at birth JD: {:?}", e))?;
-
-    let birth_sun_lon = normalize_degrees(sun_pos.ecliptic.longitude.to_degrees());
-    let birth_moon_lon = normalize_degrees(moon_pos.ecliptic.longitude.to_degrees());
+    let (birth_sun_lon, _) = body_tropical_longitude_and_speed(Body::Sun, birth_jd)
+        .map_err(|e| format!("Sun position calculation failed at birth JD: {e}"))?;
+    let (birth_moon_lon, _) = body_tropical_longitude_and_speed(Body::Moon, birth_jd)
+        .map_err(|e| format!("Moon position calculation failed at birth JD: {e}"))?;
 
     calculate_prenatal_syzygy_with_coords(birth_jd, birth_sun_lon, birth_moon_lon)
 }

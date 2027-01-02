@@ -25,8 +25,8 @@ use vedaksha::vedic::karaka::KarakaScheme;
 use vedaksha::vedic::nakshatra::Nakshatra;
 
 use crate::celestial::{
-    longitude_to_sign_and_degree, GREGORIAN_YEAR_DAYS, JULIAN_YEAR_DAYS, SAVANA_YEAR_DAYS,
-    SIDEREAL_YEAR_DAYS,
+    longitude_to_sign_and_degree, whole_sign_house_from, GREGORIAN_YEAR_DAYS, JULIAN_YEAR_DAYS,
+    SAVANA_YEAR_DAYS, SIDEREAL_YEAR_DAYS,
 };
 use crate::ephemeris::EphemerisSnapshot;
 pub use analysis::RASHI_NAMES;
@@ -248,7 +248,7 @@ fn build_vedic_planets(
         .map(|b| {
             let sid_lon = normalize_degrees(b.sidereal_longitude);
             let (sign_index, sign_degree) = longitude_to_sign_and_degree(sid_lon);
-            let house = ((sign_index as i16 - lagna_sign as i16 + 12) % 12 + 1) as u8;
+            let house = whole_sign_house_from(lagna_sign, sign_index);
             let nak = Nakshatra::from_longitude(sid_lon);
             let (dignity, combustion) = parse_graha(&b.name).map_or_else(
                 || (VedicDignity::Neutral, CombustionState::None),

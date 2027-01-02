@@ -204,6 +204,21 @@ pub fn compute_ephemeris_with_options(
     })
 }
 
+/// Compute normalized apparent tropical ecliptic longitude (`[0, 360)`) and daily speed (`deg/day`)
+/// for a single `vedaksha` [`Body`] at `jd_ut1`.
+pub fn body_tropical_longitude_and_speed(
+    body: Body,
+    jd_ut1: f64,
+) -> Result<(f64, f64), EphemerisError> {
+    let pos = apparent_position(&AnalyticalProvider, body, jd_ut1).map_err(|e| {
+        EphemerisError::BodyCalculationFailed(format!("{body:?}"), format!("{e:?}"))
+    })?;
+    Ok((
+        normalize_degrees(pos.ecliptic.longitude.to_degrees()),
+        pos.longitude_speed,
+    ))
+}
+
 /// Find the exact Julian Day when the Sun reaches a target tropical longitude (0..360 deg).
 pub fn find_solar_longitude_moment(
     approx_jd: f64,
@@ -213,13 +228,10 @@ pub fn find_solar_longitude_moment(
         return Err(EphemerisError::SolarConvergenceFailed(target_lon_deg));
     }
 
-    let provider = AnalyticalProvider;
     let mut jd = approx_jd;
 
     for _ in 0..20 {
-        let pos = apparent_position(&provider, Body::Sun, jd)
-            .map_err(|e| EphemerisError::BodyCalculationFailed("Sun".to_string(), format!("{:?}", e)))?;
-        let current_lon = normalize_degrees(pos.ecliptic.longitude.to_degrees());
+        let (current_lon, lon_speed) = body_tropical_longitude_and_speed(Body::Sun, jd)?;
         let mut diff = target_lon_deg - current_lon;
         if diff > 180.0 {
             diff -= 360.0;
@@ -231,7 +243,7 @@ pub fn find_solar_longitude_moment(
             return Ok(jd);
         }
 
-        let speed = pos.longitude_speed.max(0.95);
+        let speed = lon_speed.max(0.95);
         jd += diff / speed;
     }
 

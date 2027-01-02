@@ -130,13 +130,8 @@ pub(crate) fn get_body_tropical_lon_and_speed(
     body: vedaksha::ephem::bodies::Body,
     jd: f64,
 ) -> Result<(f64, f64), String> {
-    let provider = vedaksha::ephem::analytical::AnalyticalProvider;
-    let pos = vedaksha::ephem::coordinates::apparent_position(&provider, body, jd)
-        .map_err(|e| format!("Body position failed: {:?}", e))?;
-    Ok((
-        vedaksha::math::angle::normalize_degrees(pos.ecliptic.longitude.to_degrees()),
-        pos.longitude_speed,
-    ))
+    crate::ephemeris::body_tropical_longitude_and_speed(body, jd)
+        .map_err(|e| format!("Body position failed: {e}"))
 }
 
 pub(crate) fn body_from_name_with_mode(
@@ -177,24 +172,32 @@ pub(crate) struct SeparationBracket {
     pub left_e: f64,
 }
 
-/// Detect whether `[left_t, right_t]` brackets a genuine zero-crossing of `separation_error`
+#[derive(Debug, Clone, Copy)]
+pub(crate) struct SeparationStepSample {
+    pub left_t: f64,
+    pub left_lon: f64,
+    pub right_t: f64,
+    pub right_lon: f64,
+}
+
+/// Detect whether `step` brackets a genuine zero-crossing of `separation_error`
 /// (guarding against `±180°` branch wraparound) and solve the exact Julian Day via bisection.
-#[allow(clippy::too_many_arguments)]
 pub(crate) fn detect_separation_crossing_jd(
     vbody: vedaksha::ephem::bodies::Body,
-    left_t: f64,
-    left_lon: f64,
-    right_t: f64,
-    right_lon: f64,
+    step: SeparationStepSample,
     ref_lon: f64,
     target_sep: f64,
     max_iters: usize,
     tol_deg: f64,
 ) -> Option<f64> {
-    let e0 = separation_error(left_lon, ref_lon, target_sep);
-    let e1 = separation_error(right_lon, ref_lon, target_sep);
+    let e0 = separation_error(step.left_lon, ref_lon, target_sep);
+    let e1 = separation_error(step.right_lon, ref_lon, target_sep);
     if e0.abs() < 12.0 && e1.abs() < 12.0 && (e0 * e1 <= 0.0) && (e0 != e1) {
-        let bracket = SeparationBracket { left_t, right_t, left_e: e0 };
+        let bracket = SeparationBracket {
+            left_t: step.left_t,
+            right_t: step.right_t,
+            left_e: e0,
+        };
         Some(bisect_body_separation_jd(vbody, bracket, ref_lon, target_sep, max_iters, tol_deg))
     } else {
         None

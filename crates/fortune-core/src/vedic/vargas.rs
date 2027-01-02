@@ -4,6 +4,7 @@ use serde::{Deserialize, Serialize};
 use std::collections::BTreeMap;
 use vedaksha::math::angle::normalize_degrees;
 
+use crate::celestial::whole_sign_house_from;
 use super::{VargaChart, VargaPlacement, VedicPlanet};
 
 /// Supported divisional charts in Fortune Note (16 BPHS Shodashavarga + D6, D8, D11).
@@ -234,7 +235,7 @@ pub(crate) fn build_all_varga_charts(
             .iter()
             .map(|p| {
                 let (p_sign, p_degree) = calculate_varga_sign_and_degree(p.sidereal_longitude, div);
-                let house = ((p_sign as i16 - v_lagna as i16 + 12) % 12 + 1) as u8;
+                let house = whole_sign_house_from(v_lagna, p_sign);
                 VargaPlacement {
                     planet_name: p.name.clone(),
                     sign_index: p_sign,

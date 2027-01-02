@@ -3,7 +3,8 @@
 //! Evaluates the 5-fold dignity of all 12 house cusps and finds the Almuten (winner by score).
 
 use serde::{Deserialize, Serialize};
-use super::dignity::{ClassicalPlanet, evaluate_essential_dignities};
+use crate::celestial::longitude_to_sign_and_degree;
+use super::dignity::{evaluate_essential_dignities, ClassicalPlanet, EssentialDignities};
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct HouseCuspDignity {
@@ -20,82 +21,82 @@ pub struct HouseCuspDignity {
     pub almuten_score: i32,
 }
 
+const CLASSICAL_PLANETS: [ClassicalPlanet; 7] = [
+    ClassicalPlanet::Sun,
+    ClassicalPlanet::Moon,
+    ClassicalPlanet::Mercury,
+    ClassicalPlanet::Venus,
+    ClassicalPlanet::Mars,
+    ClassicalPlanet::Jupiter,
+    ClassicalPlanet::Saturn,
+];
+
+/// Score all 7 classical planets at `d` and break ties by highest single essential dignity
+/// (Ibn Ezra & Lilly: Domicile 5 > Exaltation 4 > Triplicity 3 > Term 2 > Face 1).
+fn find_cusp_almuten(d: &EssentialDignities) -> (ClassicalPlanet, i32) {
+    let mut best_planet = d.domicile;
+    let mut best_score = 0;
+    let mut best_highest_dignity = 0;
+
+    for p in CLASSICAL_PLANETS {
+        let mut score = 0;
+        if d.domicile == p { score += 5; }
+        if d.exaltation == Some(p) { score += 4; }
+        if d.triplicity == p { score += 3; }
+        if d.term == p { score += 2; }
+        if d.face == p { score += 1; }
+
+        let highest_dignity = if d.domicile == p {
+            5
+        } else if d.exaltation == Some(p) {
+            4
+        } else if d.triplicity == p {
+            3
+        } else if d.term == p {
+            2
+        } else if d.face == p {
+            1
+        } else {
+            0
+        };
+
+        if score > best_score || (score == best_score && highest_dignity > best_highest_dignity) {
+            best_score = score;
+            best_planet = p;
+            best_highest_dignity = highest_dignity;
+        }
+    }
+    (best_planet, best_score)
+}
+
 /// Compute 5-fold dignities and Almuten for each of the 12 house cusps.
 pub fn calculate_house_cusp_dignities(
     cusps: &[f64; 12],
     is_day_chart: bool,
 ) -> Vec<HouseCuspDignity> {
-    let mut results = Vec::with_capacity(12);
+    cusps
+        .iter()
+        .enumerate()
+        .map(|(i, &cusp)| {
+            let (sign_index, sign_degree) = longitude_to_sign_and_degree(cusp);
+            let d = evaluate_essential_dignities(cusp, is_day_chart);
+            let (best_planet, best_score) = find_cusp_almuten(&d);
 
-    for (i, &cusp) in cusps.iter().enumerate() {
-        let house_number = (i + 1) as u8;
-        let sign_index = (cusp / 30.0).floor() as u8 % 12;
-        let sign_degree = cusp - (sign_index as f64 * 30.0);
-
-        let d = evaluate_essential_dignities(cusp, is_day_chart);
-
-        // Score all classical planets at this cusp
-        let all_planets = [
-            ClassicalPlanet::Sun,
-            ClassicalPlanet::Moon,
-            ClassicalPlanet::Mercury,
-            ClassicalPlanet::Venus,
-            ClassicalPlanet::Mars,
-            ClassicalPlanet::Jupiter,
-            ClassicalPlanet::Saturn,
-        ];
-
-        let mut best_planet = d.domicile;
-        let mut best_score = 0;
-        let mut best_highest_dignity = 0;
-
-        for p in all_planets {
-            let mut score = 0;
-            if d.domicile == p { score += 5; }
-            if d.exaltation == Some(p) { score += 4; }
-            if d.triplicity == p { score += 3; }
-            if d.term == p { score += 2; }
-            if d.face == p { score += 1; }
-
-            // In classical astrology (Ibn Ezra, Lilly), ties in Almuten score are broken
-            // by highest single essential dignity (Domicile 5 > Exaltation 4 > Triplicity 3 > Term 2 > Face 1).
-            let highest_dignity = if d.domicile == p {
-                5
-            } else if d.exaltation == Some(p) {
-                4
-            } else if d.triplicity == p {
-                3
-            } else if d.term == p {
-                2
-            } else if d.face == p {
-                1
-            } else {
-                0
-            };
-
-            if score > best_score || (score == best_score && highest_dignity > best_highest_dignity) {
-                best_score = score;
-                best_planet = p;
-                best_highest_dignity = highest_dignity;
+            HouseCuspDignity {
+                house_number: (i + 1) as u8,
+                cusp_degree: cusp,
+                sign_index,
+                sign_degree,
+                domicile: d.domicile.name().to_string(),
+                exaltation: d.exaltation.map(|p| p.name().to_string()),
+                triplicity: d.triplicity.name().to_string(),
+                term: d.term.name().to_string(),
+                face: d.face.name().to_string(),
+                almuten: best_planet.name().to_string(),
+                almuten_score: best_score,
             }
-        }
-
-        results.push(HouseCuspDignity {
-            house_number,
-            cusp_degree: cusp,
-            sign_index,
-            sign_degree,
-            domicile: d.domicile.name().to_string(),
-            exaltation: d.exaltation.map(|p| p.name().to_string()),
-            triplicity: d.triplicity.name().to_string(),
-            term: d.term.name().to_string(),
-            face: d.face.name().to_string(),
-            almuten: best_planet.name().to_string(),
-            almuten_score: best_score,
-        });
-    }
-
-    results
+        })
+        .collect()
 }
 
 #[cfg(test)]
